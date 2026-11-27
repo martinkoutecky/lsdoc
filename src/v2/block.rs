@@ -10,8 +10,9 @@ use crate::block_common::{
     begin_export_fields, displayed_math_opener, drawer_property, find_displayed_math_close,
     find_matching_fence, first_body_indent, leading_ws, mldoc_heading_boundary, mldoc_is_space,
     mldoc_ltrim_prefix_at_most, mldoc_spaces_len, mldoc_trim_spaces, mldoc_trim_spaces_start,
-    ocaml_trim, ocaml_trim_byte, parse_raw_html_at_cached, raw_html_capture_text, split_checkbox,
-    RawHtmlScan, StripCtx, StripSeqTree, MARKERS,
+    ocaml_trim, ocaml_trim_byte, parse_raw_html_at_cached, parse_raw_html_block_at,
+    raw_html_capture_text, split_checkbox, RawHtmlExtent, RawHtmlScan, StripCtx, StripSeqTree,
+    MARKERS,
 };
 use crate::outline::{OutlineHeader, OutlineHeaderKind, SourceRange};
 use crate::projection::{Align, Block, Inline, ListItem, Property, Span, SpanMapSegment};
@@ -5733,6 +5734,7 @@ fn raw_html_sequence(
     let mut line_idx = i;
     let mut start_abs = source.lines[i].start;
     let mut same_line_tail = false;
+    let mut verified_line = None;
 
     loop {
         if line_idx >= source.lines.len() {
@@ -5773,8 +5775,7 @@ fn raw_html_sequence(
             );
         }
 
-        let Some(extent) =
-            parse_raw_html_at_cached(source.input, opener, source.input.len(), Some(scan))
+        let Some(extent) = raw_html_run_element(source, line_idx, opener, &mut verified_line, scan)
         else {
             return raw_html_non_match(
                 source,
@@ -5831,6 +5832,32 @@ fn raw_html_sequence(
         start_abs = source.lines[next].start;
         same_line_tail = false;
     }
+}
+
+// One element of a block-level raw-HTML run. The first element on a line asks the
+// whole-line rule (`parse_raw_html_block_at`, D52), which checks the rest of the line
+// once; later elements of the same line's run were matched by that check, so they
+// take the plain matcher (asking again per element would rescan the line: O(k²)).
+fn raw_html_run_element(
+    source: &Source<'_>,
+    line_idx: usize,
+    opener: usize,
+    verified_line: &mut Option<usize>,
+    scan: &mut RawHtmlScan,
+) -> Option<RawHtmlExtent> {
+    if *verified_line == Some(line_idx) {
+        return parse_raw_html_at_cached(source.input, opener, source.input.len(), Some(scan));
+    }
+    let line_end = line_text_end(&source.lines[line_idx]);
+    let extent = parse_raw_html_block_at(
+        source.input,
+        opener,
+        line_end,
+        source.input.len(),
+        Some(scan),
+    )?;
+    *verified_line = Some(line_idx);
+    Some(extent)
 }
 
 fn raw_html_non_match(
@@ -7215,6 +7242,7 @@ fn bounded_raw_html_split(
     let mut line_idx = line_idx;
     let mut start_abs = start_abs;
     let mut same_line_tail = false;
+    let mut verified_line = None;
 
     loop {
         if line_idx >= source.lines.len() {
@@ -7259,8 +7287,7 @@ fn bounded_raw_html_split(
         // within 10 bytes of EOF) falls through to the same tail logic as a
         // non-`<` tail — mirroring `raw_html_non_match` in the top-level owner.
         // Bailing to None here made every collected prefix block unowned.
-        let Some(extent) =
-            parse_raw_html_at_cached(source.input, opener, source.input.len(), Some(scan))
+        let Some(extent) = raw_html_run_element(source, line_idx, opener, &mut verified_line, scan)
         else {
             return bounded_raw_html_tail(
                 source,
@@ -7556,7 +7583,14 @@ fn raw_html_line_matches(source: &Source<'_>, line_idx: usize, scan: &mut RawHtm
     let opener = line.start + ws;
     opener < content_end
         && source.input[opener..].starts_with('<')
-        && parse_raw_html_at_cached(source.input, opener, source.input.len(), Some(scan)).is_some()
+        && parse_raw_html_block_at(
+            source.input,
+            opener,
+            content_end,
+            source.input.len(),
+            Some(scan),
+        )
+        .is_some()
 }
 
 fn extract_org_htags(title: &mut Vec<Inline>) -> Vec<String> {
@@ -7822,7 +7856,14 @@ fn invalid_raw_html_tail_at(
     let opener = start_abs + ws;
     opener < content_end
         && source.input[opener..].starts_with('<')
-        && parse_raw_html_at_cached(source.input, opener, source.input.len(), Some(scan)).is_none()
+        && parse_raw_html_block_at(
+            source.input,
+            opener,
+            content_end,
+            source.input.len(),
+            Some(scan),
+        )
+        .is_none()
 }
 
 fn unclosed_displayed_math_tail_at(source: &Source<'_>, line_idx: usize, start_abs: usize) -> bool {
@@ -9780,95 +9821,127 @@ mod tests {
         );
     }
 
+    // The tails follow a multi-line opener, which stays a block: after a single-line
+    // `<div>x</div>` the same tails make the line inline HTML (DIVERGENCES D52,
+    // `line_start_raw_html_before_a_same_line_construct_is_inline`).
     #[test]
     fn same_line_raw_html_tails_are_owned_by_v2() {
+        const OPEN: &str = "<div>\nx</div>";
+        let html = || raw_html(OPEN, 0, 13);
+        let at = |tail: &str| format!("{OPEN}{tail}");
         assert_eq!(
-            try_parse("<div>x</div>[//]: # c\nnext", "md"),
+            try_parse(&at("[//]: # c\nnext"), "md"),
             Some(vec![
-                raw_html("<div>x</div>", 0, 12),
-                comment("c", 12, 21),
-                paragraph("\nnext", "md", 21, 26),
+                html(),
+                comment("c", 13, 22),
+                paragraph("\nnext", "md", 22, 27),
             ])
         );
         assert_eq!(
-            try_parse("<div>x</div># h", "md"),
+            try_parse(&at("# h"), "md"),
             Some(vec![
-                raw_html("<div>x</div>", 0, 12),
-                heading_text(1, Some(1), "h", "md", 14, 12, 15),
+                html(),
+                heading_text(1, Some(1), "h", "md", 15, 13, 16),
             ])
         );
         assert_eq!(
-            try_parse("<div>x</div>- x", "md"),
+            try_parse(&at("- x"), "md"),
+            Some(vec![html(), bullet_text(1, "x", "md", 15, 13, 16)])
+        );
+        assert_eq!(
+            try_parse(&at("# c"), "org"),
+            Some(vec![html(), comment("c", 13, 16)])
+        );
+        assert_eq!(
+            try_parse(&at("* h"), "org"),
+            Some(vec![html(), bullet_text(1, "h", "org", 15, 13, 16)])
+        );
+        assert_eq!(
+            try_parse(&at(": x"), "org"),
+            Some(vec![html(), example("x\n", 13, 16)])
+        );
+        assert_eq!(
+            try_parse(&at("#+BEGIN_NOTE\n#+END_NOTE"), "md"),
+            Some(vec![html(), custom("note", Vec::new(), 13, 36)])
+        );
+        assert_eq!(
+            try_parse(&at("[:div]"), "md"),
+            Some(crate::parse(&at("[:div]"), "md"))
+        );
+        assert_eq!(
+            try_parse(&at("[:div]"), "org"),
+            Some(crate::parse(&at("[:div]"), "org"))
+        );
+        assert_eq!(
+            try_parse(&at("# <foo>x</foo>"), "md"),
             Some(vec![
-                raw_html("<div>x</div>", 0, 12),
-                bullet_text(1, "x", "md", 14, 12, 15),
-            ])
-        );
-        assert_eq!(
-            try_parse("<div>x</div># c", "org"),
-            Some(vec![raw_html("<div>x</div>", 0, 12), comment("c", 12, 15)])
-        );
-        assert_eq!(
-            try_parse("<div>x</div>* h", "org"),
-            Some(vec![
-                raw_html("<div>x</div>", 0, 12),
-                bullet_text(1, "h", "org", 14, 12, 15),
-            ])
-        );
-        assert_eq!(
-            try_parse("<div>x</div>: x", "org"),
-            Some(vec![
-                raw_html("<div>x</div>", 0, 12),
-                example("x\n", 12, 15),
-            ])
-        );
-        assert_eq!(
-            try_parse("<div>x</div>#+BEGIN_NOTE\n#+END_NOTE", "md"),
-            Some(vec![
-                raw_html("<div>x</div>", 0, 12),
-                custom("note", Vec::new(), 12, 35),
-            ])
-        );
-        assert_eq!(
-            try_parse("<div>x</div>[:div]", "md"),
-            Some(crate::parse("<div>x</div>[:div]", "md"))
-        );
-        assert_eq!(
-            try_parse("<div>x</div>[:div]", "org"),
-            Some(crate::parse("<div>x</div>[:div]", "org"))
-        );
-        assert_eq!(
-            try_parse("<div>x</div># <foo>x</foo>", "md"),
-            Some(vec![
-                raw_html("<div>x</div>", 0, 12),
-                heading_text(1, Some(1), "<foo>x</foo>", "md", 14, 12, 26),
+                html(),
+                heading_text(1, Some(1), "<foo>x</foo>", "md", 15, 13, 27),
             ])
         );
 
-        for (input, tail, end) in [
-            ("<div>x</div><foo>x</foo>", "<foo>x</foo>", 24),
-            ("<div>x</div>$$unclosed", "$$unclosed", 22),
-            ("<div>x</div>```\nx", "```\nx", 17),
-            ("<div>x</div>> - x", "> - x", 17),
-            (r"<div>x</div>\begin{}x\end{}", r"\begin{}x\end{}", 27),
-            ("<div>x</div>#+BEGIN_SRC\nx", "#+BEGIN_SRC\nx", 25),
-            ("<div>x</div>[^1]: b", "[^1]: b", 19),
-            ("<div>x</div>| a | b", "| a | b", 19),
-            ("<div>x</div>|---", "|---", 16),
-            ("<div>x</div>1. ", "1. ", 15),
-            ("<div>x</div>+ ", "+ ", 14),
-            ("<div>x</div>:END:", ":END:", 17),
-            ("<div>x</div>:PROPERTIES:", ":PROPERTIES:", 24),
-            ("<div>x</div>a::b", "a::b", 16),
-            ("<div>x</div>#+END_NOTE", "#+END_NOTE", 22),
+        for tail in [
+            "<foo>x</foo>",
+            "$$unclosed",
+            "```\nx",
+            "> - x",
+            r"\begin{}x\end{}",
+            "#+BEGIN_SRC\nx",
+            "[^1]: b",
+            "| a | b",
+            "|---",
+            "1. ",
+            "+ ",
+            ":END:",
+            ":PROPERTIES:",
+            "a::b",
+            "#+END_NOTE",
         ] {
+            let input = at(tail);
             assert_eq!(
-                try_parse(input, "md"),
-                Some(vec![
-                    raw_html("<div>x</div>", 0, 12),
-                    paragraph(tail, "md", 12, end),
-                ]),
+                try_parse(&input, "md"),
+                Some(vec![html(), paragraph(tail, "md", 13, input.len())]),
                 "{input:?}"
+            );
+        }
+    }
+
+    // D52: the same tails after a single-line `<div>x</div>` leave the line holding more
+    // than HTML, so it is one paragraph read by the inline parser, as mid-line.
+    #[test]
+    fn line_start_raw_html_before_a_same_line_construct_is_inline() {
+        for (tail, format) in [
+            ("[//]: # c\nnext", "md"),
+            ("# h", "md"),
+            ("- x", "md"),
+            ("#+BEGIN_NOTE\n#+END_NOTE", "md"),
+            ("[:div]", "md"),
+            ("# <foo>x</foo>", "md"),
+            ("<foo>x</foo>", "md"),
+            ("$$unclosed", "md"),
+            ("```\nx", "md"),
+            ("> - x", "md"),
+            (r"\begin{}x\end{}", "md"),
+            ("#+BEGIN_SRC\nx", "md"),
+            ("[^1]: b", "md"),
+            ("| a | b", "md"),
+            ("|---", "md"),
+            ("1. ", "md"),
+            ("+ ", "md"),
+            (":END:", "md"),
+            (":PROPERTIES:", "md"),
+            ("a::b", "md"),
+            ("#+END_NOTE", "md"),
+            ("# c", "org"),
+            ("* h", "org"),
+            (": x", "org"),
+            ("[:div]", "org"),
+        ] {
+            let input = format!("<div>x</div>{tail}");
+            assert_eq!(
+                try_parse(&input, format),
+                Some(vec![paragraph(&input, format, 0, input.len())]),
+                "{format} {input:?}"
             );
         }
     }
@@ -10437,12 +10510,12 @@ mod tests {
                 raw_html("<kbd>x</kbd>", 6, 18)
             ])
         );
+        // D52: the HTML tail has text after it on its line, so it reads inline.
         assert_eq!(
             try_parse("[:div]<kbd>x</kbd>tail", "md"),
             Some(vec![
                 hiccup("[:div]", 0, 6),
-                raw_html("<kbd>x</kbd>", 6, 18),
-                paragraph("tail", "md", 18, 22),
+                paragraph("<kbd>x</kbd>tail", "md", 6, 22),
             ])
         );
         assert_eq!(
@@ -10652,10 +10725,13 @@ mod tests {
         );
         assert_eq!(
             try_parse("<div>x</div>#+BEGIN_NOTE\ry\r#+END_NOTE", "md"),
-            Some(vec![
-                raw_html("<div>x</div>", 0, 12),
-                paragraph("#+BEGIN_NOTE\ny\n#+END_NOTE", "md", 12, 37),
-            ])
+            // D52: `#+BEGIN_NOTE` after the HTML on its line makes it inline.
+            Some(vec![paragraph(
+                "<div>x</div>#+BEGIN_NOTE\ny\n#+END_NOTE",
+                "md",
+                0,
+                37
+            )])
         );
         assert_eq!(
             try_parse("[:div]#+BEGIN_SRC\ry\r#+END_SRC", "md"),
@@ -11719,11 +11795,16 @@ y=2
         );
         assert_eq!(
             try_parse("# <div>x</div>tail", "md"),
-            Some(vec![
-                heading(1, Some(1), 0, 2),
-                raw_html("<div>x</div>", 2, 14),
-                paragraph("tail", "md", 14, 18),
-            ])
+            // D52: a title that holds more than HTML is the heading's inline title.
+            Some(vec![heading_text(
+                1,
+                Some(1),
+                "<div>x</div>tail",
+                "md",
+                2,
+                0,
+                18
+            )])
         );
         assert_eq!(
             try_parse("# <div>x</div><span>y</span>", "md"),

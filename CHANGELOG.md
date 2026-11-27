@@ -2,6 +2,16 @@
 
 Releases before 0.5.12 are described in their release commits and in `DIVERGENCES.md`.
 
+## [Unreleased]
+
+### Changed
+- Raw HTML at the start of a line (also a heading or bullet title, after a TODO marker and a
+  priority) is inline HTML unless the line holds nothing else, so `- <mark>x</mark> rest` reads
+  like `- a <mark>x</mark> rest`. A line of only HTML, and multi-line HTML, stay a raw-HTML block.
+  Both formats. An intentional divergence from mldoc
+  ([logseq/mldoc#100](https://github.com/logseq/mldoc/issues/100)): D52 in `DIVERGENCES.md`.
+- Harness: the `line-start-inline-html` intentional-divergence classifier proves each D52 hit.
+
 ## [0.5.12]
 
 ### Added

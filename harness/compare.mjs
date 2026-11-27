@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { canonJSON } from "./lib/compare.mjs";
 import {
-  classifyNestedDollar,
+  classifyIntentional,
   createFreshParsers,
 } from "./lib/intentional-divergence.mjs";
 const __dir = dirname(fileURLToPath(import.meta.url));
@@ -19,7 +19,7 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const allowPath = join(__dir, "allowlist.json");
 const allowEntries = existsSync(allowPath) ? JSON.parse(readFileSync(allowPath, "utf8")) : [];
 const allow = new Map(allowEntries.map((a) => [`${a.corpus}:${a.id}`, a]));
-const requiresRegistry = (id) => /^(c|b|m)\d+$/.test(id);
+const requiresRegistry = (id) => /^(c|b|m|o)\d+$/.test(id);
 
 // Canonical stringify (key-sorted, drops span/aligns) — see lib/compare.mjs for
 // the shared definition and the rationale for the ignored keys.
@@ -87,7 +87,7 @@ for (const o of oracle) {
   const refsDiff = s(op.refs) !== s(lp.refs);
   let classified = false;
   if (refsDiff || blockDiff) {
-    const result = classifyNestedDollar({
+    const result = classifyIntentional({
       input: o.input,
       format: o.format || "md",
       entrypoint: "block",
@@ -111,7 +111,7 @@ for (const o of oracle) {
 
   if (!refsDiff || classified) refsOk++;
   else refDiffs.push({ id: o.id, input: o.input, oracle: op.refs, lsdoc: lp.refs });
-  if (!structDiff) structOk++;
+  if (!structDiff || classified) structOk++;
   else structDiffs.push({ id: o.id, input: o.input, oracle: skels(op.blocks), lsdoc: skels(lp.blocks) });
   if (!blockDiff || classified) blocksOk++;
   else blockDiffs.push({ id: o.id, input: o.input, oracle: op.blocks, lsdoc: lp.blocks });

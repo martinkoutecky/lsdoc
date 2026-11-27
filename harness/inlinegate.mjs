@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 import { normInline, cleanInlines } from "./lib/normalize.mjs";
 import { canonJSON } from "./lib/compare.mjs";
 import {
-  classifyNestedDollar,
+  classifyIntentional,
   createFreshParsers,
 } from "./lib/intentional-divergence.mjs";
 
@@ -68,7 +68,7 @@ for (const it of corpus) {
   const ours = cleanInlines(structuredClone(rawOurs));
   if (S(mldoc) === S(ours)) ok++;
   else {
-    const result = classifyNestedDollar({
+    const result = classifyIntentional({
       input: it.input,
       format: it.format || "md",
       entrypoint: "inline",

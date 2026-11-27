@@ -596,10 +596,16 @@ pub(crate) fn find_displayed_math_close(
 /// opener scans to this body's end and finds neither a matching `</tag>` nor a source-compatible
 /// fallback `/>`, later same-tag openers in the same or a smaller remaining body can fail without
 /// re-scanning to EOF. The grammar parser below is cache-free; callers own this advance-only memo.
+/// The memo and the tag-index cursors exist once per `RawHtmlLane`, each lane advance-only.
 pub(crate) struct RawHtmlScan {
-    no_tag_end_until: Vec<usize>,
-    no_special_until: [usize; 4],
+    no_tag_end_until: [Vec<usize>; 2],
+    no_special_until: [[usize; 4]; 2],
     tag_indexes: Option<RawHtmlAllTagIndex>,
+    lane: RawHtmlLane,
+    /// The last whole-line verdict, `(opener, line_end, body_end) -> extent`: a title asks
+    /// at one opener twice (split attempt, then inline fallback), and a second line check
+    /// over the same line would query its lane's cursors backward.
+    line_verdict: Option<(usize, usize, usize, Option<RawHtmlExtent>)>,
     #[cfg(debug_assertions)]
     input_id: Option<(usize, usize)>,
 }
@@ -610,25 +616,35 @@ impl RawHtmlScan {
             // Lazily sized: a block with no raw-HTML tag never touches this, so the
             // per-block ~110-entry allocation is deferred to the first tag closer
             // miss (audit4 F12 — Tine constructs one RawHtmlScan per projected block).
-            no_tag_end_until: Vec::new(),
-            no_special_until: [0; 4],
+            no_tag_end_until: [Vec::new(), Vec::new()],
+            no_special_until: [[0; 4]; 2],
             tag_indexes: None,
+            lane: RawHtmlLane::Reader,
+            line_verdict: None,
             #[cfg(debug_assertions)]
             input_id: None,
         }
     }
 
     fn no_tag_end_until(&self, index: usize) -> usize {
-        self.no_tag_end_until.get(index).copied().unwrap_or(0)
+        self.no_tag_end_until[self.lane as usize]
+            .get(index)
+            .copied()
+            .unwrap_or(0)
     }
 
     fn set_no_tag_end_until(&mut self, index: usize, value: usize) {
-        if self.no_tag_end_until.is_empty() {
+        let memo = &mut self.no_tag_end_until[self.lane as usize];
+        if memo.is_empty() {
             // scan-owner: (b) fixed-size closer-miss memo, bounded tag universe —
             // one-time lazy allocation of the |HICCUP_TAGS| direct-index table.
-            self.no_tag_end_until = vec![0; crate::inline::HICCUP_TAGS.len()];
+            *memo = vec![0; crate::inline::HICCUP_TAGS.len()];
         }
-        self.no_tag_end_until[index] = value;
+        memo[index] = value;
+    }
+
+    fn no_special_until(&mut self) -> &mut [usize; 4] {
+        &mut self.no_special_until[self.lane as usize]
     }
 
     fn guard_input(&mut self, _input: &str) {
@@ -807,10 +823,26 @@ struct RawHtmlTagIndex {
     virtual_next_strict_below_close: usize,
     close_pos: Vec<usize>,
     self_close_pos: Vec<usize>,
+    /// One advance-only cursor set per `RawHtmlLane`.
+    cursors: [RawHtmlCursors; 2],
+}
+
+/// Which advance-only cursor set a tag-index query moves. The D52 whole-line check
+/// (`parse_raw_html_block_at`) matches a line's later elements ahead of the block reader;
+/// on the reader's cursors that would make its next query at an earlier position a
+/// backward one, which ranks from the start (O(n) each).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RawHtmlLane {
+    Reader = 0,
+    LineCheck = 1,
+}
+
+#[derive(Clone, Copy, Default)]
+struct RawHtmlCursors {
     last_after_tag: usize,
-    event_cursor: usize,
-    close_cursor: usize,
-    self_close_cursor: usize,
+    event: usize,
+    close: usize,
+    self_close: usize,
 }
 
 impl RawHtmlTagIndex {
@@ -857,10 +889,7 @@ impl RawHtmlTagIndex {
             virtual_next_strict_below_close,
             close_pos: close_pos.to_vec(),
             self_close_pos: self_close_pos.to_vec(),
-            last_after_tag: 0,
-            event_cursor: 0,
-            close_cursor: 0,
-            self_close_cursor: 0,
+            cursors: Default::default(),
         }
     }
 
@@ -949,10 +978,7 @@ impl RawHtmlTagIndex {
             virtual_next_strict_below_close,
             close_pos,
             self_close_pos,
-            last_after_tag: 0,
-            event_cursor: 0,
-            close_cursor: 0,
-            self_close_cursor: 0,
+            cursors: Default::default(),
         }
     }
 
@@ -1022,8 +1048,9 @@ impl RawHtmlTagIndex {
         self_close_pos + 2 <= body_end
     }
 
-    fn query_ranks(&mut self, after_tag: usize) -> RawHtmlQueryRanks {
-        if after_tag < self.last_after_tag {
+    fn query_ranks(&mut self, after_tag: usize, lane: RawHtmlLane) -> RawHtmlQueryRanks {
+        let c = &mut self.cursors[lane as usize];
+        if after_tag < c.last_after_tag {
             let event_rank = Self::rank_from_start_charged(&self.event_pos, after_tag);
             return RawHtmlQueryRanks {
                 event_rank,
@@ -1032,29 +1059,25 @@ impl RawHtmlTagIndex {
             };
         }
 
-        while self.event_cursor < self.event_pos.len()
-            && self.event_pos[self.event_cursor] < after_tag
+        while c.event < self.event_pos.len() && self.event_pos[c.event] < after_tag {
+            crate::metrics::scan_work(1);
+            c.event += 1;
+        }
+        while c.close < self.close_pos.len() && self.close_pos[c.close] < after_tag {
+            crate::metrics::scan_work(1);
+            c.close += 1;
+        }
+        while c.self_close < self.self_close_pos.len()
+            && self.self_close_pos[c.self_close] < after_tag
         {
             crate::metrics::scan_work(1);
-            self.event_cursor += 1;
+            c.self_close += 1;
         }
-        while self.close_cursor < self.close_pos.len()
-            && self.close_pos[self.close_cursor] < after_tag
-        {
-            crate::metrics::scan_work(1);
-            self.close_cursor += 1;
-        }
-        while self.self_close_cursor < self.self_close_pos.len()
-            && self.self_close_pos[self.self_close_cursor] < after_tag
-        {
-            crate::metrics::scan_work(1);
-            self.self_close_cursor += 1;
-        }
-        self.last_after_tag = after_tag;
+        c.last_after_tag = after_tag;
         RawHtmlQueryRanks {
-            event_rank: self.event_cursor,
-            close_rank: self.close_cursor,
-            self_rank: self.self_close_cursor,
+            event_rank: c.event,
+            close_rank: c.close,
+            self_rank: c.self_close,
         }
     }
 
@@ -1064,12 +1087,13 @@ impl RawHtmlTagIndex {
         after_tag: usize,
         body_end: usize,
         tag_index: usize,
+        lane: RawHtmlLane,
     ) -> RawHtmlAttempt {
         if body_end > self.input_len {
             debug_assert!(false, "raw HTML body_end exceeds indexed input length");
             return RawHtmlAttempt::Miss(RawHtmlMiss::NoGrammar);
         }
-        let query = self.query_ranks(after_tag);
+        let query = self.query_ranks(after_tag, lane);
         let close_event = self.matching_close_event(query.event_rank);
         if close_event != RAW_HTML_NO_NSE {
             let close_pos = self.event_pos[close_event];
@@ -1244,7 +1268,7 @@ mod raw_html_index_tests {
     fn raw_html_nse_is_strict_below_and_includes_adjacent_close() {
         let equal_prefix = "<div><div></div><div></div>";
         let mut idx = RawHtmlTagIndex::build(equal_prefix.as_bytes(), "div");
-        let outer = idx.query_ranks(4);
+        let outer = idx.query_ranks(4, RawHtmlLane::Reader);
         assert_eq!(idx.matching_close_event(outer.event_rank), RAW_HTML_NO_NSE);
         let mut state = RawHtmlScan::new();
         assert_eq!(
@@ -1255,7 +1279,7 @@ mod raw_html_index_tests {
         let adjacent = "<div><div></div></div>";
         let mut idx = RawHtmlTagIndex::build(adjacent.as_bytes(), "div");
         let inner_opener = adjacent[1..].find("<div").unwrap() + 1;
-        let inner = idx.query_ranks(inner_opener + 4);
+        let inner = idx.query_ranks(inner_opener + 4, RawHtmlLane::Reader);
         let close_event = idx.matching_close_event(inner.event_rank);
         assert_ne!(close_event, RAW_HTML_NO_NSE);
         assert_eq!(idx.event_pos[close_event], inner_opener + "<div>".len());
@@ -1523,9 +1547,10 @@ fn parse_raw_html_impl(
         RawHtmlHead::Tag { tag, index } => {
             let after_tag = opener + 1 + tag.len();
             if let Some(state) = state {
+                let lane = state.lane;
                 return state
                     .tag_index(input, tag, index)
-                    .match_from(opener, after_tag, body_end, index);
+                    .match_from(opener, after_tag, body_end, index, lane);
             }
             let bytes = input.as_bytes();
             let close_tag = format!("</{}>", tag);
@@ -1596,10 +1621,10 @@ fn parse_raw_html_at_cached_with_gate(
     }
     let mut state = state;
     let head = raw_html_head_at(input, opener, body_end, require_peek)?;
-    if let Some(s) = state.as_deref() {
+    if let Some(s) = state.as_deref_mut() {
         match head {
             RawHtmlHead::Tag { index, .. } if s.no_tag_end_until(index) >= body_end => return None,
-            RawHtmlHead::Special { miss, .. } if s.no_special_until[miss] >= body_end => {
+            RawHtmlHead::Special { miss, .. } if s.no_special_until()[miss] >= body_end => {
                 return None
             }
             _ => {}
@@ -1615,7 +1640,7 @@ fn parse_raw_html_at_cached_with_gate(
         }
         RawHtmlAttempt::Miss(RawHtmlMiss::MissingSpecialCloser { miss }) => {
             if let Some(s) = state.as_deref_mut() {
-                s.no_special_until[miss] = body_end;
+                s.no_special_until()[miss] = body_end;
             }
             None
         }
@@ -1630,6 +1655,87 @@ pub(crate) fn parse_raw_html_at_cached(
     state: Option<&mut RawHtmlScan>,
 ) -> Option<RawHtmlExtent> {
     parse_raw_html_at_cached_with_gate(input, opener, body_end, state, true)
+}
+
+/// The block reader's raw-HTML acceptance (DIVERGENCES D52, intentional): mldoc's
+/// `block0.ml` takes `Raw_html.parse` at `opener` whatever follows on the line, which
+/// splits `<b>x</b> rest` into an HTML block and a paragraph (logseq/mldoc#100). lsdoc
+/// takes it only when the rest of `opener`'s line, up to `line_end`, holds nothing but
+/// mldoc spaces and further `Raw_html.parse` matches (the first one under mldoc's own
+/// gate; the rest judged without its `peek_string 10` EOF quirk), or a match runs past `line_end`
+/// (multi-line HTML stays a block). Otherwise it returns `None` and the caller reads
+/// the line as paragraph text, where the inline reader gives the same `Inline_Html` it
+/// gives mid-line. The v2 block reader asks this at each line's first raw-HTML element;
+/// it continues that line's run with `parse_raw_html_at_cached`, and its callout fast
+/// path accepts only a line that is one element. The legacy `parse.rs` / `org.rs`
+/// engines (harness-only) keep mldoc's rule. Cost: one pass over the rest of the line on
+/// `state`'s `LineCheck` lane, so its `Reader` lane sees the queries it saw before D52;
+/// the last verdict is memoized. A caller that continues the same-line run must not ask
+/// again for each element (each would look ahead from a new opener).
+pub(crate) fn parse_raw_html_block_at(
+    input: &str,
+    opener: usize,
+    line_end: usize,
+    body_end: usize,
+    state: Option<&mut RawHtmlScan>,
+) -> Option<RawHtmlExtent> {
+    let Some(state) = state else {
+        return raw_html_whole_line(input, opener, line_end, body_end, None);
+    };
+    if let Some((o, l, b, verdict)) = state.line_verdict {
+        if (o, l, b) == (opener, line_end, body_end) {
+            return verdict;
+        }
+    }
+    let verdict = raw_html_whole_line(input, opener, line_end, body_end, Some(&mut *state));
+    state.line_verdict = Some((opener, line_end, body_end, verdict));
+    verdict
+}
+
+fn raw_html_whole_line(
+    input: &str,
+    opener: usize,
+    line_end: usize,
+    body_end: usize,
+    mut state: Option<&mut RawHtmlScan>,
+) -> Option<RawHtmlExtent> {
+    let first = parse_raw_html_at_cached(input, opener, body_end, state.as_deref_mut())?;
+    if let Some(s) = state.as_deref_mut() {
+        s.lane = RawHtmlLane::LineCheck;
+    }
+    let rest_is_html =
+        raw_html_rest_of_line(input, first.end, line_end, body_end, state.as_deref_mut());
+    if let Some(s) = state {
+        s.lane = RawHtmlLane::Reader;
+    }
+    rest_is_html.then_some(first)
+}
+
+fn raw_html_rest_of_line(
+    input: &str,
+    mut pos: usize,
+    line_end: usize,
+    body_end: usize,
+    mut state: Option<&mut RawHtmlScan>,
+) -> bool {
+    // scan-owner: (a) consumed-on-match — each step consumes spaces or one matched element of
+    // the current line; the caller memoizes the verdict per line (`line_verdict`)
+    while pos < line_end {
+        pos += mldoc_spaces_len(&input[pos..line_end]);
+        if pos == line_end {
+            break;
+        }
+        if input.as_bytes()[pos] != b'<' {
+            return false;
+        }
+        // Without `peek_string 10`: `<b>a</b> <i>b</i>` at EOF is a line of only HTML
+        // and stays as today, though mldoc then reads the short `<i>b</i>` as text.
+        match parse_raw_html_at_cached_after_view_peek(input, pos, body_end, state.as_deref_mut()) {
+            Some(extent) => pos = extent.end,
+            None => return false,
+        }
+    }
+    true
 }
 
 fn parse_raw_html_at_cached_after_view_peek(

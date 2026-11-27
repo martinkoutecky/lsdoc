@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { canonJSON } from "./compare.mjs";
 
 export const NESTED_DOLLAR_KIND = "md-nested-dollar-latex";
+export const LINE_START_HTML_KIND = "line-start-inline-html";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HARNESS = dirname(HERE);
 const REPO = dirname(HARNESS);
@@ -40,40 +41,31 @@ export function blockSkeleton(blocks) {
   return (blocks ?? []).map(block);
 }
 
-function discoverCandidates(root) {
+// Every node `isCandidate(node, owner, key)` accepts, where `owner[key]` is the array
+// holding it, with the links enclosing it (for the D48 `full` rewrite).
+function discoverCandidates(root, isCandidate) {
   const candidates = [];
-  const walk = (value, path, links) => {
+  const walk = (value, path, links, owner) => {
     if (Array.isArray(value)) {
-      value.forEach((child, index) => walk(child, [...path, index], links));
+      value.forEach((child, index) => walk(child, [...path, index], links, owner));
       return;
     }
     if (!value || typeof value !== "object") return;
-    const nextLinks = value.k === "link" ? [...links, { node: value, path }] : links;
-    if (value.k === "emphasis" && Array.isArray(value.children)) {
-      value.children.forEach((child, index) => {
-        const childPath = [...path, "children", index];
-        if (child?.k === "latex") {
-          candidates.push({
-            node: child,
-            path: childPath,
-            parentPath: [...path, "children"],
-            links: nextLinks,
-          });
-        }
-        walk(child, childPath, nextLinks);
-      });
-      for (const [key, child] of Object.entries(value)) {
-        if (key !== "children") walk(child, [...path, key], nextLinks);
-      }
-      return;
+    if (owner && isCandidate(value, owner, path.at(-2))) {
+      candidates.push({ node: value, path, parentPath: path.slice(0, -1), links });
     }
+    const nextLinks = value.k === "link" ? [...links, { node: value, path }] : links;
     for (const [key, child] of Object.entries(value)) {
-      walk(child, [...path, key], nextLinks);
+      walk(child, [...path, key], nextLinks, Array.isArray(child) ? value : null);
     }
   };
-  walk(root, [], []);
+  walk(root, [], [], null);
   return candidates;
 }
+
+const isNestedDollarCandidate = (node, owner, key) =>
+  node.k === "latex" && owner.k === "emphasis" && key === "children";
+const isInlineHtmlCandidate = (node) => node.k === "inline_html";
 
 function atPath(root, path) {
   let value = root;
@@ -148,13 +140,13 @@ function validateAndDescribe(source, format, candidates, parseOracleInline) {
   return { ok: true, sourceBytes };
 }
 
-function transformedOriginal(original, sourceBytes, candidates, byte) {
+function transformedOriginal(original, sourceBytes, candidates, byte, kind) {
   const transformed = clone(original);
   const parentPaths = new Map();
   const linkMasks = new Map();
   for (const candidate of candidates) {
     const node = atPath(transformed, candidate.path);
-    if (!node || node.k !== "latex") return null;
+    if (!node || node.k !== kind) return null;
     const replacement = {
       k: "plain",
       text: maskText(candidate.end - candidate.start, byte),
@@ -248,7 +240,7 @@ export function classifyNestedDollar({
   parsers,
 }) {
   if (format !== "md") return { status: "unclassified", reason: "format" };
-  const candidates = discoverCandidates(lsdocOriginal);
+  const candidates = discoverCandidates(lsdocOriginal, isNestedDollarCandidate);
   const valid = validateAndDescribe(input, format, candidates, parsers.oracleInline);
   if (!valid.ok) return { status: "unclassified", reason: valid.reason };
 
@@ -270,9 +262,20 @@ export function classifyNestedDollar({
   if (entrypoint === "block" && !refsSubset(lsdocOriginal.refs, isolatedOracle.refs)) {
     return { status: "unclassified", reason: "ref-addition" };
   }
+  return maskProof({
+    format, entrypoint, lsdocOriginal, parsers, candidates,
+    sourceBytes: valid.sourceBytes, nodeKind: "latex", kind: NESTED_DOLLAR_KIND,
+  });
+}
 
+// The complete-delta proof both kinds share: masking every candidate's source bytes
+// must make mldoc and lsdoc agree, and that agreed tree must be lsdoc's original tree
+// with each candidate replaced by its mask as plain text (refs unchanged).
+function maskProof({
+  format, entrypoint, lsdocOriginal, parsers, candidates, sourceBytes, nodeKind, kind,
+}) {
   for (const byte of [",".charCodeAt(0), "q".charCodeAt(0)]) {
-    const maskedInput = maskBuffer(valid.sourceBytes, candidates, byte).toString("utf8");
+    const maskedInput = maskBuffer(sourceBytes, candidates, byte).toString("utf8");
     const maskedOracleResult = entrypoint === "inline"
       ? parsers.oracleInline(maskedInput, format)
       : parsers.oracleBlock(maskedInput, format);
@@ -282,16 +285,133 @@ export function classifyNestedDollar({
       : maskedOracleResult.projection;
     const maskedLsdoc = parsers.lsdoc(maskedInput, format, entrypoint);
     if (canonJSON(maskedOracle) !== canonJSON(maskedLsdoc)) continue;
-    const transformed = transformedOriginal(lsdocOriginal, valid.sourceBytes, candidates, byte);
+    const transformed = transformedOriginal(lsdocOriginal, sourceBytes, candidates, byte, nodeKind);
     if (!transformed || canonJSON(transformed) !== canonJSON(maskedLsdoc)) continue;
     if (entrypoint === "block"
         && canonJSON(lsdocOriginal.refs) !== canonJSON(maskedLsdoc.refs)) continue;
     return {
       status: "intentional",
-      kind: NESTED_DOLLAR_KIND,
+      kind,
       mask: String.fromCharCode(byte),
       candidates: candidates.length,
     };
   }
   return { status: "unclassified", reason: "mask-proof" };
+}
+
+function rawHtmlBlocks(blocks) {
+  const out = [];
+  const walk = (value) => {
+    if (Array.isArray(value)) return value.forEach(walk);
+    if (!value || typeof value !== "object") return;
+    if (value.kind === "raw_html") out.push(value);
+    for (const child of Object.values(value)) walk(child);
+  };
+  walk(blocks);
+  return out;
+}
+
+const isMldocSpace = (byte) => byte === 0x20 || byte === 0x09 || byte === 0x0c || byte === 0x1a;
+
+// D52: lsdoc reads raw HTML the block reader would take as inline HTML unless the rest
+// of its line holds only whitespace and more HTML. Proved like D48, plus: every raw-HTML
+// block mldoc makes and lsdoc does not is one of lsdoc's inline-HTML candidates, and
+// that line has text after it. A whole-line HTML block read inline stays unclassified.
+export function classifyLineStartHtml({
+  input,
+  format,
+  entrypoint,
+  lsdocOriginal,
+  parsers,
+}) {
+  if (entrypoint !== "block") return { status: "unclassified", reason: "entrypoint" };
+  const candidates = discoverCandidates(lsdocOriginal, isInlineHtmlCandidate);
+  if (candidates.length === 0) return { status: "unclassified", reason: "scope" };
+  const sourceBytes = Buffer.from(input);
+  const ranges = [];
+  for (const candidate of candidates) {
+    const { text, span } = candidate.node;
+    if (!Array.isArray(span) || span.length !== 2 || !span.every(Number.isInteger)) {
+      return { status: "unclassified", reason: "span" };
+    }
+    const [start, end] = span;
+    if (start < 0 || start >= end || end > sourceBytes.length) {
+      return { status: "unclassified", reason: "bounds" };
+    }
+    if (typeof text !== "string" || !sourceBytes.subarray(start, end).equals(Buffer.from(text))) {
+      return { status: "unclassified", reason: "source" };
+    }
+    // Trailing spaces only clear `Raw_html.parse`'s `peek_string 10` for short tags.
+    const standalone = parsers.oracleInline(`${text}${" ".repeat(10)}`, format);
+    const [only, ...rest] = standalone.inline ?? [];
+    if (standalone.err || only?.k !== "inline_html" || only.text !== text
+        || !rest.every((node) => node?.k === "plain" && /^ *$/.test(node.text))) {
+      return { status: "unclassified", reason: "standalone-shape" };
+    }
+    candidate.start = start;
+    candidate.end = end;
+    ranges.push([start, end]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < ranges.length; i++) {
+    if (ranges[i][0] < ranges[i - 1][1]) return { status: "unclassified", reason: "overlap" };
+  }
+
+  const isolatedResult = parsers.oracleBlock(input, format);
+  if (isolatedResult.err) return { status: "unclassified", reason: "oracle-error" };
+  const isolatedOracle = isolatedResult.projection;
+  if (canonJSON(isolatedOracle) === canonJSON(lsdocOriginal)) {
+    return { status: "oracle_leak", reason: "isolated-match" };
+  }
+
+  // mldoc's raw-HTML blocks that lsdoc did not make. mldoc gives nested blocks
+  // (quote, list item) no span, so those pair by text alone.
+  const splits = rawHtmlBlocks(isolatedOracle.blocks);
+  for (const block of rawHtmlBlocks(lsdocOriginal.blocks)) {
+    const same = splits.findIndex((o) => o.text === block.text
+      && (!Array.isArray(o.span) || JSON.stringify(o.span) === JSON.stringify(block.span)));
+    if (same < 0) return { status: "unclassified", reason: "raw-html-addition" };
+    splits.splice(same, 1);
+  }
+  if (splits.length === 0) return { status: "unclassified", reason: "scope" };
+  const candidateAt = new Map(ranges.map(([start, end]) => [start, end]));
+  const lineHasTextAfter = (end) => {
+    let pos = end;
+    while (pos < sourceBytes.length && sourceBytes[pos] !== 0x0a && sourceBytes[pos] !== 0x0d) {
+      if (candidateAt.has(pos)) pos = candidateAt.get(pos);
+      else if (isMldocSpace(sourceBytes[pos])) pos++;
+      else return true;
+    }
+    return false;
+  };
+  for (const split of splits) {
+    // mldoc gives nested blocks (quote, list item) no span: then every same-text
+    // candidate must be a split site, so no whole-line one can hide among them.
+    const sites = candidates.filter((c) => c.node.text === split.text
+      && (!Array.isArray(split.span) || (split.span[0] <= c.start && c.end <= split.span[1])));
+    if (sites.length === 0) return { status: "unclassified", reason: "split-site" };
+    const proved = Array.isArray(split.span)
+      ? sites.some((c) => lineHasTextAfter(c.end))
+      : sites.every((c) => lineHasTextAfter(c.end));
+    if (!proved) return { status: "unclassified", reason: "whole-line" };
+  }
+
+  return maskProof({
+    format, entrypoint, lsdocOriginal, parsers, candidates,
+    sourceBytes, nodeKind: "inline_html", kind: LINE_START_HTML_KIND,
+  });
+}
+
+const CLASSIFIERS = [classifyNestedDollar, classifyLineStartHtml];
+
+// Tries every intentional kind on one mismatch. `intentional` and `oracle_leak` are
+// final; otherwise the per-kind reasons are joined.
+export function classifyIntentional(args) {
+  const reasons = [];
+  for (const classify of CLASSIFIERS) {
+    const result = classify(args);
+    if (result.status !== "unclassified") return result;
+    reasons.push(result.reason);
+  }
+  return { status: "unclassified", reason: reasons.join(",") };
 }

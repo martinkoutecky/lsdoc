@@ -34,8 +34,9 @@ uncapped after the container-frame rewrite).
 
 The gate compares a **normalized projection** (`harness/lib/normalize.mjs` ↔ `src/projection.rs`);
 the two emitters MUST stay in sync. Any unclassified divergence = a real behavior bug, never
-"rounding". D48 is the sole intentional family and passes only through its fail-closed
-mask-and-reparse proof, with exact registry membership for deterministic corpus IDs.
+"rounding". D48 (nested dollar LaTeX) and D52 (line-start inline HTML) are the intentional
+families; each passes only through its fail-closed mask-and-reparse proof, with exact registry
+membership for deterministic corpus IDs.
 
 **⚠ The oracle leaks global state across parses in ONE process.** `oracle.mjs` loads `mldoc` once
 and calls `Mldoc.parseJson` per input, so a prior parse can contaminate a later one — e.g. `$$$`

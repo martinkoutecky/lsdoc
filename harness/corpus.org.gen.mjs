@@ -678,6 +678,19 @@ add("tag-link-span", "x #[[c d]]\n");
 add("tag-link-span", "x *[[c]]* /a [[d][e]]/\n");
 add("tag-link-span", "#+BEGIN_QUOTE\na\r\nx *[[c]]* /a [[d][e]]/\n#+END_QUOTE\n");
 
+// D52 (intentional, as in Markdown): line-start raw HTML followed by text is inline.
+// Registered in allowlist.json. Append-only.
+add("line-start-html", "* <mark>x</mark> rest");
+add("line-start-html", "* TODO <mark>x</mark> rest");
+add("line-start-html", "* [#A] <mark>x</mark> rest");
+add("line-start-html", "* title\n<mark>x</mark> rest");
+add("line-start-html", "<b>x</b> rest");
+add("line-start-html", "* <b>x</b> rest\r\n* next");
+add("line-start-html-guard", "* a <mark>x</mark> rest");
+add("line-start-html-guard", "* <mark>x</mark>");
+add("line-start-html-guard", "* title\n<mark>x</mark>");
+add("line-start-html-guard", "* [:mark {:style \"c\"} \"x\"] rest");
+
 const out = cases.map((c, i) => ({ id: `o${String(i).padStart(3, "0")}`, cat: c.cat, input: c.input, format: c.format }));
 const __dir = dirname(fileURLToPath(import.meta.url));
 writeFileSync(join(__dir, "corpus.org.json"), JSON.stringify(out, null, 1));

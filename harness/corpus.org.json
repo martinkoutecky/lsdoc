@@ -3088,5 +3088,65 @@
   "cat": "tag-link-span",
   "input": "#+BEGIN_QUOTE\na\r\nx *[[c]]* /a [[d][e]]/\n#+END_QUOTE\n",
   "format": "org"
+ },
+ {
+  "id": "o515",
+  "cat": "line-start-html",
+  "input": "* <mark>x</mark> rest",
+  "format": "org"
+ },
+ {
+  "id": "o516",
+  "cat": "line-start-html",
+  "input": "* TODO <mark>x</mark> rest",
+  "format": "org"
+ },
+ {
+  "id": "o517",
+  "cat": "line-start-html",
+  "input": "* [#A] <mark>x</mark> rest",
+  "format": "org"
+ },
+ {
+  "id": "o518",
+  "cat": "line-start-html",
+  "input": "* title\n<mark>x</mark> rest",
+  "format": "org"
+ },
+ {
+  "id": "o519",
+  "cat": "line-start-html",
+  "input": "<b>x</b> rest",
+  "format": "org"
+ },
+ {
+  "id": "o520",
+  "cat": "line-start-html",
+  "input": "* <b>x</b> rest\r\n* next",
+  "format": "org"
+ },
+ {
+  "id": "o521",
+  "cat": "line-start-html-guard",
+  "input": "* a <mark>x</mark> rest",
+  "format": "org"
+ },
+ {
+  "id": "o522",
+  "cat": "line-start-html-guard",
+  "input": "* <mark>x</mark>",
+  "format": "org"
+ },
+ {
+  "id": "o523",
+  "cat": "line-start-html-guard",
+  "input": "* title\n<mark>x</mark>",
+  "format": "org"
+ },
+ {
+  "id": "o524",
+  "cat": "line-start-html-guard",
+  "input": "* [:mark {:style \"c\"} \"x\"] rest",
+  "format": "org"
  }
 ]

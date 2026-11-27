@@ -3088,5 +3088,320 @@
   "id": "b617",
   "cat": "quote-parse2-group",
   "input": "- > #+BEGIN_: x\n  > k:: v"
+ },
+ {
+  "id": "b618",
+  "cat": "line-start-html",
+  "input": "- <mark style=\"background-color: red\">x</mark> rest"
+ },
+ {
+  "id": "b619",
+  "cat": "line-start-html",
+  "input": "- TODO <mark>x</mark> rest"
+ },
+ {
+  "id": "b620",
+  "cat": "line-start-html",
+  "input": "- LATER <mark>x</mark> rest"
+ },
+ {
+  "id": "b621",
+  "cat": "line-start-html",
+  "input": "- [#A] <mark>x</mark> rest"
+ },
+ {
+  "id": "b622",
+  "cat": "line-start-html",
+  "input": "- TODO [#A] <mark>x</mark> rest"
+ },
+ {
+  "id": "b623",
+  "cat": "line-start-html",
+  "input": "- <span style=\"color: red\">x</span> rest"
+ },
+ {
+  "id": "b624",
+  "cat": "line-start-html",
+  "input": "- <b>x</b> rest"
+ },
+ {
+  "id": "b625",
+  "cat": "line-start-html",
+  "input": "- <kbd>Ctrl</kbd>+C copies"
+ },
+ {
+  "id": "b626",
+  "cat": "line-start-html",
+  "input": "- <a href=\"https://e.org\">e</a> rest"
+ },
+ {
+  "id": "b627",
+  "cat": "line-start-html",
+  "input": "- <img src=\"a.png\"/> rest"
+ },
+ {
+  "id": "b628",
+  "cat": "line-start-html",
+  "input": "- <div>x</div> rest"
+ },
+ {
+  "id": "b629",
+  "cat": "line-start-html",
+  "input": "- <!-- c --> rest"
+ },
+ {
+  "id": "b630",
+  "cat": "line-start-html",
+  "input": "- <MARK>x</MARK> rest"
+ },
+ {
+  "id": "b631",
+  "cat": "line-start-html",
+  "input": "- <mark>x</mark>y rest"
+ },
+ {
+  "id": "b632",
+  "cat": "line-start-html",
+  "input": "-   <mark>x</mark> rest"
+ },
+ {
+  "id": "b633",
+  "cat": "line-start-html",
+  "input": "- <i>x</i> rest"
+ },
+ {
+  "id": "b634",
+  "cat": "line-start-html",
+  "input": "- title\n  <mark>x</mark> rest"
+ },
+ {
+  "id": "b635",
+  "cat": "line-start-html",
+  "input": "- title\n  <b>a</b> <i>b</i> rest"
+ },
+ {
+  "id": "b636",
+  "cat": "line-start-html",
+  "input": "- <b>a</b> <i>b</i> rest"
+ },
+ {
+  "id": "b637",
+  "cat": "line-start-html",
+  "input": "- <mark>x</mark> rest\r\n- next"
+ },
+ {
+  "id": "b638",
+  "cat": "line-start-html",
+  "input": "- title\r\n  <mark>x</mark> rest\r\n"
+ },
+ {
+  "id": "b639",
+  "cat": "line-start-html",
+  "input": "- <b>x</b> rest\r- next"
+ },
+ {
+  "id": "b640",
+  "cat": "line-start-html",
+  "input": "para\n<mark>x</mark> rest"
+ },
+ {
+  "id": "b641",
+  "cat": "line-start-html",
+  "input": "<mark>x</mark> rest"
+ },
+ {
+  "id": "b642",
+  "cat": "line-start-html",
+  "input": "- <?php x ?> rest"
+ },
+ {
+  "id": "b643",
+  "cat": "line-start-html",
+  "input": "- <![CDATA[x]]> rest"
+ },
+ {
+  "id": "b644",
+  "cat": "line-start-html",
+  "input": "- <!DOCTYPE html> rest"
+ },
+ {
+  "id": "b645",
+  "cat": "line-start-html",
+  "input": "> <b>x</b> rest"
+ },
+ {
+  "id": "b646",
+  "cat": "line-start-html",
+  "input": "- <b>x</b>\trest"
+ },
+ {
+  "id": "b647",
+  "cat": "line-start-html",
+  "input": "- <mark>[[p]] x</mark> rest [[q]]"
+ },
+ {
+  "id": "b648",
+  "cat": "line-start-html",
+  "input": "# <b>x</b> rest"
+ },
+ {
+  "id": "b649",
+  "cat": "line-start-html",
+  "input": "- <b>x</b> rest\n  more"
+ },
+ {
+  "id": "b650",
+  "cat": "line-start-html",
+  "input": "- title\n  <b>x</b> rest\n  <b>y</b>"
+ },
+ {
+  "id": "b651",
+  "cat": "line-start-html",
+  "input": "1. <b>x</b> rest"
+ },
+ {
+  "id": "b652",
+  "cat": "line-start-html",
+  "input": "$$x$$ <b>a</b> rest"
+ },
+ {
+  "id": "b653",
+  "cat": "line-start-html",
+  "input": "- <div>a\nb</div> <i>x</i> rest"
+ },
+ {
+  "id": "b654",
+  "cat": "line-start-html-guard",
+  "input": "- a <mark>x</mark> rest"
+ },
+ {
+  "id": "b655",
+  "cat": "line-start-html-guard",
+  "input": "- <mark>x</mark>"
+ },
+ {
+  "id": "b656",
+  "cat": "line-start-html-guard",
+  "input": "- <mark>x</mark>   "
+ },
+ {
+  "id": "b657",
+  "cat": "line-start-html-guard",
+  "input": "- <mark>x</mark>\t"
+ },
+ {
+  "id": "b658",
+  "cat": "line-start-html-guard",
+  "input": "- <b>a</b> <i>b</i>"
+ },
+ {
+  "id": "b659",
+  "cat": "line-start-html-guard",
+  "input": "- <b>a</b><i>b</i>"
+ },
+ {
+  "id": "b660",
+  "cat": "line-start-html-guard",
+  "input": "- <!-- c -->"
+ },
+ {
+  "id": "b661",
+  "cat": "line-start-html-guard",
+  "input": "- <i>x</i>"
+ },
+ {
+  "id": "b662",
+  "cat": "line-start-html-guard",
+  "input": "- <i>x</i>\n- next"
+ },
+ {
+  "id": "b663",
+  "cat": "line-start-html-guard",
+  "input": "- a <i>x</i>"
+ },
+ {
+  "id": "b664",
+  "cat": "line-start-html-guard",
+  "input": "- <foo>x</foo> rest"
+ },
+ {
+  "id": "b665",
+  "cat": "line-start-html-guard",
+  "input": "- <mark>x rest"
+ },
+ {
+  "id": "b666",
+  "cat": "line-start-html-guard",
+  "input": "- <br> rest"
+ },
+ {
+  "id": "b667",
+  "cat": "line-start-html-guard",
+  "input": "- <br/> rest"
+ },
+ {
+  "id": "b668",
+  "cat": "line-start-html-guard",
+  "input": "- **<mark>x</mark>** rest"
+ },
+ {
+  "id": "b669",
+  "cat": "line-start-html-guard",
+  "input": "- <details><summary>s</summary>body</details>"
+ },
+ {
+  "id": "b670",
+  "cat": "line-start-html-guard",
+  "input": "- <div>a\nb</div> rest"
+ },
+ {
+  "id": "b671",
+  "cat": "line-start-html-guard",
+  "input": "- <div>a\nb</div>"
+ },
+ {
+  "id": "b672",
+  "cat": "line-start-html-guard",
+  "input": "- <b>x</b> <div>a\nb</div> rest"
+ },
+ {
+  "id": "b673",
+  "cat": "line-start-html-guard",
+  "input": "<b>a</b> <div>x\ny</div>"
+ },
+ {
+  "id": "b674",
+  "cat": "line-start-html-guard",
+  "input": "- title\n  <mark>x</mark>"
+ },
+ {
+  "id": "b675",
+  "cat": "line-start-html-guard",
+  "input": "- title\r\n  <mark>x</mark>\r\n"
+ },
+ {
+  "id": "b676",
+  "cat": "line-start-html-guard",
+  "input": "- <mark>x</mark>\r\n- next"
+ },
+ {
+  "id": "b677",
+  "cat": "line-start-html-guard",
+  "input": "- [[p]] <mark>x</mark>"
+ },
+ {
+  "id": "b678",
+  "cat": "line-start-html-guard",
+  "input": "- ==x== rest"
+ },
+ {
+  "id": "b679",
+  "cat": "line-start-html-guard",
+  "input": "- [:mark {:style \"c\"} \"x\"] rest"
+ },
+ {
+  "id": "b680",
+  "cat": "line-start-html-guard",
+  "input": "- title\n  [:mark {:style \"c\"} \"x\"] rest"
  }
 ]

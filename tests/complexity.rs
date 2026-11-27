@@ -1163,6 +1163,20 @@ fn v2_org_raw_html_lines(n: usize) -> String {
 fn raw_html_adjacent(n: usize) -> String {
     "<kbd>x</kbd>".repeat(n)
 }
+/// D52: a long same-line raw-HTML run that text ends, so the line is inline. O(n²) if the
+/// whole-line check ran again from each element of the run.
+fn line_start_html_run_then_text(n: usize) -> String {
+    format!("- {} rest", "<kbd>x</kbd> ".repeat(n))
+}
+/// D52: many titles and later block lines that open with HTML followed by text.
+fn line_start_html_lines(n: usize) -> String {
+    "- <kbd>x</kbd> rest\n  <kbd>y</kbd> more\n".repeat(n)
+}
+/// D52: the line check meets an unclosed comment and tag on every line. O(n²) if each
+/// failure rescanned to EOF instead of using its lane's closer-miss memo.
+fn line_start_html_unclosed_after_run(n: usize) -> String {
+    "- <kbd>x</kbd> <!-- y\n- <kbd>x</kbd> <mark>y\n".repeat(n)
+}
 /// One known-tag raw-HTML opener with no close. O(n²) if the failed opener rescans EOF
 /// from each following line instead of failing once.
 fn raw_html_unclosed_tail(n: usize) -> String {
@@ -1621,6 +1635,21 @@ fn complexity_gate() {
         );
         assert_linear("raw_html_adjacent", raw_html_adjacent, 3000, "md");
         assert_linear("raw_html_adjacent", raw_html_adjacent, 3000, "org");
+        for fmt in ["md", "org"] {
+            assert_linear(
+                "line_start_html_run_then_text",
+                line_start_html_run_then_text,
+                3000,
+                fmt,
+            );
+            assert_linear("line_start_html_lines", line_start_html_lines, 1000, fmt);
+            assert_linear(
+                "line_start_html_unclosed_after_run",
+                line_start_html_unclosed_after_run,
+                1000,
+                fmt,
+            );
+        }
         assert_linear("raw_html_unclosed_tail", raw_html_unclosed_tail, 3000, "md");
         assert_linear(
             "raw_html_unclosed_tail",

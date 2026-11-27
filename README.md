@@ -13,11 +13,13 @@ the design log (mldoc quirks, intentional deviations, complexity decisions).
 
 ## Status
 
-**Markdown AND Org complete — render-level mldoc parity except for one intentional,
-semantically classified Markdown family (D48).** D48 preserves valid dollar-delimited
-LaTeX directly inside ordinary Markdown emphasis. The differential gates report exact
+**Markdown AND Org complete — render-level mldoc parity except for two intentional,
+semantically classified families (D48, D52).** D48 preserves valid dollar-delimited
+LaTeX directly inside ordinary Markdown emphasis. D52 (both formats) reads raw HTML at
+the start of a line as inline HTML unless the line holds nothing else
+([logseq/mldoc#100](https://github.com/logseq/mldoc/issues/100)). The differential gates report exact
 matches, classified intentional hits, and unclassified mismatches separately; a
-registry entry alone cannot suppress a mismatch. Org remains exact, and every format
+registry entry alone cannot suppress a mismatch. Org is exact apart from D52, and every format
 retains a zero-unclassified-diff invariant. Real graph/block gates, differential fuzz,
 deterministic complexity tests, and the perf suite cover correctness, linearity, and
 stack bounds. Milestone order (each gated by "zero unclassified oracle diffs on its

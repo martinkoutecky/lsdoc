@@ -794,6 +794,74 @@ add("quote-parse2-group", "> #+BEGIN_: v\n> a:: b");
 add("quote-parse2-group", "#+BEGIN_QUOTE\n#+BEGIN_:\no::\n#+END_QUOTE");
 add("quote-parse2-group", "- > #+BEGIN_: x\n  > k:: v");
 
+// D52 (intentional): raw HTML the block reader would take is inline when text follows it on
+// its line; registered in allowlist.json and proved by the line-start-inline-html classifier.
+// Append-only: stable ids above must not move.
+add("line-start-html", "- <mark style=\"background-color: red\">x</mark> rest");
+add("line-start-html", "- TODO <mark>x</mark> rest");
+add("line-start-html", "- LATER <mark>x</mark> rest");
+add("line-start-html", "- [#A] <mark>x</mark> rest");
+add("line-start-html", "- TODO [#A] <mark>x</mark> rest");
+add("line-start-html", "- <span style=\"color: red\">x</span> rest");
+add("line-start-html", "- <b>x</b> rest");
+add("line-start-html", "- <kbd>Ctrl</kbd>+C copies");
+add("line-start-html", "- <a href=\"https://e.org\">e</a> rest");
+add("line-start-html", "- <img src=\"a.png\"/> rest");
+add("line-start-html", "- <div>x</div> rest");
+add("line-start-html", "- <!-- c --> rest");
+add("line-start-html", "- <MARK>x</MARK> rest");
+add("line-start-html", "- <mark>x</mark>y rest");                // no space before the text
+add("line-start-html", "-   <mark>x</mark> rest");
+add("line-start-html", "- <i>x</i> rest");                        // 10+ bytes: mldoc splits it
+add("line-start-html", "- title\n  <mark>x</mark> rest");         // later line of the block
+add("line-start-html", "- title\n  <b>a</b> <i>b</i> rest");
+add("line-start-html", "- <b>a</b> <i>b</i> rest");               // a run of tags, then text
+add("line-start-html", "- <mark>x</mark> rest\r\n- next");        // CRLF
+add("line-start-html", "- title\r\n  <mark>x</mark> rest\r\n");
+add("line-start-html", "- <b>x</b> rest\r- next");                // bare CR
+add("line-start-html", "para\n<mark>x</mark> rest");              // joins the paragraph
+add("line-start-html", "<mark>x</mark> rest");
+add("line-start-html", "- <?php x ?> rest");
+add("line-start-html", "- <![CDATA[x]]> rest");
+add("line-start-html", "- <!DOCTYPE html> rest");
+add("line-start-html", "> <b>x</b> rest");
+add("line-start-html", "- <b>x</b>\trest");
+add("line-start-html", "- <mark>[[p]] x</mark> rest [[q]]");
+add("line-start-html", "# <b>x</b> rest");
+add("line-start-html", "- <b>x</b> rest\n  more");
+add("line-start-html", "- title\n  <b>x</b> rest\n  <b>y</b>");
+add("line-start-html", "1. <b>x</b> rest");
+add("line-start-html", "$$x$$ <b>a</b> rest");                   // tail after another block
+add("line-start-html", "- <div>a\nb</div> <i>x</i> rest");        // tail after multi-line HTML
+// Zero-diff guards: whole-line HTML, mid-line HTML, non-HTML, multi-line HTML, Hiccup.
+add("line-start-html-guard", "- a <mark>x</mark> rest");
+add("line-start-html-guard", "- <mark>x</mark>");
+add("line-start-html-guard", "- <mark>x</mark>   ");
+add("line-start-html-guard", "- <mark>x</mark>\t");
+add("line-start-html-guard", "- <b>a</b> <i>b</i>");               // short last tag: still whole-line
+add("line-start-html-guard", "- <b>a</b><i>b</i>");
+add("line-start-html-guard", "- <!-- c -->");
+add("line-start-html-guard", "- <i>x</i>");                        // peek_string 10: plain text
+add("line-start-html-guard", "- <i>x</i>\n- next");
+add("line-start-html-guard", "- a <i>x</i>");
+add("line-start-html-guard", "- <foo>x</foo> rest");
+add("line-start-html-guard", "- <mark>x rest");
+add("line-start-html-guard", "- <br> rest");
+add("line-start-html-guard", "- <br/> rest");
+add("line-start-html-guard", "- **<mark>x</mark>** rest");
+add("line-start-html-guard", "- <details><summary>s</summary>body</details>");
+add("line-start-html-guard", "- <div>a\nb</div> rest");
+add("line-start-html-guard", "- <div>a\nb</div>");
+add("line-start-html-guard", "- <b>x</b> <div>a\nb</div> rest");
+add("line-start-html-guard", "<b>a</b> <div>x\ny</div>");
+add("line-start-html-guard", "- title\n  <mark>x</mark>");
+add("line-start-html-guard", "- title\r\n  <mark>x</mark>\r\n");
+add("line-start-html-guard", "- <mark>x</mark>\r\n- next");
+add("line-start-html-guard", "- [[p]] <mark>x</mark>");
+add("line-start-html-guard", "- ==x== rest");
+add("line-start-html-guard", "- [:mark {:style \"c\"} \"x\"] rest");
+add("line-start-html-guard", "- title\n  [:mark {:style \"c\"} \"x\"] rest");
+
 const out = cases.map((c, idx) => ({ id: `b${String(idx).padStart(3, "0")}`, cat: c.cat, input: c.input }));
 const __dir = dirname(fileURLToPath(import.meta.url));
 writeFileSync(join(__dir, "corpus.blocks.json"), JSON.stringify(out, null, 1));

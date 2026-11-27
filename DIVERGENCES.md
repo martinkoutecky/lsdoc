@@ -2,8 +2,8 @@
 
 Cases where lsdoc's AST differs from mldoc's. D1–D47 (and D49, D50) were pre-existing parity findings
 (verified — none introduced by the container-frame rewrite / O(n) audit; the audit merely
-*surfaced* them). D48 is a later, explicitly intentional product divergence. Fixing an open
-parity finding lowers the unclassified fuzz floor; D48 is instead held behind semantic proof.
+*surfaced* them). D48 and D52 are later, explicitly intentional product divergences. Fixing an open
+parity finding lowers the unclassified fuzz floor; D48 and D52 are instead held behind semantic proof.
 
 ## Status (Jul 2 2026)
 | # | divergence | status | commit |
@@ -59,6 +59,7 @@ parity finding lowers the unclassified fuzz floor; D48 is instead held behind se
 | D49 | **Bare-CR (`\r` not followed by `\n`) ownership family (both formats)** — mldoc has `eol = "\n" \| "\r\n"` (parsers.ml:48) but `is_eol` (and so `eols`, `optional_line`, `between_eols`, `take_till is_eol`) also matches a bare CR; a CR therefore ENDS a `take_till is_eol` value yet is NOT consumed by a following `eol`. Consequences transcribed into v2: (1) `markdown_property.ml` (`take_till is_eol <* (eol \| end_of_input)`): a property line ended by a bare CR fails parse1 — the old `rejected_markdown_property_tail_at` mis-owned it and `parse_format` panicked on `"- s::\r"` / `"- tags:: x\rid:: ::}}"` / `"s::\r"` (Tine og wasm trap, `page_header_json`); a CR-ended `#+BEGIN_::` line still parses as drawer.ml `parse2` (`many1 (parse1 <\|> parse2)`, no BEGIN_ exclusion unlike `Directive.parse`), so `property_or_drawer_at` / `fold_markdown_property_group` now fall through to the directive line instead of refusing. (2) `drawer_parse = p <* optional eol` / `p' = … <* optional eol`: a bare CR after `:END:` is NOT part of the drawer (it stays in the stream as a paragraph break; was absorbed into the drawer span+stream). (3) parse2 `between_eols` swallows the blank run (CR included) only when parse2 is the LAST item or the NEXT one; after a parse1 item the run is left (the old `has_parse2` ANY-item rule also wrongly absorbed plain LF blank lines: `"#+BEGIN_:\nc:: d\n\n"`, pre-existing, non-CR). (4) Regular lists: a bare CR after a content line fails the item (`regular_list_emit_floor`); org-verbatim blank-run absorption no longer excludes CR; quote/callout line content keeps a bare CR as text (`Eol::Lf\|CrLf` only is stripped). (5) **Pre-existing non-CR stack overflow (abort, uncatchable)**: `"#+BEGIN_QUOTE\n#+BEGIN_::\n#+END_QUOTE"` (and `"> #+BEGIN_::"`) — block-content context has no property parser so the `#+BEGIN_::` line is paragraph text, but the suppressed-property span recursed without progress; fixed in `markdown_suppressed_property_span_blocks`. Found by the new `harness/sweep.mjs` (exhaustive/random/line-vocabulary generator over the task alphabet, isolated fresh-process oracle, minimizer). Pins: `harness/bare-cr-probe.json` (205, vdiff_iso, all match) + corpus category `barecr` (`corpus.blocks.json` md, `corpus.org.json` org) + `bare_cr_*` unit tests in `src/v2/block.rs`. | **FIXED** | bare-cr-ownership |
 | D50 | **Open, NOT CR-related, none panics (found by the D49 sweep; all pre-exist on v0.5.7 — verified against a clean `origin/master` build)** — (a) md definition-list `TERM\n: def` where TERM is odd: ``` `` ```` ``` ``\n: ef`, `#+BEGIN_\n: k:`/`: sv`/`: -a`, `> _::\n: b\|`, `>:\nC\n: ex` (mldoc builds a list item with `name`, lsdoc a paragraph); (b) org `>`-quote followed by a `#+BEGIN_`-ish/directive line: `>q\n#+BEGIN_:`, `>>\n#+begin_:`, `>:\n}\n#+BEGIN_:`, `>#+BEGIN_:\n#+a:` (quote body split differs); (c) md `"- \n$$"` (also `\r`, `\r\n`): empty bullet with trailing space then unterminated `$$` — lsdoc drops the leading plain `" "`; (d) tab in a table separator, md+org: `"\|-\t\n"`, `">\|-\t"`. `"*$}$*"` is D48 (intentional), not an open item. | **OPEN** | bare-cr-ownership sweep |
 | D51 | **Open, found by the property-reference gate (`harness/propgate.mjs`, v0.5.12); each pre-exists in the document and inline parses, so a fix changes existing callers** — (a) md escapes inside a reference (`#a\_b`, `[[a\_b]]`, `#[[a\_b]]`): mldoc applies `Type_op.md_unescaped` only in `Mldoc_parser.parse` (the document AST; not `parseInlineJson`, not `getReferences`, not the drawer's references), so a reference keeps `a\_b`; lsdoc's Markdown resolver unescapes while parsing, in every entry point. (b) org `![x](u)`: mldoc's Org inline dispatch `'!' -> markdown_image config` (`inline.ml`) reads a Link; lsdoc's Org resolver keeps `!` as plain. (c) md `[**[[a]]**](u)`: mldoc `markdown_link` re-reads a label's Plains with emphasis/latex/entity/code/sub/superscript only, so the emphasis keeps `[[a]]` as Plain; lsdoc resolves it as a page ref | **OPEN** | — |
+| D52 | **Raw HTML at the start of a line is inline HTML unless the line holds nothing else (both formats)** — mldoc's block reader takes any `Raw_html.parse` match at a block start as a `Raw_html` block and parses the rest of the line as the next block, so `- <mark>x</mark> rest` splits the title into a Raw_html block plus a paragraph `rest`, while `- a <mark>x</mark> rest` keeps an inline HTML title ([logseq/mldoc#100](https://github.com/logseq/mldoc/issues/100)). lsdoc keeps the block only when the rest of the line is HTML; otherwise the line is read by the inline parser exactly as mid-line. Rule and interpretations in the D52 section below. Classifier `line-start-inline-html` (mask-and-reparse proof); deterministic corpus rows also need an exact registry entry. | **INTENTIONAL** | `fix/line-start-html-inline` |
 
 **UNCLASSIFIED FLOOR = 0 (original exact floor established Jul 2 2026):** after D19–D32,
 `node fuzz.mjs 40000 <seed>` (+` org`) was **0/0 (blocks AND refs)** on every tested seed
@@ -295,6 +296,55 @@ from right after the tag token). The `/>` self-close fallback and the special fo
 byte-exact. Fix = one charged ci scan per captured extent at text-build time (spans untouched);
 spec + full diagnosis in `subagent-tasks/d33-case-normalized-close-spec.md` and
 `subagent-tasks/notes/d33-d34-diagnosis.md`.
+
+---
+
+## D52 — raw HTML at a line start is inline HTML unless the line holds nothing else (INTENTIONAL)
+
+**Trigger:** a known HTML element (any `Raw_html.parse` match: a tag pair, a self-closed tag,
+`<!-- -->`, `<?…?>`, `<![CDATA[…]]>`, `<!…>`) where mldoc's block reader is about to take a raw
+HTML block, followed on the same line by anything that is not HTML. Both formats.
+
+```
+input:  "- <mark>x</mark> rest"
+mldoc:  heading{title:[]}, raw_html "<mark>x</mark>", paragraph " rest"
+lsdoc:  heading{title:[inline_html "<mark>x</mark>", plain " rest"]}   ← the mid-line reading
+```
+
+**Reason:** mldoc `block0.ml` dispatches `'<' -> Raw_html.parse` at every block start (the heading
+title lookahead in `heading0.ml` lets the block reader see the title first), so a tag that happens
+to open a line splits the line, while the same tag after one character stays inline. Upstream:
+[logseq/mldoc#100](https://github.com/logseq/mldoc/issues/100). No upstream patch is carried.
+
+**Rule.** At every place the block reader would accept a raw-HTML element (line start; title start
+after a bullet/heading marker, a TODO marker and a priority; the tail after another block on the
+same line; inside `>`-quotes and `#+BEGIN` bodies), lsdoc first matches the element exactly as
+mldoc does (including the `peek_string 10` gate) and then checks the rest of its line:
+
+- the rest may hold only mldoc spaces (space, tab, `\x0c`, `\x1a`) and further `Raw_html.parse`
+  matches (a second tag, a comment, `<?…?>`, CDATA, `<!…>` all count as HTML); trailing spaces are
+  allowed;
+- the further elements are matched without the `peek_string 10` gate, so `- <b>a</b> <i>b</i>`
+  at end of input stays a line of only HTML, as before;
+- an element that runs past the end of its line ends the check and keeps the block, so multi-line
+  HTML stays a raw-HTML block (D6 territory is unchanged);
+- if the rest holds anything else, the element is not a block: the line goes to the paragraph
+  (or title) inline parser, which yields exactly mldoc's mid-line tree, spans included.
+
+The line `<b>a</b>` alone, `<b>a</b>  `, `<b>a</b><i>b</i>`, `<!-- c --> <b>a</b>` and
+`<div>\nx</div>tail` keep their mldoc block trees. Tags in the middle of a word and every other
+inline position are unchanged. Hiccup (`[:div]`) placement is out of scope and unchanged.
+
+**Cost:** one extra pass over the rest of the line per accepted opener, memoized per line, on a
+separate cursor lane of the per-tag index, so the reader's own advance-only cursors and closer-miss
+memos are untouched; the complexity gate carries `line_start_html_*` families (md + org).
+
+**Harness:** `harness/lib/intentional-divergence.mjs` classifier `line-start-inline-html`. It
+accepts a mismatch only if every lsdoc raw-HTML block pairs with an mldoc one, every remaining mldoc
+raw-HTML block maps to a lsdoc inline-HTML candidate with text after it on its line, each candidate
+parses standalone to inline HTML, and masking the candidates makes mldoc and lsdoc agree. Pins:
+`tests/line_start_html.rs`, corpus categories `line-start-html` / `line-start-html-guard`,
+`harness/line-start-html-probe.json`.
 
 ---
 
