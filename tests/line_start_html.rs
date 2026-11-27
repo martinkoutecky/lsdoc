@@ -107,3 +107,57 @@ fn whole_line_and_multi_line_html_stay_blocks() {
         assert_eq!(blocks(input, format), json(expected), "{format} {input:?}");
     }
 }
+
+// D52 is a line-start and title-start rule. An element reached after another block on
+// the same line keeps mldoc's split, so the heading after it stays in the outline.
+#[test]
+fn html_after_another_block_on_its_line_keeps_the_mldoc_split() {
+    let cases = [
+        (
+            "md",
+            "$$x$$ <mark>x</mark># h",
+            r#"[{"kind":"displayed_math","text":"x","span":[0,5]},{"kind":"raw_html","text":"<mark>x</mark>","span":[5,20]},{"kind":"heading","level":1,"size":1,"inline":[{"k":"plain","text":"h","span":[22,23]}],"span":[20,23]}]"#,
+        ),
+        (
+            "md",
+            "[:div]<kbd>x</kbd>tail",
+            r#"[{"kind":"hiccup","v":"[:div]","span":[0,6]},{"kind":"raw_html","text":"<kbd>x</kbd>","span":[6,18]},{"kind":"paragraph","inline":[{"k":"plain","text":"tail","span":[18,22]}],"span":[18,22]}]"#,
+        ),
+        // After multi-line HTML closes mid-line.
+        (
+            "md",
+            "<div>\nx</div><mark>y</mark> rest",
+            r#"[{"kind":"raw_html","text":"<div>\nx</div>","span":[0,13]},{"kind":"raw_html","text":"<mark>y</mark>","span":[13,27]},{"kind":"paragraph","inline":[{"k":"plain","text":" rest","span":[27,32]}],"span":[27,32]}]"#,
+        ),
+    ];
+    for (format, input, expected) in cases {
+        assert_eq!(blocks(input, format), json(expected), "{format} {input:?}");
+    }
+    let outline = lsdoc::parse_outline("$$x$$ <mark>x</mark># h", "md").unwrap();
+    assert_eq!(
+        outline.headers.len(),
+        1,
+        "the suffix heading is an outline entry"
+    );
+}
+
+// `<!>` is no declaration, but its `>` is a closer, so a later `<!DOCTYPE html>` in the
+// same body still is one.
+#[test]
+fn an_empty_declaration_does_not_hide_a_later_one() {
+    let cases = [
+        (
+            "md",
+            "<!>\n<!DOCTYPE html>",
+            r#"[{"kind":"paragraph","inline":[{"k":"plain","text":"<!>","span":[0,3]},{"k":"break","span":[3,4]}],"span":[0,4]},{"kind":"raw_html","text":"<!DOCTYPE html>","span":[4,19]}]"#,
+        ),
+        (
+            "org",
+            "<mark>x</mark> <!>\r<mark>y</mark> <!DOCTYPE html>",
+            r#"[{"kind":"paragraph","inline":[{"k":"inline_html","text":"<mark>x</mark>","span":[0,14]},{"k":"plain","text":" <!>","span":[14,18]},{"k":"break","span":[18,19]}],"span":[0,19]},{"kind":"raw_html","text":"<mark>y</mark>","span":[19,33]},{"kind":"raw_html","text":"<!DOCTYPE html>","span":[33,49]}]"#,
+        ),
+    ];
+    for (format, input, expected) in cases {
+        assert_eq!(blocks(input, format), json(expected), "{format} {input:?}");
+    }
+}

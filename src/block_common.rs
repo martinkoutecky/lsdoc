@@ -1350,6 +1350,7 @@ enum RawHtmlMiss {
     NoGrammar,
     MissingTagCloser { index: usize },
     MissingSpecialCloser { miss: usize },
+    EmptySpecial,
     UnbalancedTag,
 }
 
@@ -1478,19 +1479,6 @@ fn find_exact_bounded(
     (None, scanned)
 }
 
-fn find_end_string_bounded(
-    bytes: &[u8],
-    from: usize,
-    end: usize,
-    closer: &[u8],
-) -> (Option<usize>, usize) {
-    let (found, scanned) = find_exact_bounded(bytes, from, end, closer);
-    if closer.len() == 1 && found == Some(from) {
-        return (None, scanned);
-    }
-    (found, scanned)
-}
-
 fn count_tag_opens_in_chunk(
     bytes: &[u8],
     from: usize,
@@ -1534,9 +1522,15 @@ fn parse_raw_html_impl(
         } => {
             let from = opener + open.len();
             let (found, scanned) =
-                find_end_string_bounded(input.as_bytes(), from, body_end, closer.as_bytes());
+                find_exact_bounded(input.as_bytes(), from, body_end, closer.as_bytes());
             crate::metrics::scan_work(scanned);
             match found {
+                // mldoc's `end_string` wants a byte before a one-byte closer, so `<!>` is no
+                // declaration. The closer was found, so a later `<!…>` may still close: this
+                // miss must not reach the "no closer until `body_end`" cache.
+                Some(pos) if closer.len() == 1 && pos == from => {
+                    RawHtmlAttempt::Miss(RawHtmlMiss::EmptySpecial)
+                }
                 Some(pos) => RawHtmlAttempt::Match(RawHtmlExtent {
                     start: opener,
                     end: pos + closer.len(),
@@ -1665,9 +1659,10 @@ pub(crate) fn parse_raw_html_at_cached(
 /// gate; the rest judged without its `peek_string 10` EOF quirk), or a match runs past `line_end`
 /// (multi-line HTML stays a block). Otherwise it returns `None` and the caller reads
 /// the line as paragraph text, where the inline reader gives the same `Inline_Html` it
-/// gives mid-line. The v2 block reader asks this at each line's first raw-HTML element;
-/// it continues that line's run with `parse_raw_html_at_cached`, and its callout fast
-/// path accepts only a line that is one element. The legacy `parse.rs` / `org.rs`
+/// gives mid-line. The v2 block reader asks this only for an element that opens a line
+/// or a title (`HtmlEntry::LineStart`); it continues that line's run, and reads an element
+/// after another block on the same line, with `parse_raw_html_at_cached` (mldoc's rule),
+/// and its callout fast path accepts only a line that is one element. The legacy `parse.rs` / `org.rs`
 /// engines (harness-only) keep mldoc's rule. Cost: one pass over the rest of the line on
 /// `state`'s `LineCheck` lane, so its `Reader` lane sees the queries it saw before D52;
 /// the last verdict is memoized. A caller that continues the same-line run must not ask

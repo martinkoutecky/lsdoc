@@ -293,6 +293,7 @@ fn try_parse_leaf_blocks_in_source(
                     &source,
                     i,
                     title_start,
+                    HtmlEntry::LineStart,
                     format,
                     &mut drawer_end_cursor,
                     &mut property_end_cursor,
@@ -306,6 +307,7 @@ fn try_parse_leaf_blocks_in_source(
                             &source,
                             i,
                             title_start,
+                            HtmlEntry::LineStart,
                             format,
                             &mut fence_cursor,
                             &mut raw_html_scan,
@@ -1694,6 +1696,7 @@ fn property_close_span_and_tail(
             source,
             close,
             abs_end,
+            HtmlEntry::Tail,
             format,
             drawer_end_cursor,
             property_end_cursor,
@@ -1716,7 +1719,7 @@ fn property_close_span_and_tail(
                 after_blocks: Vec::new(),
             });
         }
-        if invalid_raw_html_tail_at(source, close, abs_end, raw_html_scan) {
+        if invalid_raw_html_tail_at(source, close, abs_end, HtmlEntry::Tail, raw_html_scan) {
             return Ok(PropertyCloseTail {
                 span_end: abs_end,
                 next: close + 1,
@@ -5614,6 +5617,7 @@ fn compose_same_line_block_tail(
         source,
         line_idx,
         start_abs,
+        HtmlEntry::Tail,
         format,
         drawer_end_cursor,
         property_end_cursor,
@@ -5628,7 +5632,7 @@ fn compose_same_line_block_tail(
             tail_start: split.tail_start,
         };
     }
-    if invalid_raw_html_tail_at(source, line_idx, start_abs, raw_html_scan)
+    if invalid_raw_html_tail_at(source, line_idx, start_abs, HtmlEntry::Tail, raw_html_scan)
         || rejected_fence_tail_at(source, line_idx, start_abs, fence_cursor)
         || rejected_table_tail_at(source, line_idx, start_abs, format)
         || rejected_regular_list_tail_at(source, line_idx, start_abs, format)
@@ -5734,7 +5738,6 @@ fn raw_html_sequence(
     let mut line_idx = i;
     let mut start_abs = source.lines[i].start;
     let mut same_line_tail = false;
-    let mut verified_line = None;
 
     loop {
         if line_idx >= source.lines.len() {
@@ -5775,8 +5778,12 @@ fn raw_html_sequence(
             );
         }
 
-        let Some(extent) = raw_html_run_element(source, line_idx, opener, &mut verified_line, scan)
-        else {
+        let entry = if same_line_tail {
+            HtmlEntry::Tail
+        } else {
+            HtmlEntry::LineStart
+        };
+        let Some(extent) = raw_html_entry_at(source, line_idx, opener, entry, scan) else {
             return raw_html_non_match(
                 source,
                 line_idx,
@@ -5834,30 +5841,40 @@ fn raw_html_sequence(
     }
 }
 
-// One element of a block-level raw-HTML run. The first element on a line asks the
+// Where the block reader meets a raw-HTML element. D52 applies only where the element
+// opens a physical line (after mldoc spaces) or the title of a line-opening heading or
+// bullet; an element reached after another block on the same line (displayed math, a
+// LaTeX environment, a property closer, Hiccup, an earlier element of the same run,
+// multi-line HTML, a heading found in a same-line suffix) keeps mldoc's rule.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum HtmlEntry {
+    LineStart,
+    Tail,
+}
+
+// Does the block reader take a raw-HTML element at `opener`? A line start asks the
 // whole-line rule (`parse_raw_html_block_at`, D52), which checks the rest of the line
-// once; later elements of the same line's run were matched by that check, so they
-// take the plain matcher (asking again per element would rescan the line: O(k²)).
-fn raw_html_run_element(
+// once; a tail, including the later elements of a line-start run, takes mldoc's plain
+// matcher (asking the whole-line rule per run element would rescan the line: O(k²)).
+fn raw_html_entry_at(
     source: &Source<'_>,
     line_idx: usize,
     opener: usize,
-    verified_line: &mut Option<usize>,
+    entry: HtmlEntry,
     scan: &mut RawHtmlScan,
 ) -> Option<RawHtmlExtent> {
-    if *verified_line == Some(line_idx) {
-        return parse_raw_html_at_cached(source.input, opener, source.input.len(), Some(scan));
+    match entry {
+        HtmlEntry::LineStart => parse_raw_html_block_at(
+            source.input,
+            opener,
+            line_text_end(&source.lines[line_idx]),
+            source.input.len(),
+            Some(scan),
+        ),
+        HtmlEntry::Tail => {
+            parse_raw_html_at_cached(source.input, opener, source.input.len(), Some(scan))
+        }
     }
-    let line_end = line_text_end(&source.lines[line_idx]);
-    let extent = parse_raw_html_block_at(
-        source.input,
-        opener,
-        line_end,
-        source.input.len(),
-        Some(scan),
-    )?;
-    *verified_line = Some(line_idx);
-    Some(extent)
 }
 
 fn raw_html_non_match(
@@ -5923,6 +5940,7 @@ fn raw_html_tail(
         source,
         line_idx,
         start_abs,
+        HtmlEntry::Tail,
         format,
         drawer_end_cursor,
         property_end_cursor,
@@ -5947,7 +5965,7 @@ fn raw_html_tail(
             tail_start: None,
         };
     }
-    if invalid_raw_html_tail_at(source, line_idx, start_abs, raw_html_scan)
+    if invalid_raw_html_tail_at(source, line_idx, start_abs, HtmlEntry::Tail, raw_html_scan)
         || unclosed_displayed_math_tail_at(source, line_idx, start_abs)
         || rejected_fence_tail_at(source, line_idx, start_abs, fence_cursor)
         || rejected_table_tail_at(source, line_idx, start_abs, format)
@@ -6200,6 +6218,7 @@ fn hiccup_tail(
         source,
         line_idx,
         start_abs,
+        HtmlEntry::Tail,
         format,
         drawer_end_cursor,
         property_end_cursor,
@@ -6224,7 +6243,7 @@ fn hiccup_tail(
             tail_start: None,
         };
     }
-    if invalid_raw_html_tail_at(source, line_idx, start_abs, raw_html_scan)
+    if invalid_raw_html_tail_at(source, line_idx, start_abs, HtmlEntry::Tail, raw_html_scan)
         || unclosed_displayed_math_tail_at(source, line_idx, start_abs)
         || rejected_fence_tail_at(source, line_idx, start_abs, fence_cursor)
         || rejected_table_tail_at(source, line_idx, start_abs, format)
@@ -6646,6 +6665,7 @@ fn split_suffix_blocks(
     source: &Source<'_>,
     line_idx: usize,
     title_start: usize,
+    entry: HtmlEntry,
     format: &str,
     drawer_end_cursor: &mut usize,
     property_end_cursor: &mut usize,
@@ -6659,6 +6679,7 @@ fn split_suffix_blocks(
             source,
             line_idx,
             title_start,
+            entry,
             format,
             drawer_end_cursor,
             property_end_cursor,
@@ -6701,6 +6722,7 @@ fn bounded_split_suffix_blocks(
     source: &Source<'_>,
     line_idx: usize,
     title_start: usize,
+    entry: HtmlEntry,
     format: &str,
     drawer_end_cursor: &mut usize,
     property_end_cursor: &mut usize,
@@ -6820,6 +6842,7 @@ fn bounded_split_suffix_blocks(
                     source,
                     line_idx,
                     title_start,
+                    HtmlEntry::Tail,
                     format,
                     drawer_end_cursor,
                     property_end_cursor,
@@ -6840,6 +6863,7 @@ fn bounded_split_suffix_blocks(
                     source,
                     line_idx,
                     title_start,
+                    HtmlEntry::Tail,
                     format,
                     fence_cursor,
                     raw_html_scan,
@@ -6888,6 +6912,7 @@ fn bounded_split_suffix_blocks(
             source,
             line_idx,
             title_start,
+            entry,
             format,
             drawer_end_cursor,
             property_end_cursor,
@@ -6963,6 +6988,7 @@ fn bounded_split_suffix_blocks(
                     source,
                     cur_line,
                     cur_start,
+                    HtmlEntry::Tail,
                     format,
                     drawer_end_cursor,
                     property_end_cursor,
@@ -6977,8 +7003,13 @@ fn bounded_split_suffix_blocks(
                         tail_start: split.tail_start,
                     });
                 }
-                if invalid_raw_html_tail_at(source, cur_line, cur_start, raw_html_scan)
-                    || rejected_fence_tail_at(source, cur_line, cur_start, fence_cursor)
+                if invalid_raw_html_tail_at(
+                    source,
+                    cur_line,
+                    cur_start,
+                    HtmlEntry::Tail,
+                    raw_html_scan,
+                ) || rejected_fence_tail_at(source, cur_line, cur_start, fence_cursor)
                     || rejected_table_tail_at(source, cur_line, cur_start, format)
                     || rejected_regular_list_tail_at(source, cur_line, cur_start, format)
                     || rejected_footnote_tail_at(source, cur_line, cur_start, format)
@@ -7231,6 +7262,7 @@ fn bounded_raw_html_split(
     source: &Source<'_>,
     line_idx: usize,
     start_abs: usize,
+    entry: HtmlEntry,
     format: &str,
     drawer_end_cursor: &mut usize,
     property_end_cursor: &mut usize,
@@ -7241,8 +7273,7 @@ fn bounded_raw_html_split(
     let mut blocks = Vec::new();
     let mut line_idx = line_idx;
     let mut start_abs = start_abs;
-    let mut same_line_tail = false;
-    let mut verified_line = None;
+    let mut entry = entry;
 
     loop {
         if line_idx >= source.lines.len() {
@@ -7272,7 +7303,7 @@ fn bounded_raw_html_split(
                 source,
                 line_idx,
                 start_abs,
-                same_line_tail,
+                entry == HtmlEntry::Tail,
                 blocks,
                 format,
                 drawer_end_cursor,
@@ -7287,13 +7318,12 @@ fn bounded_raw_html_split(
         // within 10 bytes of EOF) falls through to the same tail logic as a
         // non-`<` tail — mirroring `raw_html_non_match` in the top-level owner.
         // Bailing to None here made every collected prefix block unowned.
-        let Some(extent) = raw_html_run_element(source, line_idx, opener, &mut verified_line, scan)
-        else {
+        let Some(extent) = raw_html_entry_at(source, line_idx, opener, entry, scan) else {
             return bounded_raw_html_tail(
                 source,
                 line_idx,
                 start_abs,
-                same_line_tail,
+                entry == HtmlEntry::Tail,
                 blocks,
                 format,
                 drawer_end_cursor,
@@ -7315,7 +7345,7 @@ fn bounded_raw_html_split(
             });
             line_idx = close_line;
             start_abs = close_end;
-            same_line_tail = true;
+            entry = HtmlEntry::Tail;
             continue;
         }
 
@@ -7340,7 +7370,7 @@ fn bounded_raw_html_split(
         }
         line_idx = next;
         start_abs = source.lines[next].start;
-        same_line_tail = false;
+        entry = HtmlEntry::LineStart;
     }
 }
 
@@ -7380,6 +7410,7 @@ fn bounded_raw_html_tail(
         source,
         line_idx,
         start_abs,
+        HtmlEntry::Tail,
         format,
         drawer_end_cursor,
         property_end_cursor,
@@ -7404,7 +7435,7 @@ fn bounded_raw_html_tail(
             tail_start: None,
         });
     }
-    if invalid_raw_html_tail_at(source, line_idx, start_abs, raw_html_scan)
+    if invalid_raw_html_tail_at(source, line_idx, start_abs, HtmlEntry::Tail, raw_html_scan)
         || unclosed_displayed_math_tail_at(source, line_idx, start_abs)
         || rejected_fence_tail_at(source, line_idx, start_abs, fence_cursor)
         || rejected_table_tail_at(source, line_idx, start_abs, format)
@@ -7473,11 +7504,12 @@ fn heading_split_title_falls_back_to_inline(
     source: &Source<'_>,
     line_idx: usize,
     title_start: usize,
+    entry: HtmlEntry,
     format: &str,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
 ) -> bool {
-    invalid_raw_html_tail_at(source, line_idx, title_start, raw_html_scan)
+    invalid_raw_html_tail_at(source, line_idx, title_start, entry, raw_html_scan)
         || unclosed_displayed_math_tail_at(source, line_idx, title_start)
         || rejected_fence_tail_at(source, line_idx, title_start, fence_cursor)
         || rejected_table_tail_at(source, line_idx, title_start, format)
@@ -7583,14 +7615,7 @@ fn raw_html_line_matches(source: &Source<'_>, line_idx: usize, scan: &mut RawHtm
     let opener = line.start + ws;
     opener < content_end
         && source.input[opener..].starts_with('<')
-        && parse_raw_html_block_at(
-            source.input,
-            opener,
-            content_end,
-            source.input.len(),
-            Some(scan),
-        )
-        .is_some()
+        && raw_html_entry_at(source, line_idx, opener, HtmlEntry::LineStart, scan).is_some()
 }
 
 fn extract_org_htags(title: &mut Vec<Inline>) -> Vec<String> {
@@ -7845,6 +7870,7 @@ fn invalid_raw_html_tail_at(
     source: &Source<'_>,
     line_idx: usize,
     start_abs: usize,
+    entry: HtmlEntry,
     scan: &mut RawHtmlScan,
 ) -> bool {
     let line = &source.lines[line_idx];
@@ -7856,14 +7882,7 @@ fn invalid_raw_html_tail_at(
     let opener = start_abs + ws;
     opener < content_end
         && source.input[opener..].starts_with('<')
-        && parse_raw_html_block_at(
-            source.input,
-            opener,
-            content_end,
-            source.input.len(),
-            Some(scan),
-        )
-        .is_none()
+        && raw_html_entry_at(source, line_idx, opener, entry, scan).is_none()
 }
 
 fn unclosed_displayed_math_tail_at(source: &Source<'_>, line_idx: usize, start_abs: usize) -> bool {
@@ -10510,12 +10529,12 @@ mod tests {
                 raw_html("<kbd>x</kbd>", 6, 18)
             ])
         );
-        // D52: the HTML tail has text after it on its line, so it reads inline.
         assert_eq!(
             try_parse("[:div]<kbd>x</kbd>tail", "md"),
             Some(vec![
                 hiccup("[:div]", 0, 6),
-                paragraph("<kbd>x</kbd>tail", "md", 6, 22),
+                raw_html("<kbd>x</kbd>", 6, 18),
+                paragraph("tail", "md", 18, 22),
             ])
         );
         assert_eq!(

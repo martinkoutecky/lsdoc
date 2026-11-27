@@ -3261,12 +3261,12 @@
  },
  {
   "id": "b652",
-  "cat": "line-start-html",
+  "cat": "line-start-html-guard",
   "input": "$$x$$ <b>a</b> rest"
  },
  {
   "id": "b653",
-  "cat": "line-start-html",
+  "cat": "line-start-html-guard",
   "input": "- <div>a\nb</div> <i>x</i> rest"
  },
  {
@@ -3403,5 +3403,90 @@
   "id": "b680",
   "cat": "line-start-html-guard",
   "input": "- title\n  [:mark {:style \"c\"} \"x\"] rest"
+ },
+ {
+  "id": "b681",
+  "cat": "line-start-html-guard",
+  "input": "$$x$$ <mark>x</mark># h"
+ },
+ {
+  "id": "b682",
+  "cat": "line-start-html-guard",
+  "input": "$$x$$ <mark>x</mark> rest"
+ },
+ {
+  "id": "b683",
+  "cat": "line-start-html-guard",
+  "input": "- $$x$$ <b>a</b> rest\n- next"
+ },
+ {
+  "id": "b684",
+  "cat": "line-start-html-guard",
+  "input": "$$x$$ <b>a</b><i>b</i> rest"
+ },
+ {
+  "id": "b685",
+  "cat": "line-start-html-guard",
+  "input": "$$x$$ # <mark>x</mark> rest"
+ },
+ {
+  "id": "b686",
+  "cat": "line-start-html-guard",
+  "input": "[:div]<kbd>x</kbd>tail"
+ },
+ {
+  "id": "b687",
+  "cat": "line-start-html-guard",
+  "input": "[:div] <mark>x</mark> rest"
+ },
+ {
+  "id": "b688",
+  "cat": "line-start-html-guard",
+  "input": "<div>\nx</div><mark>y</mark> rest"
+ },
+ {
+  "id": "b689",
+  "cat": "line-start-html-guard",
+  "input": "- <div>\nx</div> <mark>y</mark> rest"
+ },
+ {
+  "id": "b690",
+  "cat": "line-start-html-guard",
+  "input": "\\begin{equation}x\\end{equation} <mark>x</mark> rest"
+ },
+ {
+  "id": "b691",
+  "cat": "line-start-html-guard",
+  "input": "- a\n  :PROPERTIES:\n  :k: v\n  :END: <mark>x</mark> rest"
+ },
+ {
+  "id": "b692",
+  "cat": "line-start-html-guard",
+  "input": "<!>\n<!DOCTYPE html>"
+ },
+ {
+  "id": "b693",
+  "cat": "line-start-html-guard",
+  "input": "<!> <!DOCTYPE html>"
+ },
+ {
+  "id": "b694",
+  "cat": "line-start-html",
+  "input": "<mark>x</mark> <!>\n<mark>y</mark> <!DOCTYPE html>"
+ },
+ {
+  "id": "b695",
+  "cat": "line-start-html",
+  "input": "<mark>x</mark> <!>\r\n<mark>y</mark> <!DOCTYPE html>"
+ },
+ {
+  "id": "b696",
+  "cat": "line-start-html",
+  "input": "<mark>x</mark> <!>\r<mark>y</mark> <!DOCTYPE html>"
+ },
+ {
+  "id": "b697",
+  "cat": "line-start-html",
+  "input": "- <mark>x</mark> <!>\n- <mark>y</mark> <!DOCTYPE html>"
  }
 ]

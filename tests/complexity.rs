@@ -1177,6 +1177,20 @@ fn line_start_html_lines(n: usize) -> String {
 fn line_start_html_unclosed_after_run(n: usize) -> String {
     "- <kbd>x</kbd> <!-- y\n- <kbd>x</kbd> <mark>y\n".repeat(n)
 }
+/// Many empty declarations `<!>`, each followed by a valid one. O(n²) if the `<!>` rejection
+/// were never cached and each later scan ran far, and wrong if it were cached as "no
+/// declaration closer until the body end".
+fn empty_declaration_then_valid(n: usize) -> String {
+    "<mark>x</mark> <!>\n<mark>y</mark> <!DOCTYPE html>\n<!> <!x> rest\n".repeat(n)
+}
+/// Empty declarations among unclosed ones: the unclosed `<!` scans still hit the closer
+/// memo, which an `<!>` rejection must not disturb.
+fn empty_declaration_then_unclosed(n: usize) -> String {
+    format!(
+        "{}<!-- open",
+        "<!> <!-- x\n- <mark>y</mark> <!>\n".repeat(n)
+    )
+}
 /// One known-tag raw-HTML opener with no close. O(n²) if the failed opener rescans EOF
 /// from each following line instead of failing once.
 fn raw_html_unclosed_tail(n: usize) -> String {
@@ -1646,6 +1660,20 @@ fn complexity_gate() {
             assert_linear(
                 "line_start_html_unclosed_after_run",
                 line_start_html_unclosed_after_run,
+                1000,
+                fmt,
+            );
+        }
+        for fmt in ["md", "org"] {
+            assert_linear(
+                "empty_declaration_then_valid",
+                empty_declaration_then_valid,
+                1000,
+                fmt,
+            );
+            assert_linear(
+                "empty_declaration_then_unclosed",
+                empty_declaration_then_unclosed,
                 1000,
                 fmt,
             );

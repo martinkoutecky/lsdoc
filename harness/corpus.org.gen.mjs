@@ -690,6 +690,14 @@ add("line-start-html-guard", "* a <mark>x</mark> rest");
 add("line-start-html-guard", "* <mark>x</mark>");
 add("line-start-html-guard", "* title\n<mark>x</mark>");
 add("line-start-html-guard", "* [:mark {:style \"c\"} \"x\"] rest");
+add("line-start-html-guard", "$$x$$ <b>a</b> rest");                  // after another block
+add("line-start-html-guard", "$$x$$ <mark>x</mark> rest");
+add("line-start-html-guard", "* $$x$$ <mark>x</mark> rest");
+add("line-start-html-guard", "[:div]<kbd>x</kbd>tail");
+add("line-start-html-guard", "<!>\n<!DOCTYPE html>");
+add("line-start-html", "<mark>x</mark> <!>\n<mark>y</mark> <!DOCTYPE html>");
+add("line-start-html", "<mark>x</mark> <!>\r\n<mark>y</mark> <!DOCTYPE html>");
+add("line-start-html", "<mark>x</mark> <!>\r<mark>y</mark> <!DOCTYPE html>");
 
 const out = cases.map((c, i) => ({ id: `o${String(i).padStart(3, "0")}`, cat: c.cat, input: c.input, format: c.format }));
 const __dir = dirname(fileURLToPath(import.meta.url));

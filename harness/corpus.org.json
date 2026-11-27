@@ -3148,5 +3148,53 @@
   "cat": "line-start-html-guard",
   "input": "* [:mark {:style \"c\"} \"x\"] rest",
   "format": "org"
+ },
+ {
+  "id": "o525",
+  "cat": "line-start-html-guard",
+  "input": "$$x$$ <b>a</b> rest",
+  "format": "org"
+ },
+ {
+  "id": "o526",
+  "cat": "line-start-html-guard",
+  "input": "$$x$$ <mark>x</mark> rest",
+  "format": "org"
+ },
+ {
+  "id": "o527",
+  "cat": "line-start-html-guard",
+  "input": "* $$x$$ <mark>x</mark> rest",
+  "format": "org"
+ },
+ {
+  "id": "o528",
+  "cat": "line-start-html-guard",
+  "input": "[:div]<kbd>x</kbd>tail",
+  "format": "org"
+ },
+ {
+  "id": "o529",
+  "cat": "line-start-html-guard",
+  "input": "<!>\n<!DOCTYPE html>",
+  "format": "org"
+ },
+ {
+  "id": "o530",
+  "cat": "line-start-html",
+  "input": "<mark>x</mark> <!>\n<mark>y</mark> <!DOCTYPE html>",
+  "format": "org"
+ },
+ {
+  "id": "o531",
+  "cat": "line-start-html",
+  "input": "<mark>x</mark> <!>\r\n<mark>y</mark> <!DOCTYPE html>",
+  "format": "org"
+ },
+ {
+  "id": "o532",
+  "cat": "line-start-html",
+  "input": "<mark>x</mark> <!>\r<mark>y</mark> <!DOCTYPE html>",
+  "format": "org"
  }
 ]

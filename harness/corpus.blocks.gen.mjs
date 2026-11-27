@@ -831,8 +831,8 @@ add("line-start-html", "# <b>x</b> rest");
 add("line-start-html", "- <b>x</b> rest\n  more");
 add("line-start-html", "- title\n  <b>x</b> rest\n  <b>y</b>");
 add("line-start-html", "1. <b>x</b> rest");
-add("line-start-html", "$$x$$ <b>a</b> rest");                   // tail after another block
-add("line-start-html", "- <div>a\nb</div> <i>x</i> rest");        // tail after multi-line HTML
+add("line-start-html-guard", "$$x$$ <b>a</b> rest");                   // tail after another block
+add("line-start-html-guard", "- <div>a\nb</div> <i>x</i> rest");        // tail after multi-line HTML
 // Zero-diff guards: whole-line HTML, mid-line HTML, non-HTML, multi-line HTML, Hiccup.
 add("line-start-html-guard", "- a <mark>x</mark> rest");
 add("line-start-html-guard", "- <mark>x</mark>");
@@ -861,6 +861,25 @@ add("line-start-html-guard", "- [[p]] <mark>x</mark>");
 add("line-start-html-guard", "- ==x== rest");
 add("line-start-html-guard", "- [:mark {:style \"c\"} \"x\"] rest");
 add("line-start-html-guard", "- title\n  [:mark {:style \"c\"} \"x\"] rest");
+// D52 is a line-start and title-start rule: HTML reached after another block on the same
+// line keeps mldoc's split (guards), and `<!>` must not hide a later declaration.
+add("line-start-html-guard", "$$x$$ <mark>x</mark># h");
+add("line-start-html-guard", "$$x$$ <mark>x</mark> rest");
+add("line-start-html-guard", "- $$x$$ <b>a</b> rest\n- next");
+add("line-start-html-guard", "$$x$$ <b>a</b><i>b</i> rest");
+add("line-start-html-guard", "$$x$$ # <mark>x</mark> rest");          // heading found in a suffix
+add("line-start-html-guard", "[:div]<kbd>x</kbd>tail");
+add("line-start-html-guard", "[:div] <mark>x</mark> rest");
+add("line-start-html-guard", "<div>\nx</div><mark>y</mark> rest");
+add("line-start-html-guard", "- <div>\nx</div> <mark>y</mark> rest");
+add("line-start-html-guard", "\\begin{equation}x\\end{equation} <mark>x</mark> rest");
+add("line-start-html-guard", "- a\n  :PROPERTIES:\n  :k: v\n  :END: <mark>x</mark> rest");
+add("line-start-html-guard", "<!>\n<!DOCTYPE html>");
+add("line-start-html-guard", "<!> <!DOCTYPE html>");
+add("line-start-html", "<mark>x</mark> <!>\n<mark>y</mark> <!DOCTYPE html>");
+add("line-start-html", "<mark>x</mark> <!>\r\n<mark>y</mark> <!DOCTYPE html>");
+add("line-start-html", "<mark>x</mark> <!>\r<mark>y</mark> <!DOCTYPE html>");
+add("line-start-html", "- <mark>x</mark> <!>\n- <mark>y</mark> <!DOCTYPE html>");
 
 const out = cases.map((c, idx) => ({ id: `b${String(idx).padStart(3, "0")}`, cat: c.cat, input: c.input }));
 const __dir = dirname(fileURLToPath(import.meta.url));
