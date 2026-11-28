@@ -1703,8 +1703,6 @@ fn the_predicate_rejects_false_claims() {
     assert!(!closed((0, 7)).check(&p, b"x cLOSed:  [2026-01-02 Thu]"));
 }
 
-/// A checkbox claim is its own item's: two items' ranges exchanged fail, and so does one
-/// item's range moved onto a sibling's token.
 /// A blank title with trailing space before a CRLF: the parser reads the space and the
 /// break into the paragraph below, so its span holds a CR and the stamp has no part.
 #[test]
@@ -1733,6 +1731,8 @@ fn a_blank_title_before_crlf_leaves_the_stamp_without_a_part() {
     assert_eq!(c.paragraph_stamps, [48, 0], "rebuilt, borrowed");
 }
 
+/// A checkbox claim is its own item's: two items' ranges exchanged fail, and so does one
+/// item's range moved onto a sibling's token.
 #[test]
 fn a_checkbox_claim_is_its_own_items() {
     fn items_of(blocks: &mut [Block]) -> &mut Vec<ListItem> {
@@ -2145,8 +2145,8 @@ fn presence_fixtures() -> Vec<Fixture> {
         }
     }
     // A planning line's part depends on every line of its paragraph: a CRLF or bare CR on
-    // a later line rebuilds it, an LF line before it does not, and a CRLF ending the root
-    // head above belongs to the head.
+    // a later line rebuilds it, an LF line before it does not. In these fixtures the CRLF
+    // after a root head with a title stays outside the paragraph.
     let stamps = [
         ("SCHEDULED:", "<2026-11-19 Thu>"),
         ("DEADLINE:", "<2026-11-20 Fri>"),
