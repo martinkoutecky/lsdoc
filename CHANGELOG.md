@@ -4,6 +4,8 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 
 ## [Unreleased]
 
+## [0.5.13]
+
 ### Added
 - Delimiter spans on property and drawer blocks, all `#[serde(skip)]` so the JSON projection is
   unchanged by them: `Block::Properties` carries `drawers` (`DrawerSpan { open, close }` per
