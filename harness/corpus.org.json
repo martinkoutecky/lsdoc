@@ -4540,5 +4540,1679 @@
   "cat": "drawer-spans",
   "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\rafter",
   "format": "org"
+ },
+ {
+  "id": "o757",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o758",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o759",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o760",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o761",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o762",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o763",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o764",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o765",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o766",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:LOGBOOK:\nx\n:END:\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o767",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o768",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:LOGBOOK:\rx\r:END:\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o769",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\ntext\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o770",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\ntext\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o771",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\rtext\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o772",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n: hello\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o773",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n: hello\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o774",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r: hello\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o775",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o776",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o777",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o778",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o779",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o780",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o781",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:LOGBOOK:\nx\n:END:\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o782",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o783",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:LOGBOOK:\rx\r:END:\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o784",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\ntext\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o785",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\ntext\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o786",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\rtext\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o787",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:END:\n\ntext\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o788",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:END:\r\n\r\ntext\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o789",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:END:\r\rtext\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o790",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o791",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o792",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o793",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n- item\n  #+x: y\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o794",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n- item\r\n  #+x: y\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o795",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r- item\r  #+x: y\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o796",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n: a\n\n: b\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o797",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n: a\r\n\r\n: b\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o798",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r: a\r\r: b\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o799",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n#+BEGIN_::\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o800",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n#+BEGIN_::\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o801",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r#+BEGIN_::\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o802",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n<div>x</div>:PROPERTIES:\n:a: A\n:END: rest\ntext\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o803",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n<div>x</div>:PROPERTIES:\r\n:a: A\r\n:END: rest\r\ntext\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o804",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r<div>x</div>:PROPERTIES:\r:a: A\r:END: rest\rtext\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o805",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  : hello\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o806",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  : hello\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o807",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  : hello\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o808",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  :PROPERTIES:\n  :b: B\n  :END:\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o809",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  :END:\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o810",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  :PROPERTIES:\r  :b: B\r  :END:\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o811",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  :PROPERTIES:\n  :b: B\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o812",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o813",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  :PROPERTIES:\r  :b: B\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o814",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  :LOGBOOK:\n  x\n  :END:\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o815",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  :LOGBOOK:\r\n  x\r\n  :END:\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o816",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  :LOGBOOK:\r  x\r  :END:\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o817",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  text\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o818",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  text\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o819",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  text\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o820",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  : hello\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o821",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  : hello\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o822",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  : hello\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o823",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  :PROPERTIES:\n  :b: B\n  :END:\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o824",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  :END:\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o825",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  :PROPERTIES:\r  :b: B\r  :END:\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o826",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  :PROPERTIES:\n  :b: B\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o827",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o828",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  :PROPERTIES:\r  :b: B\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o829",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  :LOGBOOK:\n  x\n  :END:\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o830",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  :LOGBOOK:\r\n  x\r\n  :END:\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o831",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  :LOGBOOK:\r  x\r  :END:\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o832",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  text\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o833",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  text\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o834",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  text\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o835",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :END:\n\n  text\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o836",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :END:\r\n\r\n  text\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o837",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :END:\r\r  text\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o838",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n  #+x: y\n  :PROPERTIES:\n  :a: A\n  :END:\n  #+x: y\n  :PROPERTIES:\n  :a: A\n  :END:\n  #+x: y\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o839",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  #+x: y\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  #+x: y\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  #+x: y\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o840",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r  #+x: y\r  :PROPERTIES:\r  :a: A\r  :END:\r  #+x: y\r  :PROPERTIES:\r  :a: A\r  :END:\r  #+x: y\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o841",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  - item\n    #+x: y\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o842",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  - item\r\n    #+x: y\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o843",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  - item\r    #+x: y\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o844",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  : a\n\n  : b\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o845",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  : a\r\n\r\n  : b\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o846",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  : a\r\r  : b\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o847",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  #+BEGIN_::\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  : hello\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o848",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  #+BEGIN_::\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  : hello\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o849",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  #+BEGIN_::\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  : hello\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o850",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  <div>x</div>:PROPERTIES:\n  :a: A\n  :END: rest\n  text\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o851",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  <div>x</div>:PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  text\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o852",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  <div>x</div>:PROPERTIES:\r  :a: A\r  :END: rest\r  text\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o853",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o854",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o855",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o856",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o857",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o858",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o859",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o860",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o861",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o862",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:LOGBOOK:\nx\n:END:\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o863",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o864",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:LOGBOOK:\rx\r:END:\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o865",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\ntext\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o866",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\ntext\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o867",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\rtext\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o868",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n: hello\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o869",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n: hello\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o870",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r: hello\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o871",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o872",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o873",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o874",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o875",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o876",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o877",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:LOGBOOK:\nx\n:END:\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o878",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o879",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:LOGBOOK:\rx\r:END:\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o880",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\ntext\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o881",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\ntext\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o882",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\rtext\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o883",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:END:\n\ntext\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o884",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:END:\r\n\r\ntext\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o885",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:END:\r\rtext\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o886",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o887",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o888",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o889",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n- item\n  #+x: y\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o890",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n- item\r\n  #+x: y\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o891",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r- item\r  #+x: y\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o892",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n: a\n\n: b\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o893",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n: a\r\n\r\n: b\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o894",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r: a\r\r: b\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o895",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n#+BEGIN_::\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o896",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n#+BEGIN_::\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o897",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r#+BEGIN_::\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o898",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n<div>x</div>:PROPERTIES:\n:a: A\n:END: rest\ntext\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o899",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n<div>x</div>:PROPERTIES:\r\n:a: A\r\n:END: rest\r\ntext\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o900",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r<div>x</div>:PROPERTIES:\r:a: A\r:END: rest\rtext\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o901",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> : hello\n",
+  "format": "org"
+ },
+ {
+  "id": "o902",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> : hello\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o903",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> : hello\r",
+  "format": "org"
+ },
+ {
+  "id": "o904",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> :PROPERTIES:\n> :b: B\n> :END:\n",
+  "format": "org"
+ },
+ {
+  "id": "o905",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o906",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> :PROPERTIES:\r> :b: B\r> :END:\r",
+  "format": "org"
+ },
+ {
+  "id": "o907",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> :PROPERTIES:\n> :b: B\n",
+  "format": "org"
+ },
+ {
+  "id": "o908",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o909",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> :PROPERTIES:\r> :b: B\r",
+  "format": "org"
+ },
+ {
+  "id": "o910",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> :LOGBOOK:\n> x\n> :END:\n",
+  "format": "org"
+ },
+ {
+  "id": "o911",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o912",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> :LOGBOOK:\r> x\r> :END:\r",
+  "format": "org"
+ },
+ {
+  "id": "o913",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> text\n",
+  "format": "org"
+ },
+ {
+  "id": "o914",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o915",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> text\r",
+  "format": "org"
+ },
+ {
+  "id": "o916",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> : hello\n",
+  "format": "org"
+ },
+ {
+  "id": "o917",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> : hello\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o918",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> : hello\r",
+  "format": "org"
+ },
+ {
+  "id": "o919",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> :PROPERTIES:\n> :b: B\n> :END:\n",
+  "format": "org"
+ },
+ {
+  "id": "o920",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o921",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> :PROPERTIES:\r> :b: B\r> :END:\r",
+  "format": "org"
+ },
+ {
+  "id": "o922",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> :PROPERTIES:\n> :b: B\n",
+  "format": "org"
+ },
+ {
+  "id": "o923",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o924",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> :PROPERTIES:\r> :b: B\r",
+  "format": "org"
+ },
+ {
+  "id": "o925",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> :LOGBOOK:\n> x\n> :END:\n",
+  "format": "org"
+ },
+ {
+  "id": "o926",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o927",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> :LOGBOOK:\r> x\r> :END:\r",
+  "format": "org"
+ },
+ {
+  "id": "o928",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> text\n",
+  "format": "org"
+ },
+ {
+  "id": "o929",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o930",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> text\r",
+  "format": "org"
+ },
+ {
+  "id": "o931",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :END:\n>\n> text\n",
+  "format": "org"
+ },
+ {
+  "id": "o932",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :END:\r\n>\r\n> text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o933",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :END:\r>\r> text\r",
+  "format": "org"
+ },
+ {
+  "id": "o934",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n",
+  "format": "org"
+ },
+ {
+  "id": "o935",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o936",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r",
+  "format": "org"
+ },
+ {
+  "id": "o937",
+  "cat": "drawer-spans",
+  "input": "> - item\n>   #+x: y\n",
+  "format": "org"
+ },
+ {
+  "id": "o938",
+  "cat": "drawer-spans",
+  "input": "> - item\r\n>   #+x: y\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o939",
+  "cat": "drawer-spans",
+  "input": "> - item\r>   #+x: y\r",
+  "format": "org"
+ },
+ {
+  "id": "o940",
+  "cat": "drawer-spans",
+  "input": "> : a\n>\n> : b\n",
+  "format": "org"
+ },
+ {
+  "id": "o941",
+  "cat": "drawer-spans",
+  "input": "> : a\r\n>\r\n> : b\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o942",
+  "cat": "drawer-spans",
+  "input": "> : a\r>\r> : b\r",
+  "format": "org"
+ },
+ {
+  "id": "o943",
+  "cat": "drawer-spans",
+  "input": "> #+BEGIN_::\n> :PROPERTIES:\n> :a: A\n> :END:\n>\n> : hello\n",
+  "format": "org"
+ },
+ {
+  "id": "o944",
+  "cat": "drawer-spans",
+  "input": "> #+BEGIN_::\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> : hello\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o945",
+  "cat": "drawer-spans",
+  "input": "> #+BEGIN_::\r> :PROPERTIES:\r> :a: A\r> :END:\r>\r> : hello\r",
+  "format": "org"
+ },
+ {
+  "id": "o946",
+  "cat": "drawer-spans",
+  "input": "> <div>x</div>:PROPERTIES:\n> :a: A\n> :END: rest\n> text\n",
+  "format": "org"
+ },
+ {
+  "id": "o947",
+  "cat": "drawer-spans",
+  "input": "> <div>x</div>:PROPERTIES:\r\n> :a: A\r\n> :END: rest\r\n> text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o948",
+  "cat": "drawer-spans",
+  "input": "> <div>x</div>:PROPERTIES:\r> :a: A\r> :END: rest\r> text\r",
+  "format": "org"
+ },
+ {
+  "id": "o949",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> : hello\n",
+  "format": "org"
+ },
+ {
+  "id": "o950",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> : hello\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o951",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> : hello\r",
+  "format": "org"
+ },
+ {
+  "id": "o952",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> :PROPERTIES:\n> :b: B\n> :END:\n",
+  "format": "org"
+ },
+ {
+  "id": "o953",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o954",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> :PROPERTIES:\r> :b: B\r> :END:\r",
+  "format": "org"
+ },
+ {
+  "id": "o955",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> :PROPERTIES:\n> :b: B\n",
+  "format": "org"
+ },
+ {
+  "id": "o956",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o957",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> :PROPERTIES:\r> :b: B\r",
+  "format": "org"
+ },
+ {
+  "id": "o958",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> :LOGBOOK:\n> x\n> :END:\n",
+  "format": "org"
+ },
+ {
+  "id": "o959",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o960",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> :LOGBOOK:\r> x\r> :END:\r",
+  "format": "org"
+ },
+ {
+  "id": "o961",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> text\n",
+  "format": "org"
+ },
+ {
+  "id": "o962",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o963",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> text\r",
+  "format": "org"
+ },
+ {
+  "id": "o964",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> : hello\n",
+  "format": "org"
+ },
+ {
+  "id": "o965",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> : hello\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o966",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> : hello\r",
+  "format": "org"
+ },
+ {
+  "id": "o967",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> :PROPERTIES:\n> :b: B\n> :END:\n",
+  "format": "org"
+ },
+ {
+  "id": "o968",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o969",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> :PROPERTIES:\r> :b: B\r> :END:\r",
+  "format": "org"
+ },
+ {
+  "id": "o970",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> :PROPERTIES:\n> :b: B\n",
+  "format": "org"
+ },
+ {
+  "id": "o971",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o972",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> :PROPERTIES:\r> :b: B\r",
+  "format": "org"
+ },
+ {
+  "id": "o973",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> :LOGBOOK:\n> x\n> :END:\n",
+  "format": "org"
+ },
+ {
+  "id": "o974",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o975",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> :LOGBOOK:\r> x\r> :END:\r",
+  "format": "org"
+ },
+ {
+  "id": "o976",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> text\n",
+  "format": "org"
+ },
+ {
+  "id": "o977",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o978",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> text\r",
+  "format": "org"
+ },
+ {
+  "id": "o979",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :END:\n> \n> text\n",
+  "format": "org"
+ },
+ {
+  "id": "o980",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :END:\r\n> \r\n> text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o981",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :END:\r> \r> text\r",
+  "format": "org"
+ },
+ {
+  "id": "o982",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n",
+  "format": "org"
+ },
+ {
+  "id": "o983",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o984",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r",
+  "format": "org"
+ },
+ {
+  "id": "o985",
+  "cat": "drawer-spans",
+  "input": "> - item\n>   #+x: y\n",
+  "format": "org"
+ },
+ {
+  "id": "o986",
+  "cat": "drawer-spans",
+  "input": "> - item\r\n>   #+x: y\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o987",
+  "cat": "drawer-spans",
+  "input": "> - item\r>   #+x: y\r",
+  "format": "org"
+ },
+ {
+  "id": "o988",
+  "cat": "drawer-spans",
+  "input": "> : a\n> \n> : b\n",
+  "format": "org"
+ },
+ {
+  "id": "o989",
+  "cat": "drawer-spans",
+  "input": "> : a\r\n> \r\n> : b\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o990",
+  "cat": "drawer-spans",
+  "input": "> : a\r> \r> : b\r",
+  "format": "org"
+ },
+ {
+  "id": "o991",
+  "cat": "drawer-spans",
+  "input": "> #+BEGIN_::\n> :PROPERTIES:\n> :a: A\n> :END:\n> \n> : hello\n",
+  "format": "org"
+ },
+ {
+  "id": "o992",
+  "cat": "drawer-spans",
+  "input": "> #+BEGIN_::\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> : hello\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o993",
+  "cat": "drawer-spans",
+  "input": "> #+BEGIN_::\r> :PROPERTIES:\r> :a: A\r> :END:\r> \r> : hello\r",
+  "format": "org"
+ },
+ {
+  "id": "o994",
+  "cat": "drawer-spans",
+  "input": "> <div>x</div>:PROPERTIES:\n> :a: A\n> :END: rest\n> text\n",
+  "format": "org"
+ },
+ {
+  "id": "o995",
+  "cat": "drawer-spans",
+  "input": "> <div>x</div>:PROPERTIES:\r\n> :a: A\r\n> :END: rest\r\n> text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o996",
+  "cat": "drawer-spans",
+  "input": "> <div>x</div>:PROPERTIES:\r> :a: A\r> :END: rest\r> text\r",
+  "format": "org"
+ },
+ {
+  "id": "o997",
+  "cat": "drawer-spans",
+  "input": "- item\n  : a\n\n  : b\n",
+  "format": "org"
+ },
+ {
+  "id": "o998",
+  "cat": "drawer-spans",
+  "input": "- item\r\n  : a\r\n\r\n  : b\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o999",
+  "cat": "drawer-spans",
+  "input": "- item\r  : a\r\r  : b\r",
+  "format": "org"
+ },
+ {
+  "id": "o1000",
+  "cat": "drawer-spans",
+  "input": "- item\n  #+BEGIN_::\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  : b\n",
+  "format": "org"
+ },
+ {
+  "id": "o1001",
+  "cat": "drawer-spans",
+  "input": "- item\r\n  #+BEGIN_::\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  : b\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1002",
+  "cat": "drawer-spans",
+  "input": "- item\r  #+BEGIN_::\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  : b\r",
+  "format": "org"
+ },
+ {
+  "id": "o1003",
+  "cat": "drawer-spans",
+  "input": "- item\n  <div>x</div>:PROPERTIES:\n  :a: A\n  :END: rest\n  text\n",
+  "format": "org"
+ },
+ {
+  "id": "o1004",
+  "cat": "drawer-spans",
+  "input": "- item\r\n  <div>x</div>:PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1005",
+  "cat": "drawer-spans",
+  "input": "- item\r  <div>x</div>:PROPERTIES:\r  :a: A\r  :END: rest\r  text\r",
+  "format": "org"
+ },
+ {
+  "id": "o1006",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\nstray\n:END:\nafter\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o1007",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\nstray\r\n:END:\r\nafter\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1008",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\rstray\r:END:\rafter\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o1009",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\ntext\n#+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o1010",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\ntext\r\n#+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1011",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\rtext\r#+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o1012",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  stray\n  :END:\n  after\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o1013",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  stray\r\n  :END:\r\n  after\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1014",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  stray\r  :END:\r  after\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o1015",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  text\n  #+END_QUOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o1016",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  text\r\n  #+END_QUOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1017",
+  "cat": "drawer-spans",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  text\r  #+END_QUOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o1018",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\nstray\n:END:\nafter\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o1019",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\nstray\r\n:END:\r\nafter\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1020",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\rstray\r:END:\rafter\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o1021",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\ntext\n#+END_NOTE\n",
+  "format": "org"
+ },
+ {
+  "id": "o1022",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\ntext\r\n#+END_NOTE\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1023",
+  "cat": "drawer-spans",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\rtext\r#+END_NOTE\r",
+  "format": "org"
+ },
+ {
+  "id": "o1024",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> stray\n> :END:\n> after\n",
+  "format": "org"
+ },
+ {
+  "id": "o1025",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> stray\r\n> :END:\r\n> after\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1026",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> stray\r> :END:\r> after\r",
+  "format": "org"
+ },
+ {
+  "id": "o1027",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> text\n",
+  "format": "org"
+ },
+ {
+  "id": "o1028",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1029",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> text\r",
+  "format": "org"
+ },
+ {
+  "id": "o1030",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> stray\n> :END:\n> after\n",
+  "format": "org"
+ },
+ {
+  "id": "o1031",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> stray\r\n> :END:\r\n> after\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1032",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> stray\r> :END:\r> after\r",
+  "format": "org"
+ },
+ {
+  "id": "o1033",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\n> :a: A\n> text\n",
+  "format": "org"
+ },
+ {
+  "id": "o1034",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> text\r\n",
+  "format": "org"
+ },
+ {
+  "id": "o1035",
+  "cat": "drawer-spans",
+  "input": "> :PROPERTIES:\r> :a: A\r> text\r",
+  "format": "org"
  }
 ]

@@ -90,6 +90,46 @@ const base = {
 };
 const suffixes = { sp: " ", tab: "\t", ff: "\f", nbsp: " ", sub: "\u001a", rest: " rest" };
 for (const [k, s] of Object.entries(suffixes)) base["suffix-" + k] = P + ":END:" + s + "\nafter";
+// A property drawer, a blank separator and a follower inside a quote-like container: Org
+// parses these bodies without a drawer parser, so each colon run is its own example and a
+// blank line never joins two runs.
+const containers = {
+  bq: (b) => "#+BEGIN_QUOTE\n" + b + "#+END_QUOTE\n",
+  bqi: (b) => "  #+BEGIN_QUOTE\n" + b.replace(/^(?=.)/gm, "  ") + "  #+END_QUOTE\n",
+  note: (b) => "#+BEGIN_NOTE\n" + b + "#+END_NOTE\n",
+  gt: (b) => b.replace(/^(.*)\n/gm, (_, l) => (l ? "> " + l : ">") + "\n"),
+  gtsp: (b) => b.replace(/^(.*)\n/gm, (_, l) => "> " + l + "\n"),
+};
+const followers = {
+  hello: ": hello\n",
+  drawer: ":PROPERTIES:\n:b: B\n:END:\n",
+  open: ":PROPERTIES:\n:b: B\n",
+  logbook: ":LOGBOOK:\nx\n:END:\n",
+  text: "text\n",
+};
+for (const [ck, wrap] of Object.entries(containers)) {
+  for (const [sk, sep] of Object.entries({ blank: "\n", blank2: "\n\n" })) {
+    for (const [fk, f] of Object.entries(followers)) {
+      base[`sep-${ck}-${sk}-${fk}`] = wrap(":PROPERTIES:\n:a: A\n:END:\n" + sep + f);
+    }
+  }
+  base[`sep-${ck}-empty`] = wrap(":PROPERTIES:\n:END:\n\ntext\n");
+  base[`sep-${ck}-chain`] = wrap(":PROPERTIES:\n:a: A\n:END:\n#+x: y\n".repeat(3));
+  // a directive inside a list item inside the container (nested coordinates)
+  base[`nested-${ck}-item-dir`] = wrap("- item\n  #+x: y\n");
+  // two plain colon runs; a drawer after a `#+key:` item or a same-line raw-HTML tail
+  base[`sep-${ck}-plain`] = wrap(": a\n\n: b\n");
+  base[`sep-${ck}-dir-drawer`] = wrap("#+BEGIN_::\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n");
+  base[`sep-${ck}-html-tail`] = wrap("<div>x</div>:PROPERTIES:\n:a: A\n:END: rest\ntext\n");
+}
+base["sep-list-plain"] = "- item\n  : a\n\n  : b\n";
+base["sep-list-dir-drawer"] = "- item\n  #+BEGIN_::\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  : b\n";
+base["sep-list-html-tail"] = "- item\n  <div>x</div>:PROPERTIES:\n  :a: A\n  :END: rest\n  text\n";
+// a rejected (non-property body line) or unclosed property drawer in a quote body
+for (const [ck, wrap] of Object.entries(containers)) {
+  base[`sep-${ck}-stray`] = wrap(":PROPERTIES:\nstray\n:END:\nafter\n");
+  base[`sep-${ck}-unclosed`] = wrap(":PROPERTIES:\n:a: A\ntext\n");
+}
 const cases = [];
 for (const [id, input] of Object.entries(base)) {
   for (const format of ["org", "md"]) {

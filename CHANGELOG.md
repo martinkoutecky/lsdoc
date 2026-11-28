@@ -13,11 +13,15 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
   CRLF or a bare CR. `open` and an entry `line` include their terminator; `close` covers the
   closer's leading spaces, `:END:` and its terminator when the drawer took it, and never a
   same-line tail (mldoc gives every tail its own paragraph). A folded blank line belongs to no
-  part. Spans of blocks nested in list items are item-local, like the block span. Every fold
-  path records parts only for what it accepts, checked by a debug assertion and by
-  `tests/drawer_spans.rs` over every harness input.
-- Harness: `drawer-spans-probe.json` (from `drawer-spans-probe.gen.mjs`), 484 property-drawer
-  delimiter inputs (82 shapes × md/org × LF/CRLF/CR), appended to the block and Org corpora.
+  part. Parts are present only where they slice the source exactly: on top-level blocks and
+  inside quote and `#+BEGIN_X` bodies. Blocks inside list-item content have item-relative
+  spans that no enclosing remap places in the source, so their parts are empty, as on the
+  legacy fallback path. Every fold path records parts only for what it accepts, checked by a
+  debug assertion and by `tests/drawer_spans.rs`, which slices every non-empty part at every
+  depth over every harness input.
+- Harness: `drawer-spans-probe.json` (from `drawer-spans-probe.gen.mjs`), 1042 property-drawer
+  delimiter inputs (175 shapes × md/org × LF/CRLF/CR, bare-CR only where the input has a
+  line break), appended to the block and Org corpora.
 
 ### Fixed
 The fold of property drawers now follows mldoc's `many1 (parse1 <|> parse2)`: after `:END:` the
@@ -42,8 +46,29 @@ org, LF and CRLF, unless noted; the bare-CR variants were already right):
 - The same families after a heading, and in Org list items and `#+BEGIN_QUOTE` bodies, where
   mldoc has no drawer parser: consecutive `:` lines, a closer's tail and an adjacent drawer
   included, form one fixed-width example instead of examples split around the tail.
+- Org quote, `#+BEGIN_X` and list-item bodies (mldoc's block- and list-content parsers have no
+  drawer parser): a `:PROPERTIES:` line there is never read as a property drawer, from any
+  position (line start, after a `#+key:` line, after a same-line raw-HTML tail), only as a
+  fixed-width line. Org only, LF and CRLF:
+  - an empty whole-line drawer (`:PROPERTIES:\n:END:`) is fixed-width text, not a paragraph;
+  - a blank line after a drawer and before ordinary text is no longer in the paragraph; it
+    ends the example;
+  - `<div>x</div>:PROPERTIES:` … `:END: rest`: the run includes the closer line's tail;
+  - `#+BEGIN_::` followed by a drawer: the drawer lines are fixed-width text.
+- Org quote and `#+BEGIN_X` bodies: two colon runs separated by a blank line (`: a\n\n: b`,
+  `> : a\n>\n> : b`) are two examples, not one. Before, adjacent examples were merged even
+  when a blank line separated them.
+- Span only, Org quote and `#+BEGIN_X` bodies: an example followed by a blank line now spans
+  that blank line, as a top-level example does (for a drawer before a blank line and then a
+  colon line, a drawer or a `:LOGBOOK:`).
+- Span only, Org `>` quotes: a `:PROPERTIES:` drawer that fails as a property drawer (a
+  non-property body line) no longer becomes a generic drawer there, so the quote's children
+  carry source spans (`[2,15)` for `> :PROPERTIES:\n`) instead of body-relative ones
+  (`[0,13)`), as in any quote without a drawer.
 - Span only: a shared `:END::PROPERTIES:` whose second drawer is rejected now starts the generic
   drawer at the second `:PROPERTIES:`, not at the start of the line.
+- Span only: a drawer after a same-line marker (`- :PROPERTIES:` with a non-property body line,
+  Markdown) starts at its opener, not at the start of the line.
 
 ## [0.5.12]
 

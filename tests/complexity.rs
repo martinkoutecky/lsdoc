@@ -584,6 +584,35 @@ fn v2_property_drawer_rejects(n: usize) -> String {
     s
 }
 
+/// `n` property drawers, each followed by a directive, inside a quote body (plain and
+/// indented `#+BEGIN_QUOTE`, `>`). Org parses such a body without a drawer parser, so no
+/// drawer attempt may run ahead to a later closer and be re-done by the next opener.
+fn v2_quoted_property_drawers(wrap: fn(&str) -> String) -> impl Fn(usize) -> String {
+    move |n| wrap(&":PROPERTIES:\n:a: A\n:END:\n#+x: y\n".repeat(n))
+}
+
+fn begin_quote(body: &str) -> String {
+    format!("#+BEGIN_QUOTE\n{body}#+END_QUOTE\n")
+}
+
+fn indented_begin_quote(body: &str) -> String {
+    let body: String = body.lines().map(|l| format!("  {l}\n")).collect();
+    format!("  #+BEGIN_QUOTE\n{body}  #+END_QUOTE\n")
+}
+
+fn gt_quote(body: &str) -> String {
+    body.lines().map(|l| format!("> {l}\n")).collect()
+}
+
+const QUOTED_PROPERTY_DRAWERS: [(&str, fn(&str) -> String); 3] = [
+    ("v2_begin_quote_property_drawers", begin_quote),
+    (
+        "v2_indented_begin_quote_property_drawers",
+        indented_begin_quote,
+    ),
+    ("v2_gt_quote_property_drawers", gt_quote),
+];
+
 fn v2_md_displayed_math_lines(n: usize) -> String {
     let mut s = String::new();
     for i in 0..n {
@@ -2274,6 +2303,10 @@ fn v2_leaf_complexity_gate() {
         1000,
         "org",
     );
+    // Org only: the Markdown form is a known target (`complexity_gate_targets`).
+    for (label, wrap) in QUOTED_PROPERTY_DRAWERS {
+        assert_linear_v2(label, v2_quoted_property_drawers(wrap), 256, "org");
+    }
     for fmt in ["md", "org"] {
         assert_linear_v2(
             "v2_property_drawer_chain",
@@ -2425,9 +2458,17 @@ fn v2_leaf_complexity_gate() {
     assert_linear_v2("v2_org_raw_html_lines", v2_org_raw_html_lines, 1000, "org");
 }
 
-/// The audit's not-yet-fixed O(n²) families. EMPTY: all four (`gt_spine`/`gt_breaker` 1a/1b → A,
-/// `hiccup_unclosed` 2a → B, `resync` + `resync_leaf` 2b → C/D) are now single-pass and live in
-/// `complexity_gate`. Kept as a shell so a future re-scan regression has an obvious home.
+/// Known not-yet-fixed O(n²) families; each moves into `complexity_gate` /
+/// `v2_leaf_complexity_gate` when its single-pass fix lands. (The audit's four families,
+/// `gt_spine`/`gt_breaker` 1a/1b → A, `hiccup_unclosed` 2a → B, `resync` + `resync_leaf`
+/// 2b → C/D, are single-pass and live in `complexity_gate`.)
+/// - Markdown property drawers chained through directives in a quote body: the fold takes
+///   the whole chain as one node, and the suppressed rewrite re-parses the rest of the node
+///   once per drawer (quadratic work, and stack depth linear in the drawer count).
 #[test]
-#[ignore = "empty — all audit O(n^2) families are single-pass (in complexity_gate)"]
-fn complexity_gate_targets() {}
+#[ignore = "known O(n^2) families awaiting a single-pass fix"]
+fn complexity_gate_targets() {
+    for (label, wrap) in QUOTED_PROPERTY_DRAWERS {
+        assert_linear_v2(label, v2_quoted_property_drawers(wrap), 64, "md");
+    }
+}

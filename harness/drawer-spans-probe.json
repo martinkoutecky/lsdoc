@@ -2418,5 +2418,2795 @@
   "id": "suffix-rest-md-cr",
   "format": "md",
   "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\rafter"
+ },
+ {
+  "id": "sep-bq-blank-hello-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank-hello-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank-hello-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank-hello-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank-hello-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank-hello-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank-drawer-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank-drawer-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank-drawer-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank-drawer-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank-drawer-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank-drawer-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank-open-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank-open-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank-open-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank-open-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank-open-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank-open-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank-logbook-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:LOGBOOK:\nx\n:END:\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank-logbook-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank-logbook-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:LOGBOOK:\rx\r:END:\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank-logbook-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:LOGBOOK:\nx\n:END:\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank-logbook-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank-logbook-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:LOGBOOK:\rx\r:END:\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank-text-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\ntext\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank-text-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\ntext\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank-text-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\rtext\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank-text-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\ntext\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank-text-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\ntext\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank-text-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\rtext\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank2-hello-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n: hello\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank2-hello-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n: hello\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank2-hello-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r: hello\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank2-hello-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n: hello\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank2-hello-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n: hello\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank2-hello-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r: hello\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank2-drawer-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank2-drawer-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank2-drawer-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank2-drawer-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank2-drawer-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank2-drawer-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank2-open-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank2-open-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank2-open-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank2-open-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank2-open-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank2-open-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank2-logbook-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:LOGBOOK:\nx\n:END:\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank2-logbook-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank2-logbook-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:LOGBOOK:\rx\r:END:\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank2-logbook-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:LOGBOOK:\nx\n:END:\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank2-logbook-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank2-logbook-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:LOGBOOK:\rx\r:END:\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank2-text-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\ntext\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank2-text-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\ntext\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank2-text-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\rtext\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-blank2-text-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\ntext\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-blank2-text-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\ntext\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-blank2-text-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\rtext\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-empty-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:END:\n\ntext\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-empty-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:END:\r\n\r\ntext\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-empty-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:END:\r\rtext\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-empty-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:END:\n\ntext\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-empty-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:END:\r\n\r\ntext\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-empty-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:END:\r\rtext\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-chain-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-chain-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-chain-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-chain-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-chain-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-chain-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r#+END_QUOTE\r"
+ },
+ {
+  "id": "nested-bq-item-dir-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n- item\n  #+x: y\n#+END_QUOTE\n"
+ },
+ {
+  "id": "nested-bq-item-dir-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n- item\r\n  #+x: y\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "nested-bq-item-dir-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r- item\r  #+x: y\r#+END_QUOTE\r"
+ },
+ {
+  "id": "nested-bq-item-dir-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n- item\n  #+x: y\n#+END_QUOTE\n"
+ },
+ {
+  "id": "nested-bq-item-dir-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n- item\r\n  #+x: y\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "nested-bq-item-dir-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r- item\r  #+x: y\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-plain-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n: a\n\n: b\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-plain-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n: a\r\n\r\n: b\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-plain-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r: a\r\r: b\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-plain-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n: a\n\n: b\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-plain-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n: a\r\n\r\n: b\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-plain-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r: a\r\r: b\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-dir-drawer-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n#+BEGIN_::\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-dir-drawer-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n#+BEGIN_::\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-dir-drawer-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r#+BEGIN_::\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-dir-drawer-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n#+BEGIN_::\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-dir-drawer-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n#+BEGIN_::\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-dir-drawer-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r#+BEGIN_::\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-html-tail-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n<div>x</div>:PROPERTIES:\n:a: A\n:END: rest\ntext\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-html-tail-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n<div>x</div>:PROPERTIES:\r\n:a: A\r\n:END: rest\r\ntext\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-html-tail-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r<div>x</div>:PROPERTIES:\r:a: A\r:END: rest\rtext\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-html-tail-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n<div>x</div>:PROPERTIES:\n:a: A\n:END: rest\ntext\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-html-tail-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n<div>x</div>:PROPERTIES:\r\n:a: A\r\n:END: rest\r\ntext\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-html-tail-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r<div>x</div>:PROPERTIES:\r:a: A\r:END: rest\rtext\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank-hello-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  : hello\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank-hello-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  : hello\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank-hello-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  : hello\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank-hello-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  : hello\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank-hello-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  : hello\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank-hello-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  : hello\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank-drawer-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  :PROPERTIES:\n  :b: B\n  :END:\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank-drawer-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  :END:\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank-drawer-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  :PROPERTIES:\r  :b: B\r  :END:\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank-drawer-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  :PROPERTIES:\n  :b: B\n  :END:\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank-drawer-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  :END:\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank-drawer-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  :PROPERTIES:\r  :b: B\r  :END:\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank-open-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  :PROPERTIES:\n  :b: B\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank-open-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank-open-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  :PROPERTIES:\r  :b: B\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank-open-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  :PROPERTIES:\n  :b: B\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank-open-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank-open-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  :PROPERTIES:\r  :b: B\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank-logbook-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  :LOGBOOK:\n  x\n  :END:\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank-logbook-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  :LOGBOOK:\r\n  x\r\n  :END:\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank-logbook-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  :LOGBOOK:\r  x\r  :END:\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank-logbook-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  :LOGBOOK:\n  x\n  :END:\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank-logbook-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  :LOGBOOK:\r\n  x\r\n  :END:\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank-logbook-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  :LOGBOOK:\r  x\r  :END:\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank-text-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  text\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank-text-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  text\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank-text-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  text\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank-text-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  text\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank-text-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  text\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank-text-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  text\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank2-hello-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  : hello\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank2-hello-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  : hello\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank2-hello-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  : hello\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank2-hello-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  : hello\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank2-hello-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  : hello\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank2-hello-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  : hello\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank2-drawer-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  :PROPERTIES:\n  :b: B\n  :END:\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank2-drawer-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  :END:\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank2-drawer-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  :PROPERTIES:\r  :b: B\r  :END:\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank2-drawer-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  :PROPERTIES:\n  :b: B\n  :END:\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank2-drawer-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  :END:\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank2-drawer-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  :PROPERTIES:\r  :b: B\r  :END:\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank2-open-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  :PROPERTIES:\n  :b: B\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank2-open-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank2-open-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  :PROPERTIES:\r  :b: B\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank2-open-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  :PROPERTIES:\n  :b: B\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank2-open-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  :PROPERTIES:\r\n  :b: B\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank2-open-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  :PROPERTIES:\r  :b: B\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank2-logbook-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  :LOGBOOK:\n  x\n  :END:\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank2-logbook-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  :LOGBOOK:\r\n  x\r\n  :END:\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank2-logbook-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  :LOGBOOK:\r  x\r  :END:\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank2-logbook-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  :LOGBOOK:\n  x\n  :END:\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank2-logbook-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  :LOGBOOK:\r\n  x\r\n  :END:\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank2-logbook-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  :LOGBOOK:\r  x\r  :END:\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank2-text-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  text\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank2-text-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  text\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank2-text-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  text\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-blank2-text-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n\n\n  text\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-blank2-text-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n\r\n  text\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-blank2-text-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r\r\r  text\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-empty-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :END:\n\n  text\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-empty-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :END:\r\n\r\n  text\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-empty-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :END:\r\r  text\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-empty-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :END:\n\n  text\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-empty-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :END:\r\n\r\n  text\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-empty-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :END:\r\r  text\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-chain-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n  #+x: y\n  :PROPERTIES:\n  :a: A\n  :END:\n  #+x: y\n  :PROPERTIES:\n  :a: A\n  :END:\n  #+x: y\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-chain-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  #+x: y\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  #+x: y\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  #+x: y\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-chain-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r  #+x: y\r  :PROPERTIES:\r  :a: A\r  :END:\r  #+x: y\r  :PROPERTIES:\r  :a: A\r  :END:\r  #+x: y\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-chain-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END:\n  #+x: y\n  :PROPERTIES:\n  :a: A\n  :END:\n  #+x: y\n  :PROPERTIES:\n  :a: A\n  :END:\n  #+x: y\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-chain-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  #+x: y\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  #+x: y\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  #+x: y\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-chain-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END:\r  #+x: y\r  :PROPERTIES:\r  :a: A\r  :END:\r  #+x: y\r  :PROPERTIES:\r  :a: A\r  :END:\r  #+x: y\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "nested-bqi-item-dir-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  - item\n    #+x: y\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "nested-bqi-item-dir-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  - item\r\n    #+x: y\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "nested-bqi-item-dir-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  - item\r    #+x: y\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "nested-bqi-item-dir-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  - item\n    #+x: y\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "nested-bqi-item-dir-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  - item\r\n    #+x: y\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "nested-bqi-item-dir-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  - item\r    #+x: y\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-plain-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  : a\n\n  : b\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-plain-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  : a\r\n\r\n  : b\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-plain-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  : a\r\r  : b\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-plain-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  : a\n\n  : b\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-plain-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  : a\r\n\r\n  : b\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-plain-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  : a\r\r  : b\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-dir-drawer-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  #+BEGIN_::\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  : hello\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-dir-drawer-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  #+BEGIN_::\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  : hello\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-dir-drawer-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  #+BEGIN_::\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  : hello\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-dir-drawer-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  #+BEGIN_::\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  : hello\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-dir-drawer-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  #+BEGIN_::\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  : hello\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-dir-drawer-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  #+BEGIN_::\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  : hello\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-html-tail-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  <div>x</div>:PROPERTIES:\n  :a: A\n  :END: rest\n  text\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-html-tail-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  <div>x</div>:PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  text\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-html-tail-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  <div>x</div>:PROPERTIES:\r  :a: A\r  :END: rest\r  text\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-html-tail-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  <div>x</div>:PROPERTIES:\n  :a: A\n  :END: rest\n  text\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-html-tail-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  <div>x</div>:PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  text\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-html-tail-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  <div>x</div>:PROPERTIES:\r  :a: A\r  :END: rest\r  text\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-note-blank-hello-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank-hello-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank-hello-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank-hello-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank-hello-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank-hello-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank-drawer-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank-drawer-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank-drawer-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank-drawer-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank-drawer-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank-drawer-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank-open-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank-open-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank-open-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank-open-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:PROPERTIES:\n:b: B\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank-open-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank-open-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:PROPERTIES:\r:b: B\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank-logbook-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:LOGBOOK:\nx\n:END:\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank-logbook-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank-logbook-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:LOGBOOK:\rx\r:END:\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank-logbook-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n:LOGBOOK:\nx\n:END:\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank-logbook-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank-logbook-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r:LOGBOOK:\rx\r:END:\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank-text-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\ntext\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank-text-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\ntext\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank-text-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\rtext\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank-text-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\ntext\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank-text-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\ntext\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank-text-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\rtext\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank2-hello-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n: hello\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank2-hello-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n: hello\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank2-hello-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r: hello\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank2-hello-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n: hello\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank2-hello-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n: hello\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank2-hello-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r: hello\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank2-drawer-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank2-drawer-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank2-drawer-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank2-drawer-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n:END:\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank2-drawer-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank2-drawer-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r:END:\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank2-open-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank2-open-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank2-open-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank2-open-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:PROPERTIES:\n:b: B\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank2-open-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:PROPERTIES:\r\n:b: B\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank2-open-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:PROPERTIES:\r:b: B\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank2-logbook-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:LOGBOOK:\nx\n:END:\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank2-logbook-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank2-logbook-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:LOGBOOK:\rx\r:END:\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank2-logbook-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\n:LOGBOOK:\nx\n:END:\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank2-logbook-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\n:LOGBOOK:\r\nx\r\n:END:\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank2-logbook-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\r:LOGBOOK:\rx\r:END:\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank2-text-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\ntext\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank2-text-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\ntext\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank2-text-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\rtext\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-blank2-text-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n\n\ntext\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-blank2-text-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n\r\ntext\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-blank2-text-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r\r\rtext\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-empty-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:END:\n\ntext\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-empty-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:END:\r\n\r\ntext\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-empty-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:END:\r\rtext\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-empty-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:END:\n\ntext\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-empty-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:END:\r\n\r\ntext\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-empty-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:END:\r\rtext\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-chain-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-chain-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-chain-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-chain-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n:PROPERTIES:\n:a: A\n:END:\n#+x: y\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-chain-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+x: y\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-chain-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\r#+END_NOTE\r"
+ },
+ {
+  "id": "nested-note-item-dir-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n- item\n  #+x: y\n#+END_NOTE\n"
+ },
+ {
+  "id": "nested-note-item-dir-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n- item\r\n  #+x: y\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "nested-note-item-dir-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r- item\r  #+x: y\r#+END_NOTE\r"
+ },
+ {
+  "id": "nested-note-item-dir-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n- item\n  #+x: y\n#+END_NOTE\n"
+ },
+ {
+  "id": "nested-note-item-dir-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n- item\r\n  #+x: y\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "nested-note-item-dir-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r- item\r  #+x: y\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-plain-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n: a\n\n: b\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-plain-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n: a\r\n\r\n: b\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-plain-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r: a\r\r: b\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-plain-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n: a\n\n: b\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-plain-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n: a\r\n\r\n: b\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-plain-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r: a\r\r: b\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-dir-drawer-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n#+BEGIN_::\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-dir-drawer-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n#+BEGIN_::\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-dir-drawer-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r#+BEGIN_::\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-dir-drawer-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n#+BEGIN_::\n:PROPERTIES:\n:a: A\n:END:\n\n: hello\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-dir-drawer-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n#+BEGIN_::\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n\r\n: hello\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-dir-drawer-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r#+BEGIN_::\r:PROPERTIES:\r:a: A\r:END:\r\r: hello\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-html-tail-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n<div>x</div>:PROPERTIES:\n:a: A\n:END: rest\ntext\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-html-tail-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n<div>x</div>:PROPERTIES:\r\n:a: A\r\n:END: rest\r\ntext\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-html-tail-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r<div>x</div>:PROPERTIES:\r:a: A\r:END: rest\rtext\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-html-tail-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n<div>x</div>:PROPERTIES:\n:a: A\n:END: rest\ntext\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-html-tail-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n<div>x</div>:PROPERTIES:\r\n:a: A\r\n:END: rest\r\ntext\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-html-tail-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r<div>x</div>:PROPERTIES:\r:a: A\r:END: rest\rtext\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-gt-blank-hello-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> : hello\n"
+ },
+ {
+  "id": "sep-gt-blank-hello-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gt-blank-hello-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> : hello\r"
+ },
+ {
+  "id": "sep-gt-blank-hello-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> : hello\n"
+ },
+ {
+  "id": "sep-gt-blank-hello-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gt-blank-hello-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> : hello\r"
+ },
+ {
+  "id": "sep-gt-blank-drawer-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> :PROPERTIES:\n> :b: B\n> :END:\n"
+ },
+ {
+  "id": "sep-gt-blank-drawer-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gt-blank-drawer-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> :PROPERTIES:\r> :b: B\r> :END:\r"
+ },
+ {
+  "id": "sep-gt-blank-drawer-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> :PROPERTIES:\n> :b: B\n> :END:\n"
+ },
+ {
+  "id": "sep-gt-blank-drawer-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gt-blank-drawer-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> :PROPERTIES:\r> :b: B\r> :END:\r"
+ },
+ {
+  "id": "sep-gt-blank-open-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> :PROPERTIES:\n> :b: B\n"
+ },
+ {
+  "id": "sep-gt-blank-open-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n"
+ },
+ {
+  "id": "sep-gt-blank-open-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> :PROPERTIES:\r> :b: B\r"
+ },
+ {
+  "id": "sep-gt-blank-open-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> :PROPERTIES:\n> :b: B\n"
+ },
+ {
+  "id": "sep-gt-blank-open-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n"
+ },
+ {
+  "id": "sep-gt-blank-open-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> :PROPERTIES:\r> :b: B\r"
+ },
+ {
+  "id": "sep-gt-blank-logbook-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> :LOGBOOK:\n> x\n> :END:\n"
+ },
+ {
+  "id": "sep-gt-blank-logbook-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gt-blank-logbook-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> :LOGBOOK:\r> x\r> :END:\r"
+ },
+ {
+  "id": "sep-gt-blank-logbook-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> :LOGBOOK:\n> x\n> :END:\n"
+ },
+ {
+  "id": "sep-gt-blank-logbook-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gt-blank-logbook-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> :LOGBOOK:\r> x\r> :END:\r"
+ },
+ {
+  "id": "sep-gt-blank-text-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> text\n"
+ },
+ {
+  "id": "sep-gt-blank-text-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gt-blank-text-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> text\r"
+ },
+ {
+  "id": "sep-gt-blank-text-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n> text\n"
+ },
+ {
+  "id": "sep-gt-blank-text-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gt-blank-text-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r> text\r"
+ },
+ {
+  "id": "sep-gt-blank2-hello-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> : hello\n"
+ },
+ {
+  "id": "sep-gt-blank2-hello-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gt-blank2-hello-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> : hello\r"
+ },
+ {
+  "id": "sep-gt-blank2-hello-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> : hello\n"
+ },
+ {
+  "id": "sep-gt-blank2-hello-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gt-blank2-hello-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> : hello\r"
+ },
+ {
+  "id": "sep-gt-blank2-drawer-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> :PROPERTIES:\n> :b: B\n> :END:\n"
+ },
+ {
+  "id": "sep-gt-blank2-drawer-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gt-blank2-drawer-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> :PROPERTIES:\r> :b: B\r> :END:\r"
+ },
+ {
+  "id": "sep-gt-blank2-drawer-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> :PROPERTIES:\n> :b: B\n> :END:\n"
+ },
+ {
+  "id": "sep-gt-blank2-drawer-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gt-blank2-drawer-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> :PROPERTIES:\r> :b: B\r> :END:\r"
+ },
+ {
+  "id": "sep-gt-blank2-open-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> :PROPERTIES:\n> :b: B\n"
+ },
+ {
+  "id": "sep-gt-blank2-open-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n"
+ },
+ {
+  "id": "sep-gt-blank2-open-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> :PROPERTIES:\r> :b: B\r"
+ },
+ {
+  "id": "sep-gt-blank2-open-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> :PROPERTIES:\n> :b: B\n"
+ },
+ {
+  "id": "sep-gt-blank2-open-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> :PROPERTIES:\r\n> :b: B\r\n"
+ },
+ {
+  "id": "sep-gt-blank2-open-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> :PROPERTIES:\r> :b: B\r"
+ },
+ {
+  "id": "sep-gt-blank2-logbook-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> :LOGBOOK:\n> x\n> :END:\n"
+ },
+ {
+  "id": "sep-gt-blank2-logbook-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gt-blank2-logbook-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> :LOGBOOK:\r> x\r> :END:\r"
+ },
+ {
+  "id": "sep-gt-blank2-logbook-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> :LOGBOOK:\n> x\n> :END:\n"
+ },
+ {
+  "id": "sep-gt-blank2-logbook-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gt-blank2-logbook-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> :LOGBOOK:\r> x\r> :END:\r"
+ },
+ {
+  "id": "sep-gt-blank2-text-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> text\n"
+ },
+ {
+  "id": "sep-gt-blank2-text-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gt-blank2-text-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> text\r"
+ },
+ {
+  "id": "sep-gt-blank2-text-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n>\n>\n> text\n"
+ },
+ {
+  "id": "sep-gt-blank2-text-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n>\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gt-blank2-text-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r>\r>\r> text\r"
+ },
+ {
+  "id": "sep-gt-empty-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :END:\n>\n> text\n"
+ },
+ {
+  "id": "sep-gt-empty-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :END:\r\n>\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gt-empty-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :END:\r>\r> text\r"
+ },
+ {
+  "id": "sep-gt-empty-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :END:\n>\n> text\n"
+ },
+ {
+  "id": "sep-gt-empty-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :END:\r\n>\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gt-empty-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :END:\r>\r> text\r"
+ },
+ {
+  "id": "sep-gt-chain-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n"
+ },
+ {
+  "id": "sep-gt-chain-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n"
+ },
+ {
+  "id": "sep-gt-chain-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r"
+ },
+ {
+  "id": "sep-gt-chain-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n"
+ },
+ {
+  "id": "sep-gt-chain-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n"
+ },
+ {
+  "id": "sep-gt-chain-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r"
+ },
+ {
+  "id": "nested-gt-item-dir-org-lf",
+  "format": "org",
+  "input": "> - item\n>   #+x: y\n"
+ },
+ {
+  "id": "nested-gt-item-dir-org-crlf",
+  "format": "org",
+  "input": "> - item\r\n>   #+x: y\r\n"
+ },
+ {
+  "id": "nested-gt-item-dir-org-cr",
+  "format": "org",
+  "input": "> - item\r>   #+x: y\r"
+ },
+ {
+  "id": "nested-gt-item-dir-md-lf",
+  "format": "md",
+  "input": "> - item\n>   #+x: y\n"
+ },
+ {
+  "id": "nested-gt-item-dir-md-crlf",
+  "format": "md",
+  "input": "> - item\r\n>   #+x: y\r\n"
+ },
+ {
+  "id": "nested-gt-item-dir-md-cr",
+  "format": "md",
+  "input": "> - item\r>   #+x: y\r"
+ },
+ {
+  "id": "sep-gt-plain-org-lf",
+  "format": "org",
+  "input": "> : a\n>\n> : b\n"
+ },
+ {
+  "id": "sep-gt-plain-org-crlf",
+  "format": "org",
+  "input": "> : a\r\n>\r\n> : b\r\n"
+ },
+ {
+  "id": "sep-gt-plain-org-cr",
+  "format": "org",
+  "input": "> : a\r>\r> : b\r"
+ },
+ {
+  "id": "sep-gt-plain-md-lf",
+  "format": "md",
+  "input": "> : a\n>\n> : b\n"
+ },
+ {
+  "id": "sep-gt-plain-md-crlf",
+  "format": "md",
+  "input": "> : a\r\n>\r\n> : b\r\n"
+ },
+ {
+  "id": "sep-gt-plain-md-cr",
+  "format": "md",
+  "input": "> : a\r>\r> : b\r"
+ },
+ {
+  "id": "sep-gt-dir-drawer-org-lf",
+  "format": "org",
+  "input": "> #+BEGIN_::\n> :PROPERTIES:\n> :a: A\n> :END:\n>\n> : hello\n"
+ },
+ {
+  "id": "sep-gt-dir-drawer-org-crlf",
+  "format": "org",
+  "input": "> #+BEGIN_::\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gt-dir-drawer-org-cr",
+  "format": "org",
+  "input": "> #+BEGIN_::\r> :PROPERTIES:\r> :a: A\r> :END:\r>\r> : hello\r"
+ },
+ {
+  "id": "sep-gt-dir-drawer-md-lf",
+  "format": "md",
+  "input": "> #+BEGIN_::\n> :PROPERTIES:\n> :a: A\n> :END:\n>\n> : hello\n"
+ },
+ {
+  "id": "sep-gt-dir-drawer-md-crlf",
+  "format": "md",
+  "input": "> #+BEGIN_::\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n>\r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gt-dir-drawer-md-cr",
+  "format": "md",
+  "input": "> #+BEGIN_::\r> :PROPERTIES:\r> :a: A\r> :END:\r>\r> : hello\r"
+ },
+ {
+  "id": "sep-gt-html-tail-org-lf",
+  "format": "org",
+  "input": "> <div>x</div>:PROPERTIES:\n> :a: A\n> :END: rest\n> text\n"
+ },
+ {
+  "id": "sep-gt-html-tail-org-crlf",
+  "format": "org",
+  "input": "> <div>x</div>:PROPERTIES:\r\n> :a: A\r\n> :END: rest\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gt-html-tail-org-cr",
+  "format": "org",
+  "input": "> <div>x</div>:PROPERTIES:\r> :a: A\r> :END: rest\r> text\r"
+ },
+ {
+  "id": "sep-gt-html-tail-md-lf",
+  "format": "md",
+  "input": "> <div>x</div>:PROPERTIES:\n> :a: A\n> :END: rest\n> text\n"
+ },
+ {
+  "id": "sep-gt-html-tail-md-crlf",
+  "format": "md",
+  "input": "> <div>x</div>:PROPERTIES:\r\n> :a: A\r\n> :END: rest\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gt-html-tail-md-cr",
+  "format": "md",
+  "input": "> <div>x</div>:PROPERTIES:\r> :a: A\r> :END: rest\r> text\r"
+ },
+ {
+  "id": "sep-gtsp-blank-hello-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> : hello\n"
+ },
+ {
+  "id": "sep-gtsp-blank-hello-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank-hello-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> : hello\r"
+ },
+ {
+  "id": "sep-gtsp-blank-hello-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> : hello\n"
+ },
+ {
+  "id": "sep-gtsp-blank-hello-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank-hello-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> : hello\r"
+ },
+ {
+  "id": "sep-gtsp-blank-drawer-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> :PROPERTIES:\n> :b: B\n> :END:\n"
+ },
+ {
+  "id": "sep-gtsp-blank-drawer-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank-drawer-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> :PROPERTIES:\r> :b: B\r> :END:\r"
+ },
+ {
+  "id": "sep-gtsp-blank-drawer-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> :PROPERTIES:\n> :b: B\n> :END:\n"
+ },
+ {
+  "id": "sep-gtsp-blank-drawer-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank-drawer-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> :PROPERTIES:\r> :b: B\r> :END:\r"
+ },
+ {
+  "id": "sep-gtsp-blank-open-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> :PROPERTIES:\n> :b: B\n"
+ },
+ {
+  "id": "sep-gtsp-blank-open-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank-open-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> :PROPERTIES:\r> :b: B\r"
+ },
+ {
+  "id": "sep-gtsp-blank-open-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> :PROPERTIES:\n> :b: B\n"
+ },
+ {
+  "id": "sep-gtsp-blank-open-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank-open-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> :PROPERTIES:\r> :b: B\r"
+ },
+ {
+  "id": "sep-gtsp-blank-logbook-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> :LOGBOOK:\n> x\n> :END:\n"
+ },
+ {
+  "id": "sep-gtsp-blank-logbook-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank-logbook-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> :LOGBOOK:\r> x\r> :END:\r"
+ },
+ {
+  "id": "sep-gtsp-blank-logbook-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> :LOGBOOK:\n> x\n> :END:\n"
+ },
+ {
+  "id": "sep-gtsp-blank-logbook-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank-logbook-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> :LOGBOOK:\r> x\r> :END:\r"
+ },
+ {
+  "id": "sep-gtsp-blank-text-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> text\n"
+ },
+ {
+  "id": "sep-gtsp-blank-text-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> text\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank-text-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> text\r"
+ },
+ {
+  "id": "sep-gtsp-blank-text-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> text\n"
+ },
+ {
+  "id": "sep-gtsp-blank-text-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> text\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank-text-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> text\r"
+ },
+ {
+  "id": "sep-gtsp-blank2-hello-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> : hello\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-hello-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-hello-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> : hello\r"
+ },
+ {
+  "id": "sep-gtsp-blank2-hello-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> : hello\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-hello-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-hello-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> : hello\r"
+ },
+ {
+  "id": "sep-gtsp-blank2-drawer-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> :PROPERTIES:\n> :b: B\n> :END:\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-drawer-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-drawer-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> :PROPERTIES:\r> :b: B\r> :END:\r"
+ },
+ {
+  "id": "sep-gtsp-blank2-drawer-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> :PROPERTIES:\n> :b: B\n> :END:\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-drawer-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-drawer-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> :PROPERTIES:\r> :b: B\r> :END:\r"
+ },
+ {
+  "id": "sep-gtsp-blank2-open-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> :PROPERTIES:\n> :b: B\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-open-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-open-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> :PROPERTIES:\r> :b: B\r"
+ },
+ {
+  "id": "sep-gtsp-blank2-open-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> :PROPERTIES:\n> :b: B\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-open-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> :PROPERTIES:\r\n> :b: B\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-open-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> :PROPERTIES:\r> :b: B\r"
+ },
+ {
+  "id": "sep-gtsp-blank2-logbook-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> :LOGBOOK:\n> x\n> :END:\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-logbook-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-logbook-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> :LOGBOOK:\r> x\r> :END:\r"
+ },
+ {
+  "id": "sep-gtsp-blank2-logbook-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> :LOGBOOK:\n> x\n> :END:\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-logbook-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> :LOGBOOK:\r\n> x\r\n> :END:\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-logbook-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> :LOGBOOK:\r> x\r> :END:\r"
+ },
+ {
+  "id": "sep-gtsp-blank2-text-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> text\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-text-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> text\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-text-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> text\r"
+ },
+ {
+  "id": "sep-gtsp-blank2-text-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> \n> \n> text\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-text-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> \r\n> text\r\n"
+ },
+ {
+  "id": "sep-gtsp-blank2-text-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> \r> \r> text\r"
+ },
+ {
+  "id": "sep-gtsp-empty-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :END:\n> \n> text\n"
+ },
+ {
+  "id": "sep-gtsp-empty-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :END:\r\n> \r\n> text\r\n"
+ },
+ {
+  "id": "sep-gtsp-empty-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :END:\r> \r> text\r"
+ },
+ {
+  "id": "sep-gtsp-empty-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :END:\n> \n> text\n"
+ },
+ {
+  "id": "sep-gtsp-empty-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :END:\r\n> \r\n> text\r\n"
+ },
+ {
+  "id": "sep-gtsp-empty-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :END:\r> \r> text\r"
+ },
+ {
+  "id": "sep-gtsp-chain-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n"
+ },
+ {
+  "id": "sep-gtsp-chain-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n"
+ },
+ {
+  "id": "sep-gtsp-chain-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r"
+ },
+ {
+  "id": "sep-gtsp-chain-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n> :PROPERTIES:\n> :a: A\n> :END:\n> #+x: y\n"
+ },
+ {
+  "id": "sep-gtsp-chain-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> #+x: y\r\n"
+ },
+ {
+  "id": "sep-gtsp-chain-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r> :PROPERTIES:\r> :a: A\r> :END:\r> #+x: y\r"
+ },
+ {
+  "id": "nested-gtsp-item-dir-org-lf",
+  "format": "org",
+  "input": "> - item\n>   #+x: y\n"
+ },
+ {
+  "id": "nested-gtsp-item-dir-org-crlf",
+  "format": "org",
+  "input": "> - item\r\n>   #+x: y\r\n"
+ },
+ {
+  "id": "nested-gtsp-item-dir-org-cr",
+  "format": "org",
+  "input": "> - item\r>   #+x: y\r"
+ },
+ {
+  "id": "nested-gtsp-item-dir-md-lf",
+  "format": "md",
+  "input": "> - item\n>   #+x: y\n"
+ },
+ {
+  "id": "nested-gtsp-item-dir-md-crlf",
+  "format": "md",
+  "input": "> - item\r\n>   #+x: y\r\n"
+ },
+ {
+  "id": "nested-gtsp-item-dir-md-cr",
+  "format": "md",
+  "input": "> - item\r>   #+x: y\r"
+ },
+ {
+  "id": "sep-gtsp-plain-org-lf",
+  "format": "org",
+  "input": "> : a\n> \n> : b\n"
+ },
+ {
+  "id": "sep-gtsp-plain-org-crlf",
+  "format": "org",
+  "input": "> : a\r\n> \r\n> : b\r\n"
+ },
+ {
+  "id": "sep-gtsp-plain-org-cr",
+  "format": "org",
+  "input": "> : a\r> \r> : b\r"
+ },
+ {
+  "id": "sep-gtsp-plain-md-lf",
+  "format": "md",
+  "input": "> : a\n> \n> : b\n"
+ },
+ {
+  "id": "sep-gtsp-plain-md-crlf",
+  "format": "md",
+  "input": "> : a\r\n> \r\n> : b\r\n"
+ },
+ {
+  "id": "sep-gtsp-plain-md-cr",
+  "format": "md",
+  "input": "> : a\r> \r> : b\r"
+ },
+ {
+  "id": "sep-gtsp-dir-drawer-org-lf",
+  "format": "org",
+  "input": "> #+BEGIN_::\n> :PROPERTIES:\n> :a: A\n> :END:\n> \n> : hello\n"
+ },
+ {
+  "id": "sep-gtsp-dir-drawer-org-crlf",
+  "format": "org",
+  "input": "> #+BEGIN_::\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gtsp-dir-drawer-org-cr",
+  "format": "org",
+  "input": "> #+BEGIN_::\r> :PROPERTIES:\r> :a: A\r> :END:\r> \r> : hello\r"
+ },
+ {
+  "id": "sep-gtsp-dir-drawer-md-lf",
+  "format": "md",
+  "input": "> #+BEGIN_::\n> :PROPERTIES:\n> :a: A\n> :END:\n> \n> : hello\n"
+ },
+ {
+  "id": "sep-gtsp-dir-drawer-md-crlf",
+  "format": "md",
+  "input": "> #+BEGIN_::\r\n> :PROPERTIES:\r\n> :a: A\r\n> :END:\r\n> \r\n> : hello\r\n"
+ },
+ {
+  "id": "sep-gtsp-dir-drawer-md-cr",
+  "format": "md",
+  "input": "> #+BEGIN_::\r> :PROPERTIES:\r> :a: A\r> :END:\r> \r> : hello\r"
+ },
+ {
+  "id": "sep-gtsp-html-tail-org-lf",
+  "format": "org",
+  "input": "> <div>x</div>:PROPERTIES:\n> :a: A\n> :END: rest\n> text\n"
+ },
+ {
+  "id": "sep-gtsp-html-tail-org-crlf",
+  "format": "org",
+  "input": "> <div>x</div>:PROPERTIES:\r\n> :a: A\r\n> :END: rest\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gtsp-html-tail-org-cr",
+  "format": "org",
+  "input": "> <div>x</div>:PROPERTIES:\r> :a: A\r> :END: rest\r> text\r"
+ },
+ {
+  "id": "sep-gtsp-html-tail-md-lf",
+  "format": "md",
+  "input": "> <div>x</div>:PROPERTIES:\n> :a: A\n> :END: rest\n> text\n"
+ },
+ {
+  "id": "sep-gtsp-html-tail-md-crlf",
+  "format": "md",
+  "input": "> <div>x</div>:PROPERTIES:\r\n> :a: A\r\n> :END: rest\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gtsp-html-tail-md-cr",
+  "format": "md",
+  "input": "> <div>x</div>:PROPERTIES:\r> :a: A\r> :END: rest\r> text\r"
+ },
+ {
+  "id": "sep-list-plain-org-lf",
+  "format": "org",
+  "input": "- item\n  : a\n\n  : b\n"
+ },
+ {
+  "id": "sep-list-plain-org-crlf",
+  "format": "org",
+  "input": "- item\r\n  : a\r\n\r\n  : b\r\n"
+ },
+ {
+  "id": "sep-list-plain-org-cr",
+  "format": "org",
+  "input": "- item\r  : a\r\r  : b\r"
+ },
+ {
+  "id": "sep-list-plain-md-lf",
+  "format": "md",
+  "input": "- item\n  : a\n\n  : b\n"
+ },
+ {
+  "id": "sep-list-plain-md-crlf",
+  "format": "md",
+  "input": "- item\r\n  : a\r\n\r\n  : b\r\n"
+ },
+ {
+  "id": "sep-list-plain-md-cr",
+  "format": "md",
+  "input": "- item\r  : a\r\r  : b\r"
+ },
+ {
+  "id": "sep-list-dir-drawer-org-lf",
+  "format": "org",
+  "input": "- item\n  #+BEGIN_::\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  : b\n"
+ },
+ {
+  "id": "sep-list-dir-drawer-org-crlf",
+  "format": "org",
+  "input": "- item\r\n  #+BEGIN_::\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  : b\r\n"
+ },
+ {
+  "id": "sep-list-dir-drawer-org-cr",
+  "format": "org",
+  "input": "- item\r  #+BEGIN_::\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  : b\r"
+ },
+ {
+  "id": "sep-list-dir-drawer-md-lf",
+  "format": "md",
+  "input": "- item\n  #+BEGIN_::\n  :PROPERTIES:\n  :a: A\n  :END:\n\n  : b\n"
+ },
+ {
+  "id": "sep-list-dir-drawer-md-crlf",
+  "format": "md",
+  "input": "- item\r\n  #+BEGIN_::\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n\r\n  : b\r\n"
+ },
+ {
+  "id": "sep-list-dir-drawer-md-cr",
+  "format": "md",
+  "input": "- item\r  #+BEGIN_::\r  :PROPERTIES:\r  :a: A\r  :END:\r\r  : b\r"
+ },
+ {
+  "id": "sep-list-html-tail-org-lf",
+  "format": "org",
+  "input": "- item\n  <div>x</div>:PROPERTIES:\n  :a: A\n  :END: rest\n  text\n"
+ },
+ {
+  "id": "sep-list-html-tail-org-crlf",
+  "format": "org",
+  "input": "- item\r\n  <div>x</div>:PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  text\r\n"
+ },
+ {
+  "id": "sep-list-html-tail-org-cr",
+  "format": "org",
+  "input": "- item\r  <div>x</div>:PROPERTIES:\r  :a: A\r  :END: rest\r  text\r"
+ },
+ {
+  "id": "sep-list-html-tail-md-lf",
+  "format": "md",
+  "input": "- item\n  <div>x</div>:PROPERTIES:\n  :a: A\n  :END: rest\n  text\n"
+ },
+ {
+  "id": "sep-list-html-tail-md-crlf",
+  "format": "md",
+  "input": "- item\r\n  <div>x</div>:PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  text\r\n"
+ },
+ {
+  "id": "sep-list-html-tail-md-cr",
+  "format": "md",
+  "input": "- item\r  <div>x</div>:PROPERTIES:\r  :a: A\r  :END: rest\r  text\r"
+ },
+ {
+  "id": "sep-bq-stray-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\nstray\n:END:\nafter\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-stray-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\nstray\r\n:END:\r\nafter\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-stray-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\rstray\r:END:\rafter\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-stray-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\nstray\n:END:\nafter\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-stray-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\nstray\r\n:END:\r\nafter\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-stray-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\rstray\r:END:\rafter\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-unclosed-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\ntext\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-unclosed-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\ntext\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-unclosed-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\rtext\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bq-unclosed-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\ntext\n#+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bq-unclosed-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\ntext\r\n#+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bq-unclosed-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\rtext\r#+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-stray-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  stray\n  :END:\n  after\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-stray-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  stray\r\n  :END:\r\n  after\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-stray-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  stray\r  :END:\r  after\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-stray-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  stray\n  :END:\n  after\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-stray-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  stray\r\n  :END:\r\n  after\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-stray-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  stray\r  :END:\r  after\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-unclosed-org-lf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  text\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-unclosed-org-crlf",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  text\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-unclosed-org-cr",
+  "format": "org",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  text\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-bqi-unclosed-md-lf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  text\n  #+END_QUOTE\n"
+ },
+ {
+  "id": "sep-bqi-unclosed-md-crlf",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  text\r\n  #+END_QUOTE\r\n"
+ },
+ {
+  "id": "sep-bqi-unclosed-md-cr",
+  "format": "md",
+  "input": "  #+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  text\r  #+END_QUOTE\r"
+ },
+ {
+  "id": "sep-note-stray-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\nstray\n:END:\nafter\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-stray-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\nstray\r\n:END:\r\nafter\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-stray-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\rstray\r:END:\rafter\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-stray-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\nstray\n:END:\nafter\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-stray-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\nstray\r\n:END:\r\nafter\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-stray-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\rstray\r:END:\rafter\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-unclosed-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\ntext\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-unclosed-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\ntext\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-unclosed-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\rtext\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-note-unclosed-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\n:PROPERTIES:\n:a: A\ntext\n#+END_NOTE\n"
+ },
+ {
+  "id": "sep-note-unclosed-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r\n:PROPERTIES:\r\n:a: A\r\ntext\r\n#+END_NOTE\r\n"
+ },
+ {
+  "id": "sep-note-unclosed-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_NOTE\r:PROPERTIES:\r:a: A\rtext\r#+END_NOTE\r"
+ },
+ {
+  "id": "sep-gt-stray-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> stray\n> :END:\n> after\n"
+ },
+ {
+  "id": "sep-gt-stray-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> stray\r\n> :END:\r\n> after\r\n"
+ },
+ {
+  "id": "sep-gt-stray-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> stray\r> :END:\r> after\r"
+ },
+ {
+  "id": "sep-gt-stray-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> stray\n> :END:\n> after\n"
+ },
+ {
+  "id": "sep-gt-stray-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> stray\r\n> :END:\r\n> after\r\n"
+ },
+ {
+  "id": "sep-gt-stray-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> stray\r> :END:\r> after\r"
+ },
+ {
+  "id": "sep-gt-unclosed-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> text\n"
+ },
+ {
+  "id": "sep-gt-unclosed-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gt-unclosed-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> text\r"
+ },
+ {
+  "id": "sep-gt-unclosed-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> text\n"
+ },
+ {
+  "id": "sep-gt-unclosed-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gt-unclosed-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> text\r"
+ },
+ {
+  "id": "sep-gtsp-stray-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> stray\n> :END:\n> after\n"
+ },
+ {
+  "id": "sep-gtsp-stray-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> stray\r\n> :END:\r\n> after\r\n"
+ },
+ {
+  "id": "sep-gtsp-stray-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> stray\r> :END:\r> after\r"
+ },
+ {
+  "id": "sep-gtsp-stray-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> stray\n> :END:\n> after\n"
+ },
+ {
+  "id": "sep-gtsp-stray-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> stray\r\n> :END:\r\n> after\r\n"
+ },
+ {
+  "id": "sep-gtsp-stray-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> stray\r> :END:\r> after\r"
+ },
+ {
+  "id": "sep-gtsp-unclosed-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> text\n"
+ },
+ {
+  "id": "sep-gtsp-unclosed-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gtsp-unclosed-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> text\r"
+ },
+ {
+  "id": "sep-gtsp-unclosed-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> text\n"
+ },
+ {
+  "id": "sep-gtsp-unclosed-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> text\r\n"
+ },
+ {
+  "id": "sep-gtsp-unclosed-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> text\r"
  }
 ]

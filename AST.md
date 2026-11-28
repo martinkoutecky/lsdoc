@@ -31,9 +31,12 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   oracle-excluded.
 - **Delimiter parts are Rust-only.** `Block::Properties.drawers` / `.entries`,
   `Block::Directive.line` / `.key` / `.value_span` and `Block::Drawer.open` / `.close` are
-  `#[serde(skip)]`: they never appear in this JSON. Same coordinates as `span`; see
-  `projection.rs` for the byte rules. They are filled by the native parser and empty (`[]` /
-  `None`) on the legacy fallback path and on front-matter directives.
+  `#[serde(skip)]`: they never appear in this JSON. See `projection.rs` for the byte rules.
+  A part is present only where it slices the source exactly: on top-level blocks and on
+  blocks inside quote and `#+BEGIN_X` bodies, at any depth. Blocks inside list-item content
+  have spans relative to the item's own content, which no enclosing remap places in the
+  source, so their parts are empty (`[]` / `None`). Parts are also empty on the legacy
+  fallback path and on front-matter directives. Read empty parts as "unknown".
 
 ---
 

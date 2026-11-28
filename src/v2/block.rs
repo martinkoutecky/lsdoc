@@ -178,7 +178,15 @@ fn try_parse_leaf_blocks_in_source(
     let mut para = ParagraphRun::new(source.input);
     let mut i = 0usize;
     let mut drawer_end_cursor = 0usize;
-    let mut property_end_cursor = 0usize;
+    // mldoc's block-content and list-content parser groups carry no Drawer parser, so in
+    // Org a `:PROPERTIES:` line there is only a fixed-width line: no fold, from any
+    // position (line start, a later item, a same-line tail), attempts a property drawer,
+    // and `org_verbatim_sequence` takes the run. Generic drawers keep their node (the
+    // callers' span mode reads it).
+    let mut property_scan = PropertyScan {
+        end_cursor: 0,
+        drawers: format != "org" || context == BlockParseContext::Document,
+    };
     let mut fence_cursor = 0usize;
     let mut raw_html_scan = RawHtmlScan::new();
     while i < source.lines.len() {
@@ -219,22 +227,11 @@ fn try_parse_leaf_blocks_in_source(
                 i,
                 format,
                 &mut drawer_end_cursor,
-                &mut property_end_cursor,
+                &mut property_scan,
                 &mut fence_cursor,
                 &mut raw_html_scan,
                 outline,
             ) {
-                // mldoc's block-content and list-content parser groups carry no Drawer
-                // parser, so an Org property drawer there is a fixed-width run
-                // (`lines_while`) of whole `:`-lines: a closer's same-line tail and an
-                // adjacent drawer belong to the same run. The suppression rewrite turned
-                // such a node into examples after the fact, which split the run at the
-                // node's end; leave the lines to `org_verbatim_sequence` below instead.
-                // Generic drawers keep their node (the callers' span mode reads it).
-                PropertyDrawerDecision::Emit {
-                    block: Block::Properties { .. },
-                    ..
-                } if format == "org" && context != BlockParseContext::Document => {}
                 PropertyDrawerDecision::Emit {
                     block,
                     after_blocks,
@@ -305,7 +302,7 @@ fn try_parse_leaf_blocks_in_source(
                     title_start,
                     format,
                     &mut drawer_end_cursor,
-                    &mut property_end_cursor,
+                    &mut property_scan,
                     &mut fence_cursor,
                     &mut raw_html_scan,
                     outline,
@@ -393,7 +390,7 @@ fn try_parse_leaf_blocks_in_source(
             i,
             format,
             &mut drawer_end_cursor,
-            &mut property_end_cursor,
+            &mut property_scan,
             &mut fence_cursor,
             &mut raw_html_scan,
             outline,
@@ -471,7 +468,7 @@ fn try_parse_leaf_blocks_in_source(
             i,
             format,
             &mut drawer_end_cursor,
-            &mut property_end_cursor,
+            &mut property_scan,
             &mut fence_cursor,
             &mut raw_html_scan,
             outline,
@@ -502,7 +499,7 @@ fn try_parse_leaf_blocks_in_source(
             i,
             format,
             &mut drawer_end_cursor,
-            &mut property_end_cursor,
+            &mut property_scan,
             &mut fence_cursor,
             &mut raw_html_scan,
             outline,
@@ -528,7 +525,7 @@ fn try_parse_leaf_blocks_in_source(
             i,
             format,
             &mut drawer_end_cursor,
-            &mut property_end_cursor,
+            &mut property_scan,
             &mut fence_cursor,
             &mut raw_html_scan,
             outline,
@@ -1072,7 +1069,7 @@ fn property_or_drawer(
     i: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -1083,7 +1080,7 @@ fn property_or_drawer(
         source.lines[i].start,
         format,
         drawer_end_cursor,
-        property_end_cursor,
+        property_scan,
         fence_cursor,
         raw_html_scan,
         outline,
@@ -1096,7 +1093,7 @@ fn property_or_drawer_at(
     start_abs: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -1127,7 +1124,10 @@ fn property_or_drawer_at(
         if name != "properties" {
             return generic_drawer_decision_at(source, i, start_abs, name, drawer_end_cursor);
         }
-        match property_drawer_item(source, i, start_abs, property_end_cursor) {
+        if !property_scan.drawers {
+            return PropertyDrawerDecision::No;
+        }
+        match property_drawer_item(source, i, start_abs, property_scan) {
             Ok(item) => items.accept_drawer(source, item),
             // `p'` failed and `drawer_parse` reads the same lines as a plain drawer.
             Err(DrawerReject::NoClose | DrawerReject::Body) => {
@@ -1143,7 +1143,7 @@ fn property_or_drawer_at(
         resume,
         format,
         drawer_end_cursor,
-        property_end_cursor,
+        property_scan,
         fence_cursor,
         raw_html_scan,
         outline,
@@ -1358,13 +1358,14 @@ fn property_drawer_item(
     source: &Source<'_>,
     i: usize,
     at: usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
 ) -> Result<DrawerItem, DrawerReject> {
     let line = &source.lines[i];
     if !drawer_opener_accepts_eol(line.eol) {
         return Err(DrawerReject::LoneCr);
     }
-    let close = find_property_end(source, i, property_end_cursor).ok_or(DrawerReject::NoClose)?;
+    let close =
+        find_property_end(source, i, &mut property_scan.end_cursor).ok_or(DrawerReject::NoClose)?;
     if range_has_lone_cr_before(&source.lines, i, close) {
         return Err(DrawerReject::LoneCr);
     }
@@ -1408,7 +1409,7 @@ fn fold_property_items(
     mut at: FoldAt,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -1459,8 +1460,8 @@ fn fold_property_items(
                         at = FoldAt::LineStart(next);
                         continue;
                     }
-                    if org_properties_begin(line.text) {
-                        match property_drawer_item(source, cur, start, property_end_cursor) {
+                    if property_scan.drawers && org_properties_begin(line.text) {
+                        match property_drawer_item(source, cur, start, property_scan) {
                             Ok(item) => {
                                 at = items.accept_drawer(source, item);
                                 continue;
@@ -1506,8 +1507,8 @@ fn fold_property_items(
                         at = FoldAt::LineStart(c + 1);
                         continue;
                     }
-                    if org_properties_begin(rest) {
-                        match property_drawer_item(source, c, pos, property_end_cursor) {
+                    if property_scan.drawers && org_properties_begin(rest) {
+                        match property_drawer_item(source, c, pos, property_scan) {
                             Ok(item) => {
                                 at = items.accept_drawer(source, item);
                                 continue;
@@ -1531,7 +1532,7 @@ fn fold_property_items(
                     pos,
                     format,
                     drawer_end_cursor,
-                    property_end_cursor,
+                    property_scan,
                     fence_cursor,
                     raw_html_scan,
                     outline,
@@ -1690,6 +1691,13 @@ fn find_drawer_end(source: &Source<'_>, opener: usize, cursor: &mut usize) -> Op
     ends.get(*cursor).copied()
 }
 
+/// Per-parse property-drawer state: the monotone `:END:` cursor and whether this parser
+/// group has a property-drawer parser at all.
+struct PropertyScan {
+    end_cursor: usize,
+    drawers: bool,
+}
+
 fn find_property_end(source: &Source<'_>, opener: usize, cursor: &mut usize) -> Option<usize> {
     let ends = &source.events.property_end_lines;
     while *cursor < ends.len() && ends[*cursor] <= opener {
@@ -1713,7 +1721,7 @@ fn property_closer_tail(
     abs_end: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -1735,7 +1743,7 @@ fn property_closer_tail(
         abs_end,
         format,
         drawer_end_cursor,
-        property_end_cursor,
+        property_scan,
         fence_cursor,
         raw_html_scan,
         outline,
@@ -1804,6 +1812,7 @@ fn drawer_opener_accepts_eol(eol: Eol) -> bool {
 }
 
 fn range_has_lone_cr_before(lines: &[Line<'_>], start: usize, end: usize) -> bool {
+    crate::metrics::scan_work(end - start);
     lines[start..end].iter().any(|line| line.eol == Eol::Cr)
 }
 
@@ -3311,14 +3320,11 @@ fn rewrite_callout_suppressed_blocks(
                 }
             }
             Block::Properties { props, span, .. } => {
+                // An Org fold here holds only `#+key:` items: no property drawer is
+                // attempted in this parser group (`PropertyScan::drawers`).
+                debug_assert!(format != "org" || props.iter().all(Property::is_parse2));
                 if props.iter().all(Property::is_parse2) {
                     rewritten.push(paragraph_from_body_span(body, format, *span)?);
-                } else if format == "org" {
-                    rewritten.extend(org_drawer_content_blocks(
-                        body,
-                        *span,
-                        SuppressedContentContext::BlockContent,
-                    )?);
                 } else if !span_trimmed_starts_with(body, *span, '>') {
                     rewritten.extend(markdown_suppressed_property_span_blocks(
                         body,
@@ -3690,8 +3696,19 @@ fn org_fixed_width_example_spans_touch(
     left_start <= left_end
         && right_start <= right_end
         && left_end == right_start
+        && org_fixed_width_run_continues(&body[left_start..left_end])
         && span_trimmed_starts_with(body, Some(Span(left_start, left_end)), ':')
         && span_trimmed_starts_with(body, Some(Span(right_start, right_end)), ':')
+}
+
+// `lines_while` ends a run at a line that does not start with `:` (a blank line
+// included) and at a bare CR, and `between_eols` puts the blank lines it absorbs into
+// the left example's span. So a left span ending in a blank line or a bare CR is a run
+// that has already ended: the example after it is a second run, never merged.
+fn org_fixed_width_run_continues(left: &str) -> bool {
+    left.strip_suffix('\n')
+        .map(|s| s.strip_suffix('\r').unwrap_or(s))
+        .is_some_and(|s| !s.ends_with(['\n', '\r']))
 }
 
 fn paragraph_spans_touch(left: Option<Span>, right: Option<Span>) -> bool {
@@ -4843,6 +4860,7 @@ fn list_item_block_content(
     }
     trim_paragraph_breaks_before_blocks(&mut blocks, format);
     remap_block_inlines_from_origin_preserve_spans(&mut blocks, &content, source_input, &map);
+    clear_item_content_part_spans(&mut blocks);
     Some(blocks)
 }
 
@@ -4907,15 +4925,11 @@ fn rewrite_list_item_suppressed_blocks(
                 )?);
             }
             Block::Properties { props, span, .. } => {
+                // An Org fold here holds only `#+key:` items (`PropertyScan::drawers`).
+                debug_assert!(format != "org" || props.iter().all(Property::is_parse2));
                 if props.iter().all(Property::is_parse2) {
                     let block = paragraph_from_body_span(body, format, *span)?;
                     rewritten.push(block);
-                } else if format == "org" {
-                    rewritten.extend(org_drawer_content_blocks(
-                        body,
-                        *span,
-                        SuppressedContentContext::ListContent(mode),
-                    )?);
                 } else {
                     rewritten.extend(markdown_suppressed_property_span_blocks(
                         body,
@@ -5269,7 +5283,7 @@ fn latex_env_sequence(
     i: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -5306,7 +5320,7 @@ fn latex_env_sequence(
         vec![capture.block],
         format,
         drawer_end_cursor,
-        property_end_cursor,
+        property_scan,
         fence_cursor,
         raw_html_scan,
         outline,
@@ -5493,7 +5507,7 @@ fn displayed_math_sequence(
     i: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -5516,7 +5530,7 @@ fn displayed_math_sequence(
                 blocks,
                 format,
                 drawer_end_cursor,
-                property_end_cursor,
+                property_scan,
                 fence_cursor,
                 raw_html_scan,
                 outline,
@@ -5598,7 +5612,7 @@ fn compose_same_line_block_tail(
     mut blocks: Vec<Block>,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -5626,7 +5640,7 @@ fn compose_same_line_block_tail(
         start_abs,
         format,
         drawer_end_cursor,
-        property_end_cursor,
+        property_scan,
         fence_cursor,
         raw_html_scan,
         outline,
@@ -5681,7 +5695,7 @@ fn displayed_math_tail(
     blocks: Vec<Block>,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -5694,7 +5708,7 @@ fn displayed_math_tail(
         blocks,
         format,
         drawer_end_cursor,
-        property_end_cursor,
+        property_scan,
         fence_cursor,
         raw_html_scan,
         outline,
@@ -5735,7 +5749,7 @@ fn raw_html_sequence(
     i: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -5777,7 +5791,7 @@ fn raw_html_sequence(
                 blocks,
                 format,
                 drawer_end_cursor,
-                property_end_cursor,
+                property_scan,
                 fence_cursor,
                 scan,
                 outline,
@@ -5795,7 +5809,7 @@ fn raw_html_sequence(
                 blocks,
                 format,
                 drawer_end_cursor,
-                property_end_cursor,
+                property_scan,
                 fence_cursor,
                 scan,
                 outline,
@@ -5852,7 +5866,7 @@ fn raw_html_non_match(
     blocks: Vec<Block>,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -5868,7 +5882,7 @@ fn raw_html_non_match(
             blocks,
             format,
             drawer_end_cursor,
-            property_end_cursor,
+            property_scan,
             fence_cursor,
             raw_html_scan,
             outline,
@@ -5889,7 +5903,7 @@ fn raw_html_tail(
     mut blocks: Vec<Block>,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -5909,7 +5923,7 @@ fn raw_html_tail(
         start_abs,
         format,
         drawer_end_cursor,
-        property_end_cursor,
+        property_scan,
         fence_cursor,
         raw_html_scan,
         outline,
@@ -5990,7 +6004,7 @@ fn hiccup_sequence(
     i: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -6001,7 +6015,7 @@ fn hiccup_sequence(
         source.lines[i].start,
         format,
         drawer_end_cursor,
-        property_end_cursor,
+        property_scan,
         fence_cursor,
         raw_html_scan,
         outline,
@@ -6014,7 +6028,7 @@ fn hiccup_sequence_from(
     start_abs: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -6057,7 +6071,7 @@ fn hiccup_sequence_from(
                 blocks,
                 format,
                 drawer_end_cursor,
-                property_end_cursor,
+                property_scan,
                 fence_cursor,
                 raw_html_scan,
                 outline,
@@ -6072,7 +6086,7 @@ fn hiccup_sequence_from(
                 blocks,
                 format,
                 drawer_end_cursor,
-                property_end_cursor,
+                property_scan,
                 fence_cursor,
                 raw_html_scan,
                 outline,
@@ -6129,7 +6143,7 @@ fn hiccup_non_match(
     blocks: Vec<Block>,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -6145,7 +6159,7 @@ fn hiccup_non_match(
             blocks,
             format,
             drawer_end_cursor,
-            property_end_cursor,
+            property_scan,
             fence_cursor,
             raw_html_scan,
             outline,
@@ -6166,7 +6180,7 @@ fn hiccup_tail(
     mut blocks: Vec<Block>,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -6186,7 +6200,7 @@ fn hiccup_tail(
         start_abs,
         format,
         drawer_end_cursor,
-        property_end_cursor,
+        property_scan,
         fence_cursor,
         raw_html_scan,
         outline,
@@ -6632,7 +6646,7 @@ fn split_suffix_blocks(
     title_start: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -6645,7 +6659,7 @@ fn split_suffix_blocks(
             title_start,
             format,
             drawer_end_cursor,
-            property_end_cursor,
+            property_scan,
             fence_cursor,
             raw_html_scan,
             outline,
@@ -6687,7 +6701,7 @@ fn bounded_split_suffix_blocks(
     title_start: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -6737,7 +6751,7 @@ fn bounded_split_suffix_blocks(
             title_start,
             format,
             drawer_end_cursor,
-            property_end_cursor,
+            property_scan,
             fence_cursor,
             raw_html_scan,
             outline,
@@ -6804,7 +6818,7 @@ fn bounded_split_suffix_blocks(
                     title_start,
                     format,
                     drawer_end_cursor,
-                    property_end_cursor,
+                    property_scan,
                     fence_cursor,
                     raw_html_scan,
                     outline,
@@ -6872,7 +6886,7 @@ fn bounded_split_suffix_blocks(
             title_start,
             format,
             drawer_end_cursor,
-            property_end_cursor,
+            property_scan,
             fence_cursor,
             raw_html_scan,
             outline,
@@ -6886,7 +6900,7 @@ fn bounded_split_suffix_blocks(
             title_start,
             format,
             drawer_end_cursor,
-            property_end_cursor,
+            property_scan,
             fence_cursor,
             raw_html_scan,
             outline,
@@ -6947,7 +6961,7 @@ fn bounded_split_suffix_blocks(
                     cur_start,
                     format,
                     drawer_end_cursor,
-                    property_end_cursor,
+                    property_scan,
                     fence_cursor,
                     raw_html_scan,
                     outline,
@@ -7076,7 +7090,7 @@ fn bounded_split_suffix_blocks(
             vec![capture.block],
             format,
             drawer_end_cursor,
-            property_end_cursor,
+            property_scan,
             fence_cursor,
             raw_html_scan,
             outline,
@@ -7215,7 +7229,7 @@ fn bounded_raw_html_split(
     start_abs: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -7257,7 +7271,7 @@ fn bounded_raw_html_split(
                 blocks,
                 format,
                 drawer_end_cursor,
-                property_end_cursor,
+                property_scan,
                 fence_cursor,
                 scan,
                 outline,
@@ -7279,7 +7293,7 @@ fn bounded_raw_html_split(
                 blocks,
                 format,
                 drawer_end_cursor,
-                property_end_cursor,
+                property_scan,
                 fence_cursor,
                 scan,
                 outline,
@@ -7334,7 +7348,7 @@ fn bounded_raw_html_tail(
     mut blocks: Vec<Block>,
     format: &str,
     drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
+    property_scan: &mut PropertyScan,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
@@ -7364,7 +7378,7 @@ fn bounded_raw_html_tail(
         start_abs,
         format,
         drawer_end_cursor,
-        property_end_cursor,
+        property_scan,
         fence_cursor,
         raw_html_scan,
         outline,
@@ -8266,6 +8280,41 @@ fn for_each_part_span(block: &mut Block, mut f: impl FnMut(&mut Span, bool)) {
             }
         }
         _ => {}
+    }
+}
+
+/// List-item content keeps its block spans item-local (offsets into the item's own
+/// content string), which no enclosing remap places in the source exactly, so blocks there
+/// carry no parts; a consumer reads empty parts as unknown, as on the fallback paths. A
+/// nested list is skipped: its items cleared their own content when they were parsed.
+fn clear_item_content_part_spans(blocks: &mut [Block]) {
+    for block in blocks {
+        match block {
+            Block::Properties {
+                drawers, entries, ..
+            } => {
+                drawers.clear();
+                entries.clear();
+            }
+            Block::Drawer { open, close, .. } => {
+                *open = None;
+                *close = None;
+            }
+            Block::Directive {
+                line,
+                key,
+                value_span,
+                ..
+            } => {
+                *line = None;
+                *key = None;
+                *value_span = None;
+            }
+            Block::Quote { children, .. } | Block::Custom { children, .. } => {
+                clear_item_content_part_spans(children);
+            }
+            _ => {}
+        }
     }
 }
 

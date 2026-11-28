@@ -473,6 +473,108 @@ fn org_roam_header_directive_folds_after_the_drawer() {
     }
 }
 
+fn quote_example_codes(input: &str) -> Vec<String> {
+    let blocks = lsdoc::parse(input, "org");
+    let [Block::Quote { children, .. } | Block::Custom { children, .. }] = &blocks[..] else {
+        panic!("{input:?}: {blocks:?}");
+    };
+    children
+        .iter()
+        .map(|b| match b {
+            Block::Example { code, .. } => code.clone(),
+            other => panic!("{input:?}: {other:?}"),
+        })
+        .collect()
+}
+
+#[test]
+fn org_quote_bodies_read_a_property_drawer_as_fixed_width_lines() {
+    // Org block content has no drawer parser: the drawer is one colon run, and a blank
+    // line ends it, so the next colon line is a second example.
+    let drawer = ":PROPERTIES:\n:a: A\n:END:\n\n: hello\n";
+    let gt: String = drawer
+        .lines()
+        .map(|l| {
+            if l.is_empty() {
+                ">\n".into()
+            } else {
+                format!("> {l}\n")
+            }
+        })
+        .collect();
+    let wrapped = [
+        format!("#+BEGIN_QUOTE\n{drawer}#+END_QUOTE\n"),
+        format!("#+BEGIN_NOTE\n{drawer}#+END_NOTE\n"),
+        gt.clone(),
+        gt.replace(">\n", "> \n"),
+    ];
+    for input in wrapped.iter().flat_map(|s| [s.clone(), crlf(s)]) {
+        assert_eq!(
+            quote_example_codes(&input),
+            ["PROPERTIES:\na: A\nEND:\n", "hello\n"],
+            "{input:?}"
+        );
+    }
+    for input in [
+        "#+BEGIN_QUOTE\n: a\n\n: b\n#+END_QUOTE\n",
+        "> : a\n>\n> : b\n",
+    ] {
+        assert_eq!(quote_example_codes(input), ["a\n", "b\n"], "{input:?}");
+    }
+    // Adjacent colon runs with nothing between them are still one example.
+    assert_eq!(
+        quote_example_codes("#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END:\n: hello\n#+END_QUOTE\n"),
+        ["PROPERTIES:\na: A\nEND:\nhello\n"]
+    );
+}
+
+#[test]
+fn parts_are_source_bytes_in_a_quote_and_empty_in_list_item_content() {
+    let blocks = lsdoc::parse("#+BEGIN_QUOTE\n#+x: y\n#+END_QUOTE\n", "org");
+    let [Block::Quote { children, .. }] = &blocks[..] else {
+        panic!("{blocks:?}");
+    };
+    assert_eq!(
+        children[..],
+        [Block::Directive {
+            name: "x".into(),
+            value: "y".into(),
+            span: Some(sp(14, 21)),
+            line: Some(sp(14, 21)),
+            key: Some(sp(16, 17)),
+            value_span: Some(sp(19, 20)),
+        }]
+    );
+    // A list item's content is parsed in its own coordinates, which the quote's remap
+    // cannot place in the source, so its directive carries no parts.
+    let item = "#+BEGIN_QUOTE\n- item\n  #+x: y\n#+END_QUOTE\n";
+    let indented = "  #+BEGIN_QUOTE\n  - item\n    #+x: y\n  #+END_QUOTE\n";
+    for input in [item.to_string(), crlf(item), indented.to_string()] {
+        let blocks = lsdoc::parse(&input, "org");
+        let [Block::Quote { children, .. }] = &blocks[..] else {
+            panic!("{blocks:?}");
+        };
+        let [Block::List { items, .. }] = &children[..] else {
+            panic!("{children:?}");
+        };
+        let Some(Block::Directive {
+            name,
+            line,
+            key,
+            value_span,
+            ..
+        }) = items[0].content.last()
+        else {
+            panic!("{items:?}");
+        };
+        assert_eq!(
+            (name.as_str(), *line, *key, *value_span),
+            ("x", None, None, None),
+            "{input:?}"
+        );
+    }
+}
+
 #[test]
 fn values_are_the_ast_bytes() {
     // A drawer value keeps its trailing space; a Markdown value is `String.trim`med.
@@ -493,7 +595,25 @@ fn values_are_the_ast_bytes() {
 
 // ---- invariants over every harness probe and corpus input ----
 
-fn check_node(input: &str, top_level: bool, block: &Block, ctx: &str) {
+/// Where a block sits: at the document root (source coordinates, and every byte of a
+/// property node is a part or a line terminator), inside a quote or `#+BEGIN_X` body
+/// (source coordinates through the body's origin map, with stripped prefixes between the
+/// parts), or inside list-item content (item-local spans, so no parts at all).
+#[derive(Clone, Copy, PartialEq)]
+enum At {
+    Root,
+    Body,
+    Item,
+}
+
+/// The part's bytes after mldoc's leading `spaces` (space, tab, SUB, FF), uppercased.
+fn upper_trim(input: &str, s: Span) -> String {
+    input[s.0..s.1]
+        .trim_start_matches([' ', '\t', '\u{1a}', '\u{c}'])
+        .to_ascii_uppercase()
+}
+
+fn check_node(input: &str, at: At, block: &Block, ctx: &str) {
     match block {
         Block::Properties {
             props,
@@ -501,6 +621,10 @@ fn check_node(input: &str, top_level: bool, block: &Block, ctx: &str) {
             drawers,
             entries,
         } => {
+            if at == At::Item {
+                assert!(drawers.is_empty() && entries.is_empty(), "{ctx}");
+                return;
+            }
             let Some(span) = span else { return };
             assert_eq!(entries.len(), props.len(), "{ctx}");
             let mut pieces: Vec<Span> = entries.iter().map(|e| e.line).collect();
@@ -517,35 +641,23 @@ fn check_node(input: &str, top_level: bool, block: &Block, ctx: &str) {
                 );
                 prev = p.1;
             }
-            for e in entries {
+            for (e, prop) in entries.iter().zip(props) {
                 assert!(
                     e.line.0 <= e.key.0 && e.key.1 <= e.value.0 && e.value.1 <= e.line.1,
                     "{ctx}"
                 );
-            }
-            if !top_level {
-                // Nested content (list items) carries spans in its own coordinates.
-                return;
-            }
-            for (e, prop) in entries.iter().zip(props) {
                 assert_eq!(&input[e.key.0..e.key.1], prop.0, "{ctx}");
                 assert_eq!(&input[e.value.0..e.value.1], prop.1, "{ctx}");
             }
             for d in drawers {
                 assert!(
-                    input[d.open.0..d.open.1]
-                        .trim_start()
-                        .to_ascii_uppercase()
-                        .starts_with(":PROPERTIES:"),
+                    upper_trim(input, d.open).starts_with(":PROPERTIES:"),
                     "{ctx}"
                 );
-                assert!(
-                    input[d.close.0..d.close.1]
-                        .trim_start()
-                        .to_ascii_uppercase()
-                        .starts_with(":END:"),
-                    "{ctx}"
-                );
+                assert!(upper_trim(input, d.close).starts_with(":END:"), "{ctx}");
+            }
+            if at != At::Root {
+                return;
             }
             // Every byte outside the delimiters and entries is a line terminator.
             let mut pos = span.0;
@@ -561,8 +673,15 @@ fn check_node(input: &str, top_level: bool, block: &Block, ctx: &str) {
             }
         }
         Block::Drawer {
-            span, open, close, ..
+            name,
+            span,
+            open,
+            close,
         } => {
+            if at == At::Item {
+                assert!(open.is_none() && close.is_none(), "{ctx}");
+                return;
+            }
             let (Some(span), Some(open), Some(close)) = (span, open, close) else {
                 return;
             };
@@ -570,6 +689,9 @@ fn check_node(input: &str, top_level: bool, block: &Block, ctx: &str) {
                 span.0 == open.0 && open.1 <= close.0 && close.1 == span.1,
                 "{ctx}"
             );
+            let opener = format!(":{}:", name.to_ascii_uppercase());
+            assert!(upper_trim(input, *open).starts_with(&opener), "{ctx}");
+            assert!(upper_trim(input, *close).starts_with(":END:"), "{ctx}");
         }
         Block::Directive {
             name,
@@ -579,20 +701,26 @@ fn check_node(input: &str, top_level: bool, block: &Block, ctx: &str) {
             key,
             value_span,
         } => {
+            if at == At::Item {
+                assert!(
+                    line.is_none() && key.is_none() && value_span.is_none(),
+                    "{ctx}"
+                );
+                return;
+            }
             let (Some(span), Some(line), Some(key), Some(v)) = (span, line, key, value_span) else {
                 return;
             };
             assert!(span.0 == line.0 && line.1 <= span.1, "{ctx}");
             assert!(line.0 <= key.0 && key.1 <= v.0 && v.1 <= line.1, "{ctx}");
-            if !top_level {
-                return;
-            }
+            assert!(input[line.0..key.0].ends_with("#+"), "{ctx}");
             assert_eq!(&input[key.0..key.1], name, "{ctx}");
             assert_eq!(&input[v.0..v.1], value, "{ctx}");
         }
         Block::Quote { children, .. } | Block::Custom { children, .. } => {
+            let inner = if at == At::Item { At::Item } else { At::Body };
             for child in children {
-                check_node(input, false, child, ctx);
+                check_node(input, inner, child, ctx);
             }
         }
         Block::List { items, .. } => check_items(input, items, ctx),
@@ -603,7 +731,7 @@ fn check_node(input: &str, top_level: bool, block: &Block, ctx: &str) {
 fn check_items(input: &str, items: &[ListItem], ctx: &str) {
     for item in items {
         for block in &item.content {
-            check_node(input, false, block, ctx);
+            check_node(input, At::Item, block, ctx);
         }
         check_items(input, &item.items, ctx);
     }
@@ -637,7 +765,7 @@ fn span_invariants_hold_on_every_harness_input() {
             let blocks = projection.blocks;
             let ctx = format!("{} {format} {input:?}", path.display());
             for block in &blocks {
-                check_node(input, true, block, &ctx);
+                check_node(input, At::Root, block, &ctx);
             }
             checked += 1;
         }
