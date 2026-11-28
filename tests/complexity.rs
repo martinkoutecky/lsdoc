@@ -2262,7 +2262,7 @@ fn complexity_gate() {
 
 /// Planning stamps on `>`-quote lines, some across a line break: each planning part is carried
 /// through the quote's origin map by `exact_span`, which walks the segments a part covers
-/// from the shared monotone cursor (area1 cut 2). A per-part re-walk from the body start
+/// from the shared monotone cursor. A per-part re-walk from the body start
 /// would be O(n²).
 fn gt_planning_stamps(n: usize) -> String {
     let mut s = String::new();
@@ -2276,7 +2276,7 @@ fn gt_planning_stamps(n: usize) -> String {
     s
 }
 
-/// Break-table walks (area1 cut 2) on the outline path: the front-matter close walk records
+/// Break-table walks on the outline path: the front-matter close walk records
 /// the prefix breaks, the root line table the rest; mixed terminators.
 fn outline_breaks_mixed(n: usize) -> String {
     let mut s = String::from("---\r\n");
@@ -2290,7 +2290,7 @@ fn outline_breaks_mixed(n: usize) -> String {
     s
 }
 
-/// Literal parts (area1 cut 3) on every delimited form: fences, raw `#+BEGIN_X`, display
+/// Literal parts on every delimited form: fences, raw `#+BEGIN_X`, display
 /// math and nested callout frames. The parts are scalar writes at the accepting sites; a
 /// re-scan of the opener or closer line per literal would show here.
 fn literal_forms(n: usize) -> String {
