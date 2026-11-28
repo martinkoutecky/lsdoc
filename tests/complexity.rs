@@ -2260,6 +2260,70 @@ fn complexity_gate() {
         .unwrap();
 }
 
+/// Planning stamps on `>`-quote lines, some across a line break: each planning part is carried
+/// through the quote's origin map by `exact_span`, which walks the segments a part covers
+/// from the shared monotone cursor (area1 cut 2). A per-part re-walk from the body start
+/// would be O(n²).
+fn gt_planning_stamps(n: usize) -> String {
+    let mut s = String::new();
+    for i in 0..n {
+        if i % 3 == 0 {
+            s.push_str("> SCHEDULED: <2026-06-20\n> Sat> DEADLINE: [2026-06-21 Sun]\n");
+        } else {
+            s.push_str("> x CLOSED: <2026-06-20 Sat 10:00 +1w> tail\n");
+        }
+    }
+    s
+}
+
+/// Break-table walks (area1 cut 2) on the outline path: the front-matter close walk records
+/// the prefix breaks, the root line table the rest; mixed terminators.
+fn outline_breaks_mixed(n: usize) -> String {
+    let mut s = String::from("---\r\n");
+    for i in 0..n {
+        s.push_str(["k: v\r\n", "a\r", "b\n"][i % 3]);
+    }
+    s.push_str("---\n");
+    for i in 0..n {
+        s.push_str(["- x\r\n", "y\r", "* z\n"][i % 3]);
+    }
+    s
+}
+
+/// Literal parts (area1 cut 3) on every delimited form: fences, raw `#+BEGIN_X`, display
+/// math and nested callout frames. The parts are scalar writes at the accepting sites; a
+/// re-scan of the opener or closer line per literal would show here.
+fn literal_forms(n: usize) -> String {
+    let mut s = String::new();
+    for i in 0..n {
+        s.push_str(
+            [
+                "```js\nx\n```\n",
+                "#+BEGIN_SRC c\ny\n#+END_SRC\n",
+                "$$a$$ $$b$$\n",
+                "#+BEGIN_A\n#+BEGIN_B\nz\n#+END_B\n#+END_A\n",
+            ][i % 4],
+        );
+    }
+    s
+}
+
+#[test]
+fn source_parts_complexity_gate() {
+    assert_linear("literal_forms", literal_forms, 300, "md");
+    assert_linear("literal_forms", literal_forms, 300, "org");
+    assert_linear("gt_planning_stamps", gt_planning_stamps, 300, "md");
+    assert_linear("gt_planning_stamps", gt_planning_stamps, 300, "org");
+    assert_linear_outline("outline_breaks_mixed", outline_breaks_mixed, 1000, "md");
+    assert_linear_outline("outline_breaks_mixed", outline_breaks_mixed, 1000, "org");
+    assert_linear_outline(
+        "outline_front_matter_directives",
+        v2_front_matter_directives,
+        1000,
+        "md",
+    );
+}
+
 #[test]
 fn v2_leaf_complexity_gate() {
     assert_linear_outline("outline_md_heading_lines", v2_md_heading_lines, 1000, "md");

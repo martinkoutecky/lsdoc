@@ -39,6 +39,18 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   Org `>` quote whose body holds a drawer: those children keep spans local to the quote
   body. Parts are also empty on the legacy
   fallback path and on front-matter directives. Read empty parts as "unknown".
+- **Source parts (v0.5.14, Rust-only, `#[serde(skip)]`).** `heading.head` / `bullet.head`
+  (`HeadParts`: `heading_prefix`, `marker`, `priority`, `title`), `ListItem.checkbox_span`,
+  `literal` (`LiteralParts`: `opener`, `info`, `body`, `closer`) on `src`, `example`,
+  `export`, `comment_block`, `displayed_math`, `custom` and the `#+BEGIN_QUOTE` form of
+  `quote`, and `Inline::Timestamp.planning` (`PlanningParts`: `keyword`, `timestamp`) on
+  accepted `SCHEDULED:` / `DEADLINE:` / `CLOSED:` stamps. `quote` and `custom` carry
+  `children_exact_origin`: true only when every span inside the children is input bytes.
+  These parts are published only where they are proven input bytes: they are `None` inside
+  list-item content, `>` quotes, de-indented or CRLF-rewritten `#+BEGIN_X` bodies (and
+  every container inside one), bounded same-line splits, and on the legacy path. A planning
+  part inside a `>` quote is kept only when the origin map carries it one byte for one.
+  See `projection.rs` for each part's byte rule.
 
 ---
 

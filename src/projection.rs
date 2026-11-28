@@ -134,6 +134,7 @@ fn write_block_json<'a>(
             priority,
             htags,
             span,
+            ..
         }
         | Block::Bullet {
             level,
@@ -143,6 +144,7 @@ fn write_block_json<'a>(
             priority,
             htags,
             span,
+            ..
         } => {
             let kind = if matches!(block, Block::Heading { .. }) {
                 "heading"
@@ -184,7 +186,7 @@ fn write_block_json<'a>(
             tasks.push(JsonTask::Owned(tail));
             tasks.push(JsonTask::ListItems(items));
         }
-        Block::Quote { children, span } => {
+        Block::Quote { children, span, .. } => {
             out.push_str("{\"kind\":\"quote\",\"children\":");
             let mut tail = String::new();
             push_span(&mut tail, span)?;
@@ -196,6 +198,7 @@ fn write_block_json<'a>(
             name,
             children,
             span,
+            ..
         } => {
             out.push_str("{\"kind\":\"custom\",\"name\":");
             out.push_str(&json(name)?);
@@ -416,6 +419,54 @@ impl PartialEq<Property> for (String, String) {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct Span(pub usize, pub usize);
 
+/// The source bytes of a planning stamp ([`Inline::Timestamp`] of kind `Scheduled`,
+/// `Deadline` or `Closed`): `keyword` is the keyword with its colon (`SCHEDULED:`),
+/// `timestamp` the stamp with both brackets. The bytes between them are parser spaces.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlanningParts {
+    pub keyword: Span,
+    pub timestamp: Span,
+}
+
+/// The source bytes of an accepted delimited literal: fenced code, a `#+BEGIN_X` block
+/// ([`Block::Src`], [`Block::Example`], [`Block::Export`], [`Block::CommentBlock`],
+/// [`Block::Custom`], the `#+BEGIN_QUOTE` form of [`Block::Quote`]) or display math.
+///
+/// Between the parts lie only named gaps: the opener line's indentation before `opener`,
+/// the opener line's terminator between `info` and `body`, and the closer line's terminator
+/// plus the blank lines the node span folds after `closer`. Display math has no `info` and
+/// its parts abut: `$$`, the body, `$$`. Every emitted delimited literal is closed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LiteralParts {
+    /// The opener token: the three fence bytes, `#+BEGIN_NAME`, or `$$`.
+    pub opener: Span,
+    /// The rest of the opener line through its text end (`None` for display math).
+    pub info: Option<Span>,
+    /// The body: for line-delimited forms every physical line between the opener's
+    /// terminator and the closer line, breaks included; for math the bytes between `$$`s.
+    pub body: Span,
+    /// The closer: the whole closer line through its text end (indentation and any suffix
+    /// the closer accepts included), or the closing `$$`.
+    pub closer: Span,
+}
+
+/// The source bytes of the parts of an accepted heading or outline head
+/// ([`Block::Heading`], [`Block::Bullet`]).
+///
+/// `heading_prefix` is the accepted ATX `#` run (also after a Markdown `-`) or the Org
+/// headline `*` run; a plain Markdown `-` has none (its outline prefix is
+/// [`crate::OutlineHeader::structural_prefix`]). `marker` is the task keyword, `priority`
+/// the whole `[#X]` token. `title` is the text the title's inline parse read, Org
+/// trailing `:tags:` included; it is empty (at the parser's title boundary) when the
+/// title is empty or the rest of the line became another node.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HeadParts {
+    pub heading_prefix: Option<Span>,
+    pub marker: Option<Span>,
+    pub priority: Option<Span>,
+    pub title: Span,
+}
+
 /// Delimiters of one `:PROPERTIES:` drawer inside a [`Block::Properties`] node.
 ///
 /// `open` runs from the opener's first byte (the line start, or the byte right after a
@@ -536,6 +587,8 @@ mod tests {
                     blocks = vec![Block::Quote {
                         children: blocks,
                         span: None,
+                        children_exact_origin: false,
+                        literal: None,
                     }];
                 }
                 drop_blocks_stack_safe(blocks);
@@ -567,6 +620,8 @@ mod tests {
                     blocks = vec![Block::Quote {
                         children: blocks,
                         span: None,
+                        children_exact_origin: false,
+                        literal: None,
                     }];
                 }
                 let projection = Projection {
@@ -610,6 +665,9 @@ pub enum Block {
         htags: Vec<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the accepted head parts are in the source; `None` where unproven.
+        #[serde(skip)]
+        head: Option<HeadParts>,
     },
     /// Outline bullet (md `-`) / org headline (`*`) — mldoc `Heading{unordered:true}`.
     #[serde(rename = "bullet")]
@@ -629,6 +687,9 @@ pub enum Block {
         htags: Vec<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the accepted head parts are in the source; `None` where unproven.
+        #[serde(skip)]
+        head: Option<HeadParts>,
     },
     #[serde(rename = "list")]
     List {
@@ -642,12 +703,24 @@ pub enum Block {
         code: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// The delimiter and body bytes; `None` where unproven. See [`LiteralParts`].
+        #[serde(skip)]
+        literal: Option<LiteralParts>,
     },
     #[serde(rename = "quote")]
     Quote {
         children: Vec<Block>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Whether every span inside `children` (node spans, parts) is a byte range of the
+        /// input given to the parser. False for a `>` quote, whose body the parser reads
+        /// without its `>` prefixes, for a `#+BEGIN_QUOTE` body it de-indented or whose CRLF
+        /// breaks it rewrote, and for every container inside such a body.
+        #[serde(skip)]
+        children_exact_origin: bool,
+        /// The delimiter and body bytes; `None` where unproven. See [`LiteralParts`].
+        #[serde(skip)]
+        literal: Option<LiteralParts>,
     },
     /// Callout block `#+BEGIN_X … #+END_X` (X != QUOTE). mldoc emits `Custom`.
     #[serde(rename = "custom")]
@@ -656,6 +729,12 @@ pub enum Block {
         children: Vec<Block>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// As [`Block::Quote`]'s `children_exact_origin`.
+        #[serde(skip)]
+        children_exact_origin: bool,
+        /// The delimiter and body bytes; `None` where unproven. See [`LiteralParts`].
+        #[serde(skip)]
+        literal: Option<LiteralParts>,
     },
     /// Org-mode export block `#+BEGIN_EXPORT … #+END_EXPORT` (mldoc `Export`).
     /// Renderers decide whether a backend name is visible; lsdoc's bundled HTML
@@ -668,6 +747,9 @@ pub enum Block {
         content: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// The delimiter and body bytes; `None` where unproven. See [`LiteralParts`].
+        #[serde(skip)]
+        literal: Option<LiteralParts>,
     },
     /// Org-mode comment block `#+BEGIN_COMMENT … #+END_COMMENT`
     /// (mldoc `CommentBlock`). The content is opaque and not rendered.
@@ -676,6 +758,9 @@ pub enum Block {
         content: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// The delimiter and body bytes; `None` where unproven. See [`LiteralParts`].
+        #[serde(skip)]
+        literal: Option<LiteralParts>,
     },
     #[serde(rename = "raw_html")]
     RawHtml {
@@ -690,6 +775,9 @@ pub enum Block {
         text: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// The delimiter and body bytes; `None` where unproven. See [`LiteralParts`].
+        #[serde(skip)]
+        literal: Option<LiteralParts>,
     },
     /// Org-style drawer `:NAME: … :END:` (e.g. `:LOGBOOK:`). Content is opaque —
     /// compared on `name` only (see DECISIONS.md).
@@ -738,6 +826,9 @@ pub enum Block {
         code: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// The delimiter and body bytes; `None` where unproven. See [`LiteralParts`].
+        #[serde(skip)]
+        literal: Option<LiteralParts>,
     },
     /// LaTeX environment block `\begin{X} … \end{X}` (mldoc `Latex_Environment`).
     /// mldoc shape: `["Latex_Environment", name, null, content]` (name lowercased).
@@ -823,6 +914,10 @@ pub struct ListItem {
     /// bullets are `Block::Bullet`, never list items, so never carry a checkbox.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub checkbox: Option<bool>,
+    /// The bytes of the accepted checkbox token (`[ ]`, `[x]`, `[X]`); `None` without a
+    /// checkbox or where unproven.
+    #[serde(skip)]
+    pub checkbox_span: Option<Span>,
 }
 
 /// Fold a flat, in-order sequence of list items (each carrying its `indent`, `items`
@@ -1068,6 +1163,10 @@ pub enum Inline {
         date: serde_json::Value,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// For `Scheduled`, `Deadline` and `Closed`: where the keyword and the stamp are in
+        /// the source; `None` for other kinds and where unproven.
+        #[serde(skip)]
+        planning: Option<PlanningParts>,
     },
     /// Org-mode statistics cookie, parsed from `[n/m]` or `[n%]` with mldoc's
     /// non-anchored Scanf semantics (`[1/2%]` still becomes `Absolute(1,2)`).

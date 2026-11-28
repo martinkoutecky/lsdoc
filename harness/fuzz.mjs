@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import { normalizeAst } from "./lib/normalize.mjs";
 import { extractRefs } from "./lib/refs.mjs";
 import { canonJSON } from "./lib/compare.mjs";
+import { makeGenInput } from "./lib/fuzzgen.mjs";
 import {
   classifyNestedDollar,
   createFreshParsers,
@@ -31,47 +32,7 @@ const parseToProjection = (input) => {
 const __dir = dirname(fileURLToPath(import.meta.url));
 const repo = join(__dir, "..");
 const N = parseInt(process.argv[2] || "3000", 10);
-let seed = parseInt(process.argv[3] || "12345", 10);
-const rng = () => {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-  return seed / 0x7fffffff;
-};
-const pick = (a) => a[Math.floor(rng() * a.length)];
-
-// token alphabet biased toward the adversarial inline band, per format.
-const TOKENS_MD = [
-  "*", "**", "***", "_", "__", "~~", "==", "^^", "`", "``",
-  "[[", "]]", "((", "))", "{{", "}}", "[", "]", "(", ")", "{", "}",
-  "#", "#tag", "[[Foo]]", "((11111111-1111-1111-1111-111111111111))",
-  "[label]", "](url)", "{{embed ", "{{query ", "https://x.com/a", "http://y.org",
-  "\\", "\\[", "\\#", "\\`", "$", "$x$", "$$", "!", "![a]", "<", ">", "<https://z.io>",
-  "a", "b", " ", "  ", "\n", "café", "中文", "😀", ".", ",", "!", ":", "-", "/",
-  "TODO ", "[#A] ", "[ ] ", "\t", "word", "x", "#[[", "tag", "::",
-  // frame-body vocabulary (D33-D37 area: indented/nested #+BEGIN frames, all-ws lines, \f)
-  "#+BEGIN_QUOTE\n", "#+END_QUOTE\n", "#+BEGIN_NOTE\n", "#+END_NOTE\n",
-  "  #+BEGIN_A\n", "  #+END_A\n", "- #+BEGIN_NOTE\n", "  #+END_NOTE\n",
-  "#+BEGIN_SRC t\n", "#+END_SRC\n", "  \n", "   \n", " \t\n", "\f", "\f  \n", "  a\n", "   a\n",
-];
-const TOKENS_ORG = [
-  "* ", "** ", "*** ", "*", "/", "_", "+", "~", "=", "^", "^^",
-  "[[", "]]", "][", "[[target]]", "[[t][l]]", "[fn:1]", "<2026-06-26 Fri>", "[2026-06-20 Sat]",
-  "#+TITLE: ", "#+BEGIN_SRC ", "#+END_SRC", "#+BEGIN_QUOTE", "#+END_QUOTE", "#+NAME: ",
-  ":PROPERTIES:", ":key: value", ":END:", "SCHEDULED: ", "DEADLINE: ",
-  "TODO ", "DONE ", "[#A] ", ":tag1:tag2:", "- ", "+ ", "1. ", "| a | b |",
-  "\\", "a", "b", " ", "  ", "\n", "café", "中文", "😀", ".", "/", "_x", "^y", "word",
-  // frame-body vocabulary (D33-D37 area: indented/nested #+BEGIN frames, all-ws lines, \f)
-  "#+BEGIN_QUOTE\n", "#+END_QUOTE\n", "#+BEGIN_NOTE\n", "#+END_NOTE\n",
-  "  #+BEGIN_A\n", "  #+END_A\n", "#+BEGIN_EXAMPLE\n", "#+END_EXAMPLE\n",
-  "  \n", "   \n", " \t\n", "\f", "\f  \n", "  a\n", "   a\n", "  <b>ab</b>\n", "$$\n",
-];
-const TOKENS = FORMAT === "org" ? TOKENS_ORG : TOKENS_MD;
-
-function genInput() {
-  const len = 1 + Math.floor(rng() * 14);
-  let s = "";
-  for (let i = 0; i < len; i++) s += pick(TOKENS);
-  return s;
-}
+const genInput = makeGenInput(FORMAT, parseInt(process.argv[3] || "12345", 10));
 
 // Canonical stringify (key-sorted, drops span/aligns) — shared in lib/compare.mjs.
 const S = canonJSON;

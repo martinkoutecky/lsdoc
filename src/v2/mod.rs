@@ -9,7 +9,8 @@ pub(crate) mod block;
 pub(crate) mod source;
 
 use crate::projection::Projection;
-use crate::{ast, org_resolver, outline::OutlineHeader, refs, resolver};
+use crate::outline::{LineBreak, OutlineHeader};
+use crate::{ast, org_resolver, refs, resolver};
 
 pub(crate) fn try_parse_format(input: &str, format: &str) -> Option<Projection> {
     try_parse_format_with(input, format, true)
@@ -44,7 +45,10 @@ fn try_parse_blocks(input: &str, format: &str) -> Option<Vec<ast::Block>> {
     block::try_parse(input, format)
 }
 
-pub(crate) fn try_parse_outline(input: &str, format: &str) -> Option<Vec<OutlineHeader>> {
+pub(crate) fn try_parse_outline(
+    input: &str,
+    format: &str,
+) -> Option<(Vec<OutlineHeader>, Vec<LineBreak>)> {
     block::try_parse_outline(input, format)
 }
 

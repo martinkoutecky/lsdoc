@@ -1241,13 +1241,16 @@ fn clear_inline_spans(node: &mut Inline) {
         | Inline::Macro { span, .. }
         | Inline::ExportSnippet { span, .. }
         | Inline::Latex { span, .. }
-        | Inline::Timestamp { span, .. }
         | Inline::Cookie { span, .. }
         | Inline::Fnref { span, .. }
         | Inline::InlineHtml { span, .. }
         | Inline::Email { span, .. }
         | Inline::Entity { span, .. }
         | Inline::Hiccup { span, .. } => *span = None,
+        Inline::Timestamp { span, planning, .. } => {
+            *span = None;
+            *planning = None;
+        }
         Inline::Emphasis { children, span, .. }
         | Inline::Subscript { children, span }
         | Inline::Superscript { children, span }
@@ -1928,7 +1931,7 @@ fn resolve(
             let txt = toks[$t].text(s).expect("Text token must slice source");
             if fresh {
                 let leaf = (if $keyword_ts && ctx.timestamps {
-                    crate::inline::parse_keyword_timestamp_with_scan(s, $off, &mut timestamp_scan)
+                    crate::inline::parse_keyword_timestamp_with_scan(s, $off, base, &mut timestamp_scan)
                 } else {
                     None
                 })
@@ -2941,7 +2944,7 @@ fn resync(
         let recurse = matches!(toks[t].kind, Kind::Leaf(_))
             || bb.get(end).is_some_and(|&c| is_special_lead(c))
             || (ctx.timestamps
-                && crate::inline::parse_keyword_timestamp_with_scan(s, end, timestamp_scan)
+                && crate::inline::parse_keyword_timestamp_with_scan(s, end, base, timestamp_scan)
                     .is_some())
             || (ctx.urls
                 && crate::inline::parse_bare_url_with_scan(s, end, bare_url_scan, base).is_some());

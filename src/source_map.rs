@@ -487,7 +487,6 @@ fn remap_inline(
         | Inline::Macro { span, .. }
         | Inline::ExportSnippet { span, .. }
         | Inline::Latex { span, .. }
-        | Inline::Timestamp { span, .. }
         | Inline::Cookie { span, .. }
         | Inline::Fnref { span, .. }
         | Inline::InlineHtml { span, .. }
@@ -497,7 +496,49 @@ fn remap_inline(
             let local = span.take();
             *span = remapped_span(local, origin, cursor);
         }
+        Inline::Timestamp { span, planning, .. } => {
+            let local = span.take();
+            *span = remapped_span(local, origin, cursor);
+            *planning = planning.and_then(|parts| {
+                Some(crate::projection::PlanningParts {
+                    keyword: exact_span(origin, parts.keyword, cursor)?,
+                    timestamp: exact_span(origin, parts.timestamp, cursor)?,
+                })
+            });
+        }
     }
+}
+
+/// `span` carried through `origin` when every byte it covers maps one for one onto one
+/// contiguous source range (equal-width segments, adjacent in both text and source), else
+/// `None`: a part is published only where its bytes are proven input bytes. Walks only the
+/// segments the span covers, from the shared monotone cursor.
+fn exact_span(origin: &OriginMap, span: Span, cursor: &mut OriginCursor) -> Option<Span> {
+    if span.0 >= span.1 {
+        return None;
+    }
+    origin.advance_to(cursor, span.0);
+    let mut idx = cursor.idx;
+    let mut text = span.0;
+    let mut start = None;
+    let mut src_end = 0usize;
+    while text < span.1 {
+        let seg = *origin.segments().get(idx)?;
+        crate::metrics::scan_work(1);
+        if seg.text_off > text || seg.text_len != seg.src_len {
+            return None;
+        }
+        let src = seg.src_off + (text - seg.text_off);
+        if start.is_some() && src != src_end {
+            return None;
+        }
+        start.get_or_insert(src);
+        let end = span.1.min(seg.text_end());
+        src_end = src + (end - text);
+        text = end;
+        idx += 1;
+    }
+    Some(Span(start?, src_end))
 }
 
 /// A node the inner parse left without a span stays without one: the only offset a fallback

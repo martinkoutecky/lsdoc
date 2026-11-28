@@ -67,13 +67,14 @@ pub(crate) mod v2;
 /// - [`Inline::Email`](ast::Inline)`.text` — mldoc's address record.
 pub mod ast {
     pub use crate::projection::{
-        Align, Block, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem, Projection, Refs, Span,
-        Url,
+        Align, Block, DrawerSpan, EntrySpan, EntrySyntax, HeadParts, Inline, ListItem,
+        LiteralParts, PlanningParts, Projection, Refs, Span, Url,
     };
 }
 
 pub use outline::{
-    DocumentOutline, OutlineHeader, OutlineHeaderKind, OutlineParseError, SourceRange,
+    DocumentOutline, LineBreak, LineBreakKind, OutlineHeader, OutlineHeaderKind,
+    OutlineParseError, SourceRange,
 };
 pub use projection::{blocks_to_json, projection_to_json};
 pub use render::{render_html, Format, RenderOpts};
@@ -100,7 +101,7 @@ pub fn parse(input: &str, format: &str) -> Vec<ast::Block> {
 /// parser ownership gap as an error rather than panicking.
 pub fn parse_outline(input: &str, format: &str) -> Result<DocumentOutline, OutlineParseError> {
     v2::try_parse_outline(input, if format == "org" { "org" } else { "md" })
-        .map(|headers| DocumentOutline { headers })
+        .map(|(headers, breaks)| DocumentOutline { headers, breaks })
         .ok_or(OutlineParseError::ParserOwnership)
 }
 

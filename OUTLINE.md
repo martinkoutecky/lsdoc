@@ -61,6 +61,16 @@ for out-of-bounds offsets or invalid UTF-8 boundaries. A `SourceRange` does not
 carry input identity or provenance: if the same byte offsets are valid for a
 different string, `slice` returns that different string's corresponding slice.
 
+## Line breaks
+
+`DocumentOutline.breaks` lists every physical line break of the input in
+source order: a `LineBreak { start, kind }` per terminator, `kind` one of
+`Lf`, `CrLf` or `Cr` (a lone CR), covering `start..start + kind.len()`. The end
+of input is no break. The table comes from the parser's own line lexer: the
+root line table, plus the close walk of accepted Markdown front matter for the
+prefix that lexer never sees. Breaks inside block bodies and swallowed blank
+lines are listed too; the table says nothing about how a paragraph renders them.
+
 ## Example
 
 ```rust

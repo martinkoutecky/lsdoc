@@ -80,11 +80,43 @@ pub struct OutlineHeader {
     pub line: SourceRange,
 }
 
+/// The terminator of one physical line, as the parser's lexer breaks lines.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LineBreakKind {
+    /// `\n`.
+    Lf,
+    /// `\r\n`.
+    CrLf,
+    /// A lone `\r`.
+    Cr,
+}
+
+impl LineBreakKind {
+    /// The terminator's width in bytes.
+    pub const fn len(self) -> usize {
+        match self {
+            Self::Lf | Self::Cr => 1,
+            Self::CrLf => 2,
+        }
+    }
+}
+
+/// One physical line break: its first byte and its kind. The end of input is no break.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct LineBreak {
+    pub start: usize,
+    pub kind: LineBreakKind,
+}
+
 /// Source-oriented projection returned by [`crate::parse_outline`].
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct DocumentOutline {
     /// Parser-accepted document-root outline headers in source order.
     pub headers: Vec<OutlineHeader>,
+    /// Every physical line break of the input, in source order. Rust-only: not serialized.
+    #[serde(skip)]
+    pub breaks: Vec<LineBreak>,
 }
 
 /// The v2 parser could not take ownership of the input.
