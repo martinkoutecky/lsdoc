@@ -63,7 +63,7 @@ pub struct HeadParts {
 }
 
 /// Present exactly while the parser reads the top level of its input; `base` is the input
-/// offset of the text's position 0 (past any front matter).
+/// offset of the text's position 0.
 #[derive(Clone, Copy)]
 pub(crate) struct Origin {
     pub(crate) base: usize,

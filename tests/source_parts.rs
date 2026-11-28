@@ -5,6 +5,7 @@
 //! public parse, in the coordinates of the input given to the parser.
 
 use lsdoc::ast::{Block, HeadParts, Inline, ListItem, LiteralParts, PlanningParts, Span};
+use lsdoc::{Format, ReadOptions, SlotEntry, SlotMode};
 
 fn sp(a: usize, b: usize) -> Span {
     Span(a, b)
@@ -951,8 +952,17 @@ fn block_span(block: &Block) -> Option<Span> {
         | Block::Quote { span, .. }
         | Block::Custom { span, .. }
         | Block::List { span, .. }
-        | Block::Table { span, .. } => *span,
-        _ => None,
+        | Block::Table { span, .. }
+        | Block::RawHtml { span, .. }
+        | Block::Drawer { span, .. }
+        | Block::Directive { span, .. }
+        | Block::Comment { span, .. }
+        | Block::LatexEnv { span, .. }
+        | Block::Properties { span, .. }
+        | Block::Hr { span }
+        | Block::FootnoteDef { span, .. }
+        | Block::Hiccup { span, .. }
+        | Block::Results { span } => *span,
     }
 }
 
@@ -1330,6 +1340,12 @@ fn check_input(input: &str, format: &str, c: &mut Counts) {
         return;
     };
     let (blocks, _) = parse(input, format);
+    check_blocks(input, format, &blocks, c);
+}
+
+/// [`check_input`]'s rule on `blocks`, top-level nodes read from `input` with every span in
+/// `input`'s coordinates (the whole parse, or one slot of it).
+fn check_blocks(input: &str, format: &str, blocks: &[Block], c: &mut Counts) {
     let ctx = format!("{format} {input:?}");
     let bytes = input.as_bytes();
     let t = top_level(&blocks);
@@ -1633,6 +1649,444 @@ fn every_part_holds_its_claim_on_generated_inputs() {
     }
     assert!(glued.heads > 1000 && glued.dropped_heads > 100, "{glued:?}");
     eprintln!("generated: {c:?}\nnested: {nested:?}\nglued: {glued:?}");
+}
+
+// ---- One slot read alone (`lsdoc::parse_slot_with_source_parts`): the page read's nodes. ----
+
+/// A slot read takes LF text: every corpus input in its LF form.
+fn lf(s: &str) -> String {
+    s.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+fn slot_read(
+    page: &str,
+    format: &str,
+    range: std::ops::Range<usize>,
+    mode: SlotMode,
+    options: ReadOptions,
+) -> Vec<Block> {
+    lsdoc::parse_slot_with_source_parts(SlotEntry {
+        page,
+        range: range.clone(),
+        format: if format == "org" {
+            Format::Org
+        } else {
+            Format::Md
+        },
+        mode,
+        options,
+    })
+    .unwrap_or_else(|e| panic!("{format} {page:?} {range:?}: {e:?}"))
+}
+
+/// The opening text and every slot of `parse_outline(page)`.
+fn slots(page: &str, format: &str) -> Vec<(std::ops::Range<usize>, SlotMode)> {
+    let starts: Vec<usize> = lsdoc::parse_outline(page, format)
+        .unwrap()
+        .headers
+        .iter()
+        .map(|h| h.header_start)
+        .collect();
+    let first = starts.first().copied().unwrap_or(page.len());
+    let mut out = vec![(0..first, SlotMode::Headerless)];
+    for (k, &start) in starts.iter().enumerate() {
+        let end = starts.get(k + 1).copied().unwrap_or(page.len());
+        out.push((start..end, SlotMode::Slot));
+    }
+    out
+}
+
+fn ends_inside_a_line(page: &str, end: usize) -> bool {
+    end < page.len() && page.as_bytes()[end - 1] != b'\n'
+}
+
+#[derive(Debug, Default)]
+struct SlotCounts {
+    pages: usize,
+    /// Slots of the outline (the opening text is not one).
+    slots: usize,
+    /// Non-empty opening texts.
+    openings: usize,
+    mid_line: usize,
+}
+
+/// The equality on one page: each slot read equals the nodes of the page read whose span
+/// starts in the slot, field for field and parts included, and those selections take every
+/// node of the page read. With `claims`, each read's parts hold their claims
+/// ([`check_blocks`]).
+fn check_slots(page: &str, format: &str, c: &mut SlotCounts, mut claims: Option<&mut Counts>) {
+    if lsdoc::__try_parse_format_v2(page, format).is_none() {
+        return;
+    }
+    let whole = lsdoc::parse_with_source_parts(page, format);
+    // Only front-matter directives have no span: they are the page's first nodes, and
+    // belong to the opening text.
+    let spanned = whole.iter().position(|b| block_span(b).is_some());
+    for b in &whole[..spanned.unwrap_or(whole.len())] {
+        assert!(
+            matches!(b, Block::Directive { .. }),
+            "{format} {page:?}: {b:?}"
+        );
+    }
+    let start_of = |b: &Block| block_span(b).map_or(0, |s| s.0);
+    assert!(
+        whole[spanned.unwrap_or(0)..]
+            .iter()
+            .all(|b| block_span(b).is_some()),
+        "{format} {page:?}: a node without a span after the front matter"
+    );
+    let mut taken = 0;
+    for (range, mode) in slots(page, format) {
+        let expected: Vec<Block> = whole
+            .iter()
+            .filter(|b| range.contains(&start_of(b)))
+            .cloned()
+            .collect();
+        let read = slot_read(page, format, range.clone(), mode, ReadOptions::default());
+        assert_eq!(read, expected, "{format} {page:?}: slot {range:?} {mode:?}");
+        if let Some(claims) = claims.as_deref_mut() {
+            check_blocks(page, format, &read, claims);
+        }
+        taken += read.len();
+        match mode {
+            SlotMode::Slot => {
+                assert!(
+                    matches!(
+                        read.first(),
+                        Some(Block::Heading { span: Some(s), .. } | Block::Bullet { span: Some(s), .. })
+                            if s.0 == range.start
+                    ),
+                    "{format} {page:?}: slot {range:?} does not open with its head"
+                );
+                c.slots += 1;
+                c.mid_line += usize::from(ends_inside_a_line(page, range.end));
+            }
+            SlotMode::Headerless => c.openings += usize::from(!range.is_empty()),
+        }
+    }
+    assert_eq!(
+        taken,
+        whole.len(),
+        "{format} {page:?}: nodes outside every slot"
+    );
+    c.pages += 1;
+}
+
+/// Inputs where a slot ends inside a line: a header starts after a closer on the same line.
+const MID_LINE_PAGES: &[(&str, &str)] = &[
+    ("org", "* :D:\n\n:PROPERTIES:\n:y:\n:END:*"),
+    ("org", "* a\n:PROPERTIES:\n:k: v\n:END:* Kept\n"),
+    ("md", "- $$x$$ # #+BEGIN_NOTE\nx\n#+END_NOTE"),
+    (
+        "md",
+        "- $$x$$ # #+BEGIN_NOTE\n---\n   > emde vcgn\n\t   -\n",
+    ),
+    ("md", "- $$x$$ - b\n"),
+];
+
+/// Corpus inputs joined as the slots of pages: each piece under a header (or none), glued to
+/// the text before it by a line break, a blank line or nothing, so a header can follow a
+/// closer on its line. A fixed xorshift sequence picks the pieces.
+fn composed_pages(inputs: &[String], format: &str, pages: usize) -> Vec<String> {
+    let heads: &[&str] = if format == "org" {
+        &["* ", "** ", "*** ", "* TODO ", ""]
+    } else {
+        &["- ", "  - ", "    - ", "# ", "- ## ", "- TODO ", ""]
+    };
+    let closers = [":PROPERTIES:\n:k: v\n:END:", ":LOGBOOK:\nx\n:END:", "$$x$$"];
+    let glue = ["\n", "\n\n", ""];
+    let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+    let mut next = |m: usize| {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        (x % m as u64) as usize
+    };
+    (0..pages)
+        .map(|_| {
+            let mut page = String::new();
+            for k in 0..2 + next(4) {
+                if k > 0 {
+                    page.push_str(glue[next(glue.len())]);
+                }
+                page.push_str(heads[next(heads.len())]);
+                match next(4) {
+                    0 => page.push_str(closers[next(closers.len())]),
+                    _ => page.push_str(&lf(&inputs[next(inputs.len())])),
+                }
+            }
+            page
+        })
+        .collect()
+}
+
+#[test]
+fn a_slot_read_is_the_page_reads_nodes_of_the_slot() {
+    let generated: Vec<String> = generated_inputs().iter().map(|s| lf(s)).collect();
+    let others: Vec<String> = nested_cases()
+        .into_iter()
+        .chain(glued_head_cases())
+        .map(|s| lf(&s))
+        .collect();
+    let mut claims = Counts::default();
+    for (label, inputs, at_least) in [
+        ("generated", &generated, (16_000, 1_500)),
+        ("nested and glued", &others, (60_000, 30_000)),
+    ] {
+        let mut c = SlotCounts::default();
+        for input in inputs {
+            for format in ["md", "org"] {
+                check_slots(input, format, &mut c, Some(&mut claims));
+            }
+        }
+        eprintln!("{label}: {c:?}");
+        assert!(
+            c.pages > at_least.0 && c.slots > at_least.1,
+            "{label}: {c:?}"
+        );
+    }
+    let mut mid = SlotCounts::default();
+    for (format, page) in MID_LINE_PAGES {
+        let before = mid.mid_line;
+        check_slots(page, format, &mut mid, Some(&mut claims));
+        assert!(
+            mid.mid_line > before,
+            "{format} {page:?}: no slot ends inside a line"
+        );
+    }
+    eprintln!("mid-line: {mid:?}");
+    // Front matter, then slots whose list items have content.
+    let mut fm = SlotCounts::default();
+    for (format, page) in [
+        (
+            "md",
+            "---\nk: v\n---\n- a\n  * [x] item\n    more\n- b\n  1. one\n     two\n",
+        ),
+        ("md", "---\nk: v\n---\n- a\n* [x] item\n  more\n"),
+        ("org", "---\nk: v\n---\n* a\n- [x] item\n  more\n* b\n"),
+    ] {
+        check_slots(page, format, &mut fm, Some(&mut claims));
+    }
+    eprintln!("front matter: {fm:?}");
+    for format in ["md", "org"] {
+        let mut c = SlotCounts::default();
+        for page in composed_pages(&generated, format, 4000) {
+            // Equality only: on these pages the page read's own parts can fail the claim
+            // predicate (a list item that starts after `:END:` on its line).
+            check_slots(&page, format, &mut c, None);
+        }
+        eprintln!("composed {format}: {c:?}");
+        assert!(
+            c.slots > 8000 && c.mid_line > 20,
+            "composed {format}: {c:?}"
+        );
+    }
+    eprintln!("claims on the slot reads: {claims:?}");
+    assert!(
+        claims.heads > 10_000 && claims.literals > 1_000,
+        "{claims:?}"
+    );
+}
+
+/// The text after front matter is read in place: a list item's content keeps spans local
+/// to that content, as without the front matter, and every other span moves by its length.
+#[test]
+fn front_matter_leaves_item_content_spans_local() {
+    let body = "- a\n  * [x] item\n    more\n";
+    let fm = "---\nk: v\n---\n";
+    let list = |blocks: Vec<Block>| {
+        blocks
+            .into_iter()
+            .find_map(|b| match b {
+                Block::List { items, span } => Some((items, span)),
+                _ => None,
+            })
+            .unwrap()
+    };
+    let (alone, alone_span) = list(lsdoc::parse(body, "md"));
+    let (after, after_span) = list(lsdoc::parse(&format!("{fm}{body}"), "md"));
+    let content_span = |items: &[ListItem]| block_span(&items[0].content[0]);
+    assert_eq!(content_span(&after), content_span(&alone));
+    assert_eq!(content_span(&alone), Some(sp(0, 9)));
+    let moved = |s: Option<Span>| s.map(|s| sp(s.0 + fm.len(), s.1 + fm.len()));
+    assert_eq!(after_span, moved(alone_span));
+}
+
+/// A closer is a whole line: in `:END:*` the drawer does not close, and the next header
+/// starts at the `*`. A read of the slot's bytes alone closes the drawer; the slot read
+/// sees the line to its end and gives the page read's nodes.
+#[test]
+fn a_slot_that_ends_inside_a_line_is_read_to_the_line_end() {
+    let page = "* :D:\n\n:PROPERTIES:\n:y:\n:END:*";
+    let slots = slots(page, "org");
+    let (slot, _) = &slots[1];
+    assert_eq!(*slot, 0..page.len() - 1);
+    let read = slot_read(
+        page,
+        "org",
+        slot.clone(),
+        SlotMode::Slot,
+        ReadOptions::default(),
+    );
+    let kinds: Vec<&str> = read
+        .iter()
+        .map(|b| match b {
+            Block::Heading { .. } | Block::Bullet { .. } => "heading",
+            Block::Example { .. } => "example",
+            Block::Properties { .. } => "properties",
+            Block::Drawer { .. } => "drawer",
+            _ => "other",
+        })
+        .collect();
+    assert_eq!(kinds, ["heading", "example", "properties"], "{read:?}");
+    let whole = lsdoc::parse_with_source_parts(page, "org");
+    assert_eq!(read[..], whole[..3]);
+    let alone = lsdoc::parse_with_source_parts(&page[slot.clone()], "org");
+    assert_ne!(alone, read, "the slot's bytes alone read differently");
+}
+
+// ---- `ReadOptions::leading_code_is_not_property`. ----
+
+const CODE: ReadOptions = ReadOptions {
+    leading_code_is_not_property: true,
+};
+
+/// The top-level property keys and the code spans read anywhere in the tree's inline text.
+fn props_and_code(blocks: &[Block]) -> (Vec<String>, Vec<String>) {
+    let t = top_level(blocks);
+    let keys = t
+        .blocks
+        .iter()
+        .flat_map(|b| match b {
+            Block::Properties { props, .. } => props.iter().map(|p| p.0.clone()).collect(),
+            _ => Vec::new(),
+        })
+        .collect();
+    fn code(v: &serde_json::Value, out: &mut Vec<String>) {
+        match v {
+            serde_json::Value::Object(m) => {
+                if m.get("k").and_then(|k| k.as_str()) == Some("code") {
+                    out.push(m["text"].as_str().unwrap().to_string());
+                }
+                m.values().for_each(|v| code(v, out));
+            }
+            serde_json::Value::Array(a) => a.iter().for_each(|v| code(v, out)),
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    code(&serde_json::to_value(blocks).unwrap(), &mut out);
+    (keys, out)
+}
+
+#[test]
+fn leading_code_with_colons_is_code_under_the_option() {
+    // (input, keys and code with the option off, the same with it on)
+    type Read = (&'static [&'static str], &'static [&'static str]);
+    let cases: &[(&str, Read, Read)] = &[
+        // The title line and a later line, one and two backticks.
+        (
+            "- `a:: b` tail\n- next\n",
+            (&["`a"], &[]),
+            (&[], &["a:: b"]),
+        ),
+        ("- x\n  `a:: b` tail\n", (&["`a"], &[]), (&[], &["a:: b"])),
+        ("`a:: b` tail\n", (&["`a"], &[]), (&[], &["a:: b"])),
+        ("- ``a:: b`` tail\n", (&["``a"], &[]), (&[], &["a:: b"])),
+        (
+            "- x\n  ``a:: b`` tail\n",
+            (&["``a"], &[]),
+            (&[], &["a:: b"]),
+        ),
+        // Not closed on its line: still a property line.
+        ("- x\n  `a:: b tail\n", (&["`a"], &[]), (&["`a"], &[])),
+        ("- x\n  `a:: b\n  c` tail\n", (&["`a"], &[]), (&["`a"], &[])),
+        ("- x\n  ``a:: b` tail\n", (&["``a"], &[]), (&["``a"], &[])),
+        // A span without `::`: unchanged.
+        ("- x\n  `ab`:: c\n", (&["`ab`"], &[]), (&["`ab`"], &[])),
+    ];
+    let mut c = Counts::default();
+    for &(input, off, on) in cases {
+        let plain = lsdoc::parse_with_source_parts(input, "md");
+        let without =
+            lsdoc::parse_with_source_parts_and_options(input, "md", ReadOptions::default());
+        assert_eq!(without, plain, "{input:?}: the option off reads as before");
+        let with = lsdoc::parse_with_source_parts_and_options(input, "md", CODE);
+        let read = |b: &[Block]| {
+            let (k, c) = props_and_code(b);
+            (k, c)
+        };
+        let strs = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(read(&without), (strs(off.0), strs(off.1)), "{input:?} off");
+        assert_eq!(
+            read(&with),
+            (strs(on.0), strs(on.1)),
+            "{input:?} on: {with:?}"
+        );
+        // The parts are published and hold their claims, and a slot read under the option
+        // is the page read's under it.
+        check_blocks(input, "md", &with, &mut c);
+        for (range, mode) in slots(input, "md") {
+            let expected: Vec<Block> = with
+                .iter()
+                .filter(|b| block_span(b).is_some_and(|s| range.contains(&s.0)))
+                .cloned()
+                .collect();
+            assert_eq!(
+                slot_read(input, "md", range, mode, CODE),
+                expected,
+                "{input:?}"
+            );
+        }
+        // The option is scoped to its call.
+        assert_eq!(lsdoc::parse_with_source_parts(input, "md"), plain);
+    }
+    assert!(c.heads >= 7, "{c:?}");
+    // Org reads no `key:: value` line: no effect.
+    for input in [
+        "* `a:: b` tail\n",
+        "* x\n`a:: b` tail\n",
+        "* x\n  ``a:: b`` tail\n",
+    ] {
+        assert_eq!(
+            lsdoc::parse_with_source_parts_and_options(input, "org", CODE),
+            lsdoc::parse_with_source_parts(input, "org"),
+            "{input:?}"
+        );
+    }
+}
+
+/// The cost of a slot read is a scan of the slot and of at most the rest of its last line:
+/// on a page of many slots the reads together do the counted work of about one page read.
+#[cfg(debug_assertions)]
+#[test]
+fn the_slot_reads_of_a_page_do_the_work_of_one_page_read() {
+    let mut page = String::new();
+    for k in 0..2000 {
+        page.push_str(&format!(
+            "- TODO [#A] block {k} SCHEDULED: <2026-01-01 Thu>\n  id:: {k}\n  ```js\n  x\n  ```\n  text [[p]] $$m$$\n"
+        ));
+    }
+    let org = page
+        .replace("- ", "* ")
+        .replace("  id:: ", ":PROPERTIES:\n:id: ")
+        .replace("\n  ```js", "\n:END:\n  ```js");
+    for (format, page) in [("md", &page), ("org", &org)] {
+        let slots = slots(page, format);
+        assert!(slots.len() > 2000, "{format}");
+        lsdoc::__scan_work_take();
+        drop(lsdoc::parse_with_source_parts(page, format));
+        let whole = lsdoc::__scan_work_take();
+        for (range, mode) in slots {
+            drop(slot_read(page, format, range, mode, ReadOptions::default()));
+        }
+        let reads = lsdoc::__scan_work_take();
+        eprintln!("{format}: slot reads {reads}, page read {whole}");
+        assert!(
+            reads <= whole + whole / 10,
+            "{format}: slot reads {reads}, page read {whole}"
+        );
+    }
 }
 
 /// The predicate rejects what a part must not claim: each mutation of a true claim fails.

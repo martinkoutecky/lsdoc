@@ -53,6 +53,21 @@ pub(crate) fn try_parse_outline(input: &str, format: &str) -> Option<Vec<Outline
     block::try_parse_outline(input, format)
 }
 
+/// Run one parse under `options`; the previous options are back when it returns or unwinds.
+pub(crate) fn with_options<T>(options: crate::ReadOptions, parse: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            block::LEADING_CODE_IS_NOT_PROPERTY.with(|o| o.set(self.0));
+        }
+    }
+    let _restore = Restore(
+        block::LEADING_CODE_IS_NOT_PROPERTY
+            .with(|o| o.replace(options.leading_code_is_not_property)),
+    );
+    parse()
+}
+
 pub(crate) fn inline(input: &str, format: &str) -> Vec<ast::Inline> {
     inline_at(input, format, 0)
 }

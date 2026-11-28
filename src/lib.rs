@@ -115,6 +115,91 @@ pub fn parse_outline(input: &str, format: &str) -> Result<DocumentOutline, Outli
         .ok_or(OutlineParseError::ParserOwnership)
 }
 
+/// Where the text a [`parse_slot_with_source_parts`] reads sits in its page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SlotMode {
+    /// `range.start` is the `header_start` of a header of [`parse_outline`] on the same page;
+    /// the read opens with that header's `Heading` or `Bullet` (checked by a debug assertion).
+    Slot,
+    /// Text with no header: the page's opening text before its first header, or a whole
+    /// page without one.
+    Headerless,
+}
+
+/// One slot of a page for [`parse_slot_with_source_parts`].
+#[derive(Clone, Debug)]
+pub struct SlotEntry<'a> {
+    /// The whole page, with `\n` line breaks only: the text read must hold no `\r`
+    /// (checked by a debug assertion).
+    pub page: &'a str,
+    /// The slot, `page[range]`: from a header start to the next header start or the end of
+    /// the page (mode [`SlotMode::Slot`]), or from 0 to the first header start
+    /// ([`SlotMode::Headerless`]).
+    pub range: std::ops::Range<usize>,
+    pub format: Format,
+    pub mode: SlotMode,
+    pub options: ReadOptions,
+}
+
+/// Named readings that differ from mldoc's. Each is off by default; with all of them off
+/// every entry reads as mldoc does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReadOptions {
+    /// Markdown only. Where the parser would read a `key:: value` property, text that opens
+    /// with an inline code span of one or two backticks (exactly that many), closed by the
+    /// same run on the same line, with `::` between the runs, is not a property: the line
+    /// reads as text, so `` `a:: b` tail `` is `Code("a:: b")` then `" tail"`. A span not
+    /// closed on its line still opens a property line.
+    pub leading_code_is_not_property: bool,
+}
+
+/// [`parse_with_source_parts`] under `options`.
+pub fn parse_with_source_parts_and_options(
+    input: &str,
+    format: &str,
+    options: ReadOptions,
+) -> Vec<ast::Block> {
+    v2::with_options(options, || parse_with_source_parts(input, format))
+}
+
+/// Read one slot of `entry.page`: the top-level nodes, with their parts, that
+/// [`parse_with_source_parts_and_options`] on the whole page gives whose span starts in
+/// `entry.range`, every span and part in page coordinates. For a slot of
+/// [`parse_outline`] on the same page the result equals that selection field for field, and
+/// a [`SlotMode::Headerless`] read of the opening text equals the page's nodes before its
+/// first header (`tests/source_parts.rs` checks both on the harness corpora, generated
+/// pages and pages composed of corpus inputs, slots ending inside a line among them).
+///
+/// Front matter is read only when `range.start == 0`. The read lexes the slot's lines and,
+/// when `range.end` falls inside a line, the rest of that line, in one parse without copying
+/// the page: the slot reads of a page together do about the counted work of one page read.
+/// `range` must lie on character boundaries of `page` (it panics otherwise, like slicing).
+pub fn parse_slot_with_source_parts(
+    entry: SlotEntry<'_>,
+) -> Result<Vec<ast::Block>, OutlineParseError> {
+    let SlotEntry {
+        page,
+        range,
+        format,
+        mode,
+        options,
+    } = entry;
+    let format = match format {
+        Format::Org => "org",
+        Format::Md => "md",
+    };
+    v2::with_options(options, || {
+        v2::block::try_parse_slot_with_parts(
+            page,
+            range.start,
+            range.end,
+            format,
+            mode == SlotMode::Slot,
+        )
+    })
+    .ok_or(OutlineParseError::ParserOwnership)
+}
+
 /// Parse `input` into the OG-faithful inline ref set (the index path). Equivalent to
 /// [`parse_format`]`(…).refs`.
 pub fn refs(input: &str, format: &str) -> ast::Refs {

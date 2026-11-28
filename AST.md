@@ -71,6 +71,19 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   priority token is directly followed by text that the parser drops, because the next
   line starts a block (`# [#A]x` before `---` or `#+TITLE:`), has no part: its span
   covers that text. See `src/source_parts.rs` for each part's byte rule.
+- **One slot (Rust-only).** `lsdoc::parse_slot_with_source_parts(SlotEntry { page, range,
+  format, mode, options })` returns, for a slot of `parse_outline(page)` (mode `Slot`), the
+  nodes of `parse_with_source_parts(page)` whose span starts in `range`, equal field for
+  field with their parts, every span in `page` coordinates (nodes read from rebuilt text
+  keep the same local spans as in the page read). A `Headerless` read of `0..` the first
+  header gives the page's nodes before it. `page` has LF breaks only. Front matter is read
+  only at offset 0, and front-matter directives are the only top-level nodes without a
+  span.
+- **Reading options.** `ReadOptions` (all off by default: mldoc's reading) is taken by
+  `parse_with_source_parts_and_options` and the slot entry. `leading_code_is_not_property`:
+  in Markdown, where `key:: value` would be read, text that opens with a code span of
+  exactly one or two backticks closed by the same run on the same line, with `::` inside,
+  is not a property and reads as text (`Code` then the rest).
 
 ---
 
