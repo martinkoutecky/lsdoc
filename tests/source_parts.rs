@@ -856,6 +856,41 @@ fn allocations<T>(f: impl FnOnce() -> T) -> (u64, T) {
     (counting::count() - before, out)
 }
 
+/// The entries that publish no parts do the work and make the allocation calls they made
+/// before parts existed (counted on 0b498d3): planning lines read without an origin, and
+/// an unclosed front matter before a long line. Not timed, so not noisy.
+#[test]
+fn the_entries_without_parts_do_their_old_work() {
+    let stamps = "SCHEDULED: <2026-01-01 Thu>\n\n".repeat(1000);
+    let open = format!("---\n{}", "x".repeat(100_000));
+    for (format, input, outline, pinned) in [
+        ("md", &stamps, false, (220_011, 19_019)),
+        ("org", &stamps, false, (164_011, 19_019)),
+        ("md", &stamps, true, (220_011, 19_021)),
+        ("org", &stamps, true, (164_011, 19_021)),
+        ("md", &open, false, (700_041, 7)),
+        ("org", &open, false, (500_046, 8)),
+        ("md", &open, true, (700_041, 8)),
+        ("org", &open, true, (500_046, 10)),
+    ] {
+        lsdoc::__scan_work_take();
+        let (calls, ()) = allocations(|| {
+            if outline {
+                drop(lsdoc::parse_outline(input, format));
+            } else {
+                drop(lsdoc::parse(input, format));
+            }
+        });
+        let work = lsdoc::__scan_work_take();
+        assert_eq!(
+            (work, calls),
+            pinned,
+            "{format} outline={outline} {} bytes",
+            input.len()
+        );
+    }
+}
+
 /// `d` nested callouts with distinct names, a planning stamp before each child, a closed
 /// fence at the bottom (the fence sends every level's body through the fallback).
 fn nested_callouts_stamps_fence(d: usize) -> String {
@@ -1063,26 +1098,21 @@ fn delimiters(kind: &LineKind, op: &[u8], close: &[u8]) -> bool {
     }
 }
 
-/// A stamp policy from the node's own date: the bracket its activity selects, then its
-/// date, and its weekday somewhere in it.
-fn stamp_of(date: &serde_json::Value) -> impl Fn(Planning, &[u8]) -> bool + '_ {
+/// A stamp policy from the node's own date: the claimed bytes, read alone by the stamp
+/// recogniser, are one stamp with that date (its bracket, date, weekday, time and
+/// repeater), in whatever spelling the recogniser accepts.
+fn stamp_of<'a>(
+    date: &'a serde_json::Value,
+    format: &'a str,
+) -> impl Fn(Planning, &[u8]) -> bool + 'a {
     move |_, raw| {
-        let d = &date["date"];
-        let (Some(active), Some(y), Some(m), Some(day), Some(wday)) = (
-            date["active"].as_bool(),
-            d["year"].as_i64(),
-            d["month"].as_i64(),
-            d["day"].as_i64(),
-            date["wday"].as_str(),
-        ) else {
+        let Ok(text) = std::str::from_utf8(raw) else {
             return false;
         };
-        let ymd = format!("{y:04}-{m:02}-{day:02}");
-        raw.first() == Some(if active { &b'<' } else { &b'[' })
-            && raw[1..].starts_with(ymd.as_bytes())
-            && raw
-                .windows(wday.len().max(1))
-                .any(|w| wday.is_empty() || w == wday.as_bytes())
+        matches!(
+            lsdoc::inline(text, format).as_slice(),
+            [Inline::Timestamp { ts, date: d, .. }] if ts == "Date" && d == date
+        )
     }
 }
 
@@ -1176,6 +1206,96 @@ fn literal_claim(block: &Block, l: &LiteralParts) -> Claim {
     Claim { extent, shape }
 }
 
+/// A head whose priority is directly followed by text the parser drops, because the next
+/// line starts a block that takes no paragraph (`# [#A]x` before `---`): its span covers
+/// that text, which no field holds, so it carries no parts. Read from the node's own
+/// priority and empty title.
+fn drops_glued_text(block: &Block, input: &str) -> bool {
+    let (Block::Heading {
+        span: Some(span),
+        priority: Some(p),
+        inline,
+        ..
+    }
+    | Block::Bullet {
+        span: Some(span),
+        priority: Some(p),
+        inline,
+        ..
+    }) = block
+    else {
+        return false;
+    };
+    let token = format!("[#{p}]");
+    let text = slice(input, *span);
+    inline.is_empty()
+        && text.find(&token).is_some_and(|at| {
+            text.as_bytes()
+                .get(at + token.len())
+                .is_some_and(|&b| !is_space(b) && b != b'\n' && b != b'\r')
+        })
+}
+
+/// The checkbox's line up to the checkbox is its own item's marker: the item's
+/// indentation, a marker of its kind (its number for an ordered item) and spaces.
+fn on_own_item_line(item: &ListItem, input: &str, s: Span) -> bool {
+    let line = input[..s.0].rfind(['\n', '\r']).map_or(0, |k| k + 1);
+    let prefix = &input.as_bytes()[line..s.0];
+    let ws = prefix.iter().take_while(|&&b| is_space(b)).count();
+    let rest = &prefix[ws..];
+    let marker = if item.ordered {
+        let digits = rest.iter().take_while(|b| b.is_ascii_digit()).count();
+        let number = std::str::from_utf8(&rest[..digits])
+            .ok()
+            .and_then(|d| d.parse().ok());
+        if number != item.number || !matches!(rest.get(digits), Some(b'.' | b')')) {
+            return false;
+        }
+        digits + 1
+    } else if matches!(rest.first(), Some(b'-' | b'+' | b'*')) {
+        1
+    } else {
+        return false;
+    };
+    ws == item.indent as usize && rest.len() > marker && rest[marker..].iter().all(|&b| is_space(b))
+}
+
+/// Every present checkbox part: the token for its node's value, inside its root list, on
+/// its own item's line, and after the part of every item before it (items in document
+/// order), so two items' ranges exchanged fail. The number of parts checked.
+fn checkboxes_hold(
+    items: &[(&ListItem, bool, Option<Span>)],
+    input: &str,
+) -> Result<usize, String> {
+    let p = policy(&no_stamp);
+    let mut last: Option<(Span, usize)> = None;
+    let mut n = 0;
+    for (item, _, list) in items {
+        let Some(&s) = item.checkbox_span.as_deref() else {
+            continue;
+        };
+        let (Some(v), Some(list)) = (item.checkbox, *list) else {
+            return Err(format!("checkbox part {s:?} without a checkbox or a list"));
+        };
+        let claim = Claim {
+            extent: s,
+            shape: Shape::Checkbox(v),
+        };
+        let after = last.is_none_or(|(l, end)| l != list || end <= s.0);
+        if !(list.0 <= s.0
+            && s.1 <= list.1
+            && claim.check(&p, input.as_bytes())
+            && on_own_item_line(item, input, s)
+            && after)
+        {
+            return Err(format!("the checkbox {s:?} of {item:?} does not hold"));
+        }
+        last = Some((list, s.1));
+        n += 1;
+    }
+    Ok(n)
+}
+
 fn planning_kind(ts: &str) -> Option<Planning> {
     match ts {
         "Scheduled" => Some(Planning::Scheduled),
@@ -1193,6 +1313,10 @@ struct Counts {
     planning: usize,
     literals: usize,
     containers: usize,
+    /// Root heads without parts: their span covers text glued to the priority.
+    dropped_heads: usize,
+    /// Planning stamps in a root paragraph's own text: [rebuilt, borrowed].
+    paragraph_stamps: [usize; 2],
 }
 
 /// The rule on one input. Every present part's claim holds on the unmodified input; no
@@ -1221,12 +1345,39 @@ fn check_input(input: &str, format: &str, c: &mut Counts) {
     for block in &t.blocks {
         let span = block_span(block);
         match block {
-            Block::Heading { head, .. } | Block::Bullet { head, .. } => {
-                let h = head
-                    .as_deref()
-                    .unwrap_or_else(|| panic!("{ctx}: root head {span:?} without parts"));
-                holds(&head_claim(block, h, format), &no_stamp);
-                c.heads += 1;
+            Block::Heading { head, .. } | Block::Bullet { head, .. } => match head.as_deref() {
+                Some(h) => {
+                    holds(&head_claim(block, h, format), &no_stamp);
+                    c.heads += 1;
+                }
+                None => {
+                    assert!(
+                        drops_glued_text(block, input),
+                        "{ctx}: root head {span:?} without parts"
+                    );
+                    c.dropped_heads += 1;
+                }
+            },
+            // A stamp in a root paragraph's own text: its part is there exactly when the
+            // paragraph is read from the input as it stands, which is when none of its
+            // lines (nor the bare CR of a head line it starts at) ends in a CR.
+            Block::Paragraph {
+                inline,
+                span: Some(ps),
+            } => {
+                let borrowed = !slice(input, *ps).contains('\r');
+                for stamp in inline {
+                    if let Inline::Timestamp { ts, planning, .. } = stamp {
+                        if planning_kind(ts).is_some() {
+                            assert_eq!(
+                                planning.is_some(),
+                                borrowed,
+                                "{ctx}: stamp {stamp:?} in paragraph {ps:?}"
+                            );
+                            c.paragraph_stamps[usize::from(borrowed)] += 1;
+                        }
+                    }
+                }
             }
             _ => {}
         }
@@ -1254,28 +1405,12 @@ fn check_input(input: &str, format: &str, c: &mut Counts) {
             panic!("{ctx}: literal {span:?} without parts: {block:?}");
         }
     }
-    for (item, top, list) in &t.items {
-        match (item.checkbox, item.checkbox_span.as_deref()) {
-            (None, None) => {}
-            (Some(_), None) => assert!(!top, "{ctx}: top-level checkbox without parts"),
-            (Some(v), Some(&s)) => {
-                let list = list.expect("a root list has a span");
-                assert!(
-                    list.0 <= s.0 && s.1 <= list.1,
-                    "{ctx}: {s:?} outside {list:?}"
-                );
-                holds(
-                    &Claim {
-                        extent: s,
-                        shape: Shape::Checkbox(v),
-                    },
-                    &no_stamp,
-                );
-                c.checkboxes += 1;
-            }
-            (None, Some(s)) => panic!("{ctx}: checkbox part {s:?} without a checkbox"),
+    for (item, top, _) in &t.items {
+        if item.checkbox.is_some() && item.checkbox_span.is_none() {
+            assert!(!top, "{ctx}: top-level checkbox without parts");
         }
     }
+    c.checkboxes += checkboxes_hold(&t.items, input).unwrap_or_else(|e| panic!("{ctx}: {e}"));
     for stamp in &t.stamps {
         let Inline::Timestamp {
             ts,
@@ -1298,7 +1433,7 @@ fn check_input(input: &str, format: &str, c: &mut Counts) {
                     stamp: rel(extent, p.timestamp),
                 },
             },
-            &stamp_of(date),
+            &stamp_of(date, format),
         );
         c.planning += 1;
     }
@@ -1416,6 +1551,51 @@ fn nested_cases() -> Vec<String> {
     out
 }
 
+/// Heads whose priority (or a marker-like word) is directly followed by text, before each
+/// kind of following line, in every line ending: the inputs where a head can drop text.
+fn glued_head_cases() -> Vec<String> {
+    let heads = ["#", "##", "-", "- ##", "  -", "*", "**"];
+    let fields = ["[#A]", "TODO [#A]", "DONE [#B]", "TODOx", "[#A] "];
+    let tails = ["x", "x y", "$$m$$", "[[p]]", "#+TITLE: t", "```"];
+    let next = [
+        "",
+        "#+TITLE: next",
+        ":LOGBOOK:\n:END:",
+        ": verbatim",
+        "| a | b |",
+        "```\nf\n```",
+        "#+BEGIN_SRC c\ns\n#+END_SRC",
+        "#+BEGIN_NOTE\nn\n#+END_NOTE",
+        "$$m$$",
+        "<div>\nh\n</div>",
+        "> q",
+        "---",
+        "-----",
+        "***",
+        "p",
+        "# n",
+        "+ [ ] i",
+        "SCHEDULED: <2026-01-02 Fri>",
+    ];
+    let mut out = Vec::new();
+    for h in heads {
+        for f in fields {
+            for t in tails {
+                for n in next {
+                    for gap in ["\n", "\n\n"] {
+                        let s = format!("{h} {f}{t}{gap}{n}");
+                        out.push(format!("{s}\n"));
+                        out.push(s.clone());
+                        out.push(crlf(&s));
+                        out.push(s.replace('\n', "\r"));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 #[test]
 fn every_part_holds_its_claim_on_generated_inputs() {
     let mut c = Counts::default();
@@ -1443,7 +1623,14 @@ fn every_part_holds_its_claim_on_generated_inputs() {
         nested.checkboxes > 10 && nested.planning > 10 && nested.containers > 10,
         "{nested:?}"
     );
-    eprintln!("generated: {c:?}\nnested: {nested:?}");
+    let mut glued = Counts::default();
+    for input in glued_head_cases() {
+        for format in ["md", "org"] {
+            check_input(&input, format, &mut glued);
+        }
+    }
+    assert!(glued.heads > 1000 && glued.dropped_heads > 100, "{glued:?}");
+    eprintln!("generated: {c:?}\nnested: {nested:?}\nglued: {glued:?}");
 }
 
 /// The predicate rejects what a part must not claim: each mutation of a true claim fails.
@@ -1492,8 +1679,14 @@ fn the_predicate_rejects_false_claims() {
     };
     assert!(math("x").check(&p, b"$$x$$ $$x$$"));
     assert!(!math("y").check(&p, b"$$x$$ $$x$$"));
-    let date = serde_json::json!({"date": {"year": 2026, "month": 1, "day": 1}, "wday": "Thu", "active": false});
-    let stamp = stamp_of(&date);
+    // The node's date, as `check_input` takes it.
+    let input = "x cLOSed:  [2026-01-01 Thu]";
+    let blocks = lsdoc::parse(input, "md");
+    let t = top_level(&blocks);
+    let [Inline::Timestamp { date, .. }] = t.stamps[..] else {
+        panic!("{blocks:?}")
+    };
+    let stamp = stamp_of(date, "md");
     let p = policy(&stamp);
     let closed = |kw: (usize, usize)| Claim {
         extent: sp(2, 27),
@@ -1506,6 +1699,35 @@ fn the_predicate_rejects_false_claims() {
     assert!(closed((0, 7)).check(&p, b"x cLOSed:  [2026-01-01 Thu]"));
     assert!(!closed((0, 8)).check(&p, b"x cLOSed:  [2026-01-01 Thu]"));
     assert!(!closed((0, 7)).check(&p, b"x cLOSed:  [2026-01-02 Thu]"));
+}
+
+/// A checkbox claim is its own item's: two items' ranges exchanged fail, and so does one
+/// item's range moved onto a sibling's token.
+#[test]
+fn a_checkbox_claim_is_its_own_items() {
+    fn items_of(blocks: &mut [Block]) -> &mut Vec<ListItem> {
+        let Some(Block::List { items, .. }) = blocks.first_mut() else {
+            panic!("no root list")
+        };
+        items
+    }
+    for format in ["md", "org"] {
+        let input = "+ [x] first\n+ [x] second\n";
+        let (mut blocks, _) = parse(input, format);
+        assert_eq!(checkboxes_hold(&top_level(&blocks).items, input), Ok(2));
+        let items = items_of(&mut blocks);
+        let first = items[0].checkbox_span.take();
+        items[0].checkbox_span = items[1].checkbox_span.take();
+        items[1].checkbox_span = first;
+        assert!(checkboxes_hold(&top_level(&blocks).items, input).is_err());
+
+        let input = "1. [x] a\n2. [x] b\n";
+        let (mut blocks, _) = parse(input, format);
+        assert_eq!(checkboxes_hold(&top_level(&blocks).items, input), Ok(2));
+        let items = items_of(&mut blocks);
+        items[1].checkbox_span = items[0].checkbox_span.take();
+        assert!(checkboxes_hold(&top_level(&blocks).items, input).is_err());
+    }
 }
 
 // ---- Presence: for each named root shape, in each format where it exists, one fixture
@@ -1697,7 +1919,12 @@ fn presence_fixtures() -> Vec<Fixture> {
                 head(Some((0, 2)), Some((3, 7)), Some((8, 12)), (13, 14)),
             ),
         ] {
-            let (input, _) = doc(&[line, "x"], eol);
+            let lines: &[&str] = if eol == Eol::Eof {
+                &[line]
+            } else {
+                &[line, "x"]
+            };
+            let (input, _) = doc(lines, eol);
             add(
                 format,
                 format!("root head {line:?}"),
@@ -1705,6 +1932,41 @@ fn presence_fixtures() -> Vec<Fixture> {
                 Node::Head(0),
                 Want::Part(Part::Head(h)),
             );
+        }
+        // A root head whose priority is directly followed by text, before a line that
+        // drops that text: the head's span covers it, so the head has no parts. After a
+        // bare CR `---` is no rule: the text is a paragraph and the head has its parts.
+        for (format, lead, prefix, next) in [
+            ("md", "#", Some((0, 1)), "---"),
+            ("md", "##", Some((0, 2)), "#+TITLE: next"),
+            ("md", "-", None, "---"),
+            ("md", "- ##", Some((2, 4)), "#+TITLE: next"),
+            ("org", "*", Some((0, 1)), "#+TITLE: next"),
+            ("org", "**", Some((0, 2)), "#+TITLE: next"),
+        ] {
+            for marker in [false, true] {
+                let line = format!("{lead} {}[#A]x", if marker { "TODO " } else { "" });
+                let (input, _) = doc(&[&line, next], eol);
+                let at = lead.len() + 1;
+                let p = if marker { at + 5 } else { at };
+                let want = if eol == Eol::Cr && next == "---" {
+                    Want::Part(Part::Head(head(
+                        prefix,
+                        marker.then_some((at, at + 4)),
+                        Some((p, p + 4)),
+                        (p + 4, p + 4),
+                    )))
+                } else {
+                    Want::Absent
+                };
+                add(
+                    format,
+                    format!("root head {line:?} before {next:?}"),
+                    input,
+                    Node::Head(0),
+                    want,
+                );
+            }
         }
         // A fence, a `#+BEGIN_SRC`-family block, display math and a container, as a root
         // block and after a root prefix. A bare CR ends no delimited line: the lines are one
@@ -1849,6 +2111,67 @@ fn presence_fixtures() -> Vec<Fixture> {
                     Node::Stamp(0),
                     Want::Part(planning_at(title.len(), kw, stamp)),
                 );
+            }
+        }
+    }
+    // A planning line's part depends on every line of its paragraph: a CRLF or bare CR on
+    // a later line rebuilds it, an LF line before it does not, and a CRLF ending the root
+    // head above belongs to the head.
+    let stamps = [
+        ("SCHEDULED:", "<2026-11-19 Thu>"),
+        ("DEADLINE:", "<2026-11-20 Fri>"),
+        ("CLOSED:", "[2026-11-21 Sat]"),
+    ];
+    for (kw, stamp) in stamps {
+        let line = format!("{kw} {stamp}");
+        let mut cases = Vec::new();
+        for format in ["md", "org"] {
+            cases.push((format, Eol::CrLf, format!("{line}\np\r\n"), None));
+            cases.push((format, Eol::Cr, format!("{line}\np\r"), None));
+            cases.push((format, Eol::Lf, format!("p\n{line}\n"), Some(2)));
+        }
+        for (format, head) in [("md", "# h"), ("md", "- h"), ("org", "* h")] {
+            let at = head.len() + 2;
+            cases.push((format, Eol::Lf, format!("{head}\r\n{line}\n"), Some(at)));
+            cases.push((format, Eol::Eof, format!("{head}\r\n{line}"), Some(at)));
+        }
+        for (format, eol, input, at) in cases {
+            out.push(Fixture {
+                format,
+                shape: format!("{kw} line, mixed line endings"),
+                eol,
+                input,
+                node: Node::Stamp(0),
+                want: at.map_or(Want::Absent, |at| Want::Part(planning_at(at, kw, &stamp))),
+            });
+        }
+    }
+    // Every date spelling the stamp recogniser accepts, in both brackets.
+    for (kw, wday) in [
+        ("SCHEDULED:", "Fri"),
+        ("DEADLINE:", "Fri"),
+        ("CLOSED:", "Fri"),
+    ] {
+        for date in [
+            "2026-1-2",
+            "26-01-02",
+            "+2026-01-02",
+            "02026-01-02",
+            "2026-+1-+2",
+            "-62-01-02",
+        ] {
+            for (open, close) in [("<", ">"), ("[", "]")] {
+                let stamp = format!("{open}{date} {wday}{close}");
+                for format in ["md", "org"] {
+                    out.push(Fixture {
+                        format,
+                        shape: format!("{kw} spelled {stamp}"),
+                        eol: Eol::Lf,
+                        input: format!("{kw} {stamp}\n"),
+                        node: Node::Stamp(0),
+                        want: Want::Part(planning_at(0, kw, &stamp)),
+                    });
+                }
             }
         }
     }

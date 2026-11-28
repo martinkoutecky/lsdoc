@@ -1419,3 +1419,58 @@ fn quote_staircase_uncapped_heavy() {
         .join()
         .unwrap();
 }
+
+/// `n` root blocks of every kind that carries parts: headings and bullets with a marker,
+/// priority and a planning stamp in the title, planning lines, checkbox items, fences,
+/// `#+BEGIN_X` blocks and containers, and display math.
+fn part_dense(n: usize) -> String {
+    let unit = "## TODO [#A] head SCHEDULED: <2026-01-01 Thu>\nDEADLINE: <2026-01-02 Fri>\n\
+                - DONE [#B] bullet\n\n+ [x] one\n+ [ ] two\n\n```js\nx\n```\n\
+                #+BEGIN_SRC c\ny\n#+END_SRC\n#+BEGIN_NOTE\nn\n#+END_NOTE\n$$m$$\n\
+                p CLOSED: [2026-01-03 Sat]\n\n";
+    unit.repeat(n)
+}
+
+/// Producing the parts costs a small constant over `parse` on a document dense with them
+/// (about one allocation per part), and stays linear.
+#[test]
+#[ignore = "source-parts timing gate; run with: cargo test --release --test perf -- --ignored"]
+fn source_parts_cost_a_constant_over_parse_heavy() {
+    fn best(f: impl Fn()) -> u128 {
+        f();
+        (0..7)
+            .map(|_| {
+                let t = Instant::now();
+                f();
+                t.elapsed().as_micros()
+            })
+            .min()
+            .unwrap()
+    }
+    for fmt in ["md", "org"] {
+        let input = part_dense(5_000);
+        let plain = best(|| drop(std::hint::black_box(lsdoc::parse(&input, fmt))));
+        let with = best(|| {
+            drop(std::hint::black_box(lsdoc::parse_with_source_parts(
+                &input, fmt,
+            )))
+        });
+        let ratio = with as f64 / plain as f64;
+        assert!(
+            ratio < 1.5,
+            "{fmt}: parse_with_source_parts {with}us vs parse {plain}us ({ratio:.2}x)"
+        );
+        let double = part_dense(10_000);
+        let with2 = best(|| {
+            drop(std::hint::black_box(lsdoc::parse_with_source_parts(
+                &double, fmt,
+            )))
+        });
+        let growth = with2 as f64 / with as f64;
+        assert!(
+            growth < 3.0,
+            "{fmt}: parse_with_source_parts {with}us at n, {with2}us at 2n ({growth:.1}x)"
+        );
+        eprintln!("{fmt}: parse {plain}us, with parts {with}us ({ratio:.2}x), 2n {with2}us ({growth:.1}x)");
+    }
+}

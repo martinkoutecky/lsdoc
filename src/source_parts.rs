@@ -52,7 +52,8 @@ pub struct LiteralParts {
 /// [`crate::OutlineHeader::structural_prefix`]). `marker` is the task keyword, `priority`
 /// the whole `[#X]` token. `title` is the text the title's inline parse read, Org
 /// trailing `:tags:` included; it is empty (at the parser's title boundary) when the
-/// title is empty or the rest of the line became another node.
+/// title is empty or the rest of the line became another node. A head whose span covers
+/// text glued to its priority that the parser drops (`# [#A]x` before `---`) has none.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HeadParts {
     pub heading_prefix: Option<Span>,

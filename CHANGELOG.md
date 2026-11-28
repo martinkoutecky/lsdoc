@@ -21,16 +21,20 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
   a consumer must handle absence. A part is promised only for these shapes, in Markdown
   and Org unless named:
   - a root head (Markdown heading or bullet, Org headline): with LF, CRLF, bare CR or the
-    end of input after it;
+    end of input after it, except a head whose priority token is directly followed by
+    text that the parser drops because the next line starts a block (`# [#A]x` before
+    `---` or `#+TITLE:`): its span covers that text, so it has no part;
   - a fence, a `#+BEGIN_SRC` / `EXAMPLE` / `EXPORT` / `COMMENT` block or a `#+BEGIN_X`
     container, as a root block or after a root `- ` or `## ` (Markdown) or `* ` (Org): with
     LF, CRLF or the end of input ending its lines (a bare CR ends no such line);
   - display math, as a root block or after those prefixes: with any of the four;
   - the checkbox of a top-level item of a root list: LF, CRLF or the end of input (a bare
     CR ends no list item);
-  - a planning line directly under a root head or in a root paragraph: when the head
-    and the lines before it end in LF and the line itself in LF or at the end of input;
-    with CRLF or bare CR line endings it has no part;
+  - a planning line directly under a root head or in a root paragraph: exactly when no
+    line of the paragraph it is read in ends in CRLF or a bare CR, before or after the
+    stamp's line, and the paragraph does not start at the bare CR that ends the root head
+    above it (any CR byte inside the paragraph's span). A CRLF ending the root head belongs
+    to the head, not to the paragraph;
   - a planning stamp in a root heading title: with any of the four.
 - Breaking for Rust consumers: the new fields are required in struct expressions and in
   patterns that name every field (add `..` or the field):

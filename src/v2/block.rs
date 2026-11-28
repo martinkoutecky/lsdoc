@@ -275,14 +275,12 @@ fn try_parse_leaf_blocks_in_source(
                     && empty_marker_tail_drops(&source, i, format, &mut raw_html_scan);
                 let mut block = heading.block(format, source.origin);
                 if drop_tail {
-                    set_block_span_end(
-                        &mut block,
-                        if line.eol == Eol::Cr {
-                            line_text_end(line)
-                        } else {
-                            line.end
-                        },
-                    );
+                    let end = if line.eol == Eol::Cr {
+                        line_text_end(line)
+                    } else {
+                        line.end
+                    };
+                    heading.drop_tail(&mut block, end);
                 }
                 blocks.push(block);
                 if let Some(tail_start) = heading.tail_start.filter(|_| !drop_tail) {
@@ -6470,6 +6468,17 @@ impl HeadingEmit<'_> {
         }
     }
 
+    /// `block`'s span grows to `end` over the tail the parser drops. A tail of text (glued
+    /// to the priority) is then inside the span but in no part, so the node has no parts.
+    fn drop_tail(&self, block: &mut Block, end: usize) {
+        if let Block::Heading { span, head, .. } | Block::Bullet { span, head, .. } = block {
+            *span = span.map(|s| Span(s.0, end));
+            if self.tail_start == Some(self.title_start) {
+                *head = None;
+            }
+        }
+    }
+
     fn head_parts(&self) -> HeadParts {
         HeadParts {
             heading_prefix: self.heading_prefix,
@@ -6953,7 +6962,7 @@ fn bounded_split_suffix_blocks(
                     && empty_marker_tail_drops(source, line_idx, format, raw_html_scan);
                 let mut block = heading.block(format, source.origin);
                 if drop_tail {
-                    set_block_span_end(&mut block, line.end);
+                    heading.drop_tail(&mut block, line.end);
                 }
                 return Some(BoundedSplit {
                     blocks: vec![block],
@@ -8740,17 +8749,6 @@ fn origin_segment_src_subrange(
         (seg.src_off + rel, end - start)
     } else {
         (seg.src_off, seg.src_len)
-    }
-}
-
-fn set_block_span_end(block: &mut Block, new_end: usize) {
-    match block {
-        Block::Heading { span, .. } | Block::Bullet { span, .. } => {
-            if let Some(Span(_, end)) = span {
-                *end = new_end;
-            }
-        }
-        _ => {}
     }
 }
 
