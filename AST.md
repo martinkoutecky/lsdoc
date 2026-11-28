@@ -29,6 +29,11 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   (excluded from the oracle diff; Tine renders read-only). Inline nodes carry `span` too
   (total, since v0.3.0 — see **Inline spans** in Notes); block and inline spans are both
   oracle-excluded.
+- **Delimiter parts are Rust-only.** `Block::Properties.drawers` / `.entries`,
+  `Block::Directive.line` / `.key` / `.value_span` and `Block::Drawer.open` / `.close` are
+  `#[serde(skip)]`: they never appear in this JSON. Same coordinates as `span`; see
+  `projection.rs` for the byte rules. They are filled by the native parser and empty (`[]` /
+  `None`) on the legacy fallback path and on front-matter directives.
 
 ---
 

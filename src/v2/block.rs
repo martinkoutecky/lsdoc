@@ -5,16 +5,20 @@
 //! production panic through `v2::parse_format`, not a silent fallback to the legacy parser.
 
 use std::cell::RefCell;
+use std::ops::Range;
 
 use crate::block_common::{
-    begin_export_fields, displayed_math_opener, drawer_property, find_displayed_math_close,
+    begin_export_fields, displayed_math_opener, drawer_property_ranges, find_displayed_math_close,
     find_matching_fence, first_body_indent, leading_ws, mldoc_heading_boundary, mldoc_is_space,
     mldoc_ltrim_prefix_at_most, mldoc_spaces_len, mldoc_trim_spaces, mldoc_trim_spaces_start,
     ocaml_trim, ocaml_trim_byte, parse_raw_html_at_cached, raw_html_capture_text, split_checkbox,
     RawHtmlScan, StripCtx, StripSeqTree, MARKERS,
 };
 use crate::outline::{OutlineHeader, OutlineHeaderKind, SourceRange};
-use crate::projection::{Align, Block, Inline, ListItem, Property, Span, SpanMapSegment};
+use crate::projection::{
+    Align, Block, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem, Property, Span,
+    SpanMapSegment,
+};
 use crate::source_map::{OriginCursor, OriginMap};
 
 use super::source::{Eol, Line, Source};
@@ -201,14 +205,10 @@ fn try_parse_leaf_blocks_in_source(
             }
         }
         if context.list_content_mode() != Some(ListContentMode::Document) {
-            if let Some((name, value)) = directive_line(line.text) {
+            if directive_line(line.text).is_some() {
                 flush_before_real_block(&mut para, &mut blocks, format, context);
                 let (span_end, next_i) = directive_span_end(&source.lines, i);
-                blocks.push(Block::Directive {
-                    name,
-                    value,
-                    span: Some(Span(line.start, span_end)),
-                });
+                blocks.extend(directive_block(line, line.start, span_end));
                 i = next_i;
                 continue;
             }
@@ -224,6 +224,17 @@ fn try_parse_leaf_blocks_in_source(
                 &mut raw_html_scan,
                 outline,
             ) {
+                // mldoc's block-content and list-content parser groups carry no Drawer
+                // parser, so an Org property drawer there is a fixed-width run
+                // (`lines_while`) of whole `:`-lines: a closer's same-line tail and an
+                // adjacent drawer belong to the same run. The suppression rewrite turned
+                // such a node into examples after the fact, which split the run at the
+                // node's end; leave the lines to `org_verbatim_sequence` below instead.
+                // Generic drawers keep their node (the callers' span mode reads it).
+                PropertyDrawerDecision::Emit {
+                    block: Block::Properties { .. },
+                    ..
+                } if format == "org" && context != BlockParseContext::Document => {}
                 PropertyDrawerDecision::Emit {
                     block,
                     after_blocks,
@@ -762,6 +773,9 @@ fn markdown_front_matter_body(body: &str) -> Vec<Block> {
             name: key.to_string(),
             value: value.to_string(),
             span: None,
+            line: None,
+            key: None,
+            value_span: None,
         });
         if i == bytes.len() {
             break;
@@ -960,9 +974,15 @@ fn hr_accepts_eol(eol: Eol) -> bool {
 // the current line text, then `directive_span_end` advances over contiguous EOL
 // bytes represented by following empty lines.
 fn directive_line(text: &str) -> Option<(String, String)> {
+    let (name, value) = directive_line_ranges(text)?;
+    Some((text[name].to_string(), text[value].to_string()))
+}
+
+/// mldoc `Directive.parse` name and value as byte ranges of `text`.
+// scan-owner: (a2) caller-owned line helper — one `:` search on one line
+fn directive_line_ranges(text: &str) -> Option<(Range<usize>, Range<usize>)> {
     let ws = mldoc_spaces_len(text);
-    let rest = &text[ws..];
-    let rest = rest.strip_prefix("#+")?;
+    let rest = text[ws..].strip_prefix("#+")?;
     let name_end = rest.as_bytes().iter().position(|&b| b == b':')?;
     crate::metrics::scan_work(name_end + 1);
     if name_end == 0 {
@@ -972,11 +992,24 @@ fn directive_line(text: &str) -> Option<(String, String)> {
     if starts_ci(name, "BEGIN_") {
         return None;
     }
-    let mut value = &rest[name_end + 1..];
-    let vws = mldoc_spaces_len(value);
-    value = &value[vws..];
-    crate::metrics::scan_work(name.len() + value.len());
-    Some((name.to_string(), value.to_string()))
+    let name = ws + 2..ws + 2 + name_end;
+    let value_start = name.end + 1 + mldoc_spaces_len(&text[name.end + 1..]);
+    crate::metrics::scan_work(name.len() + text.len() - value_start);
+    Some((name, value_start..text.len()))
+}
+
+/// A `Block::Directive` for the directive at `start` on `line`, its node ending at `span_end`.
+fn directive_block(line: &Line<'_>, start: usize, span_end: usize) -> Option<Block> {
+    let text = line.text.get(start.checked_sub(line.start)?..)?;
+    let (name, value) = directive_line_ranges(text)?;
+    Some(Block::Directive {
+        name: text[name.clone()].to_string(),
+        value: text[value.clone()].to_string(),
+        span: Some(Span(start, span_end)),
+        line: Some(Span(start, line.end)),
+        key: Some(Span(start + name.start, start + name.end)),
+        value_span: Some(Span(start + value.start, start + value.end)),
+    })
 }
 
 fn heading_title_directive_name(text: &str) -> Option<&str> {
@@ -1075,238 +1108,69 @@ fn property_or_drawer_at(
     let Some(text) = line.text.get(rel..) else {
         return PropertyDrawerDecision::No;
     };
-    if format != "org" {
-        // markdown_property.ml (`take_till is_eol <* (eol | end_of_input)`, `eol` = "\n" |
-        // "\r\n") rejects a property line ended by a bare CR. drawer.ml `parse` is
-        // `many1 (parse1 <|> parse2)`, so a `#+NAME: VALUE` line (`#+BEGIN_::`, which
-        // Directive.parse refuses) still parses as `parse2`: fall through to it.
-        let markdown_kv = if line.eol == Eol::Cr {
-            None
-        } else {
-            markdown_property_line(text)
+    let mut items = PropertyItems::default();
+    // drawer.ml `parse`: the first `parse1 <|> parse2` item. A `#+NAME: VALUE` line that
+    // Directive.parse refuses (`#+BEGIN_::`) still parses as `parse2`.
+    let resume = if let Some(item) = markdown_row_item(line, start_abs, format) {
+        items.push(item);
+        FoldAt::LineStart(i + 1)
+    } else if let Some((item, next)) = directive_item(source, i, start_abs) {
+        items.push(item);
+        FoldAt::LineStart(next)
+    } else {
+        let Some(name) = drawer_begin(text) else {
+            return PropertyDrawerDecision::No;
         };
-        if let Some(kv) = markdown_kv {
-            let fold = match fold_markdown_property_group(
-                source,
-                i + 1,
-                vec![Property::parse1(kv)],
-                line.end,
-                drawer_end_cursor,
-                property_end_cursor,
-                fence_cursor,
-                raw_html_scan,
-                outline,
-            ) {
-                Ok(fold) => fold,
-                Err(decision) => return decision,
-            };
-            return PropertyDrawerDecision::Emit {
-                block: Block::Properties {
-                    props: fold.props,
-                    span: Some(Span(start_abs, fold.span_end)),
-                },
-                after_blocks: Vec::new(),
-                next: fold.next,
-                tail_start: None,
-            };
-        }
-    }
-
-    if let Some(kv) = directive_property_line(text) {
-        let props = vec![Property::parse2(kv)];
-        let fold = if format == "org" {
-            match fold_org_property_tail(
-                source,
-                i + 1,
-                props,
-                line.end,
-                drawer_end_cursor,
-                property_end_cursor,
-                fence_cursor,
-                raw_html_scan,
-                outline,
-            ) {
-                Ok(fold) => fold,
-                Err(decision) => return decision,
-            }
-        } else {
-            match fold_markdown_property_group(
-                source,
-                i + 1,
-                props,
-                line.end,
-                drawer_end_cursor,
-                property_end_cursor,
-                fence_cursor,
-                raw_html_scan,
-                outline,
-            ) {
-                Ok(fold) => fold,
-                Err(decision) => return decision,
-            }
-        };
-        return PropertyDrawerDecision::Emit {
-            block: Block::Properties {
-                props: fold.props,
-                span: Some(Span(start_abs, fold.span_end)),
-            },
-            after_blocks: Vec::new(),
-            next: fold.next,
-            tail_start: None,
-        };
-    }
-
-    let Some(name) = drawer_begin(text) else {
-        return PropertyDrawerDecision::No;
-    };
-    if !drawer_opener_accepts_eol(line.eol) {
-        return PropertyDrawerDecision::No;
-    }
-    if name == "properties" {
-        let Some(close) = find_property_end(source, i, property_end_cursor) else {
-            return generic_drawer_decision_at(
-                source,
-                i,
-                start_abs,
-                format,
-                name,
-                drawer_end_cursor,
-            );
-        };
-        if range_has_lone_cr_before(&source.lines, i, close) {
+        if !drawer_opener_accepts_eol(line.eol) {
             return PropertyDrawerDecision::No;
         }
-        let mut props = Vec::new();
-        for body in &source.lines[i + 1..close] {
-            let Some(kv) = drawer_property(body.text) else {
-                return generic_drawer_decision(source, i, format, name, drawer_end_cursor);
-            };
-            props.push(Property::parse1(kv));
+        if name != "properties" {
+            return generic_drawer_decision_at(source, i, start_abs, name, drawer_end_cursor);
         }
-        let outline_transaction = outline_transaction(outline);
-        let Ok(close_tail) = property_close_span_and_tail(
-            source,
-            close,
-            format,
-            drawer_end_cursor,
-            property_end_cursor,
-            fence_cursor,
-            raw_html_scan,
-            outline,
-        ) else {
-            return PropertyDrawerDecision::Delegate;
-        };
-        let (props, span_seed, after_blocks_seed, tail_start_seed) =
-            if let Some((tail_props, tail_end)) =
-                same_line_property_tail_props(&close_tail.after_blocks, format)
-            {
-                props.extend(tail_props);
-                (props, tail_end, Vec::new(), None)
-            } else {
-                (
-                    props,
-                    close_tail.span_end,
-                    close_tail.after_blocks,
-                    close_tail.tail_start,
-                )
-            };
-        let fold = if format == "org" {
-            match fold_org_property_tail(
-                source,
-                close_tail.next,
-                props,
-                span_seed,
-                drawer_end_cursor,
-                property_end_cursor,
-                fence_cursor,
-                raw_html_scan,
-                outline,
-            ) {
-                Ok(fold) => fold,
-                Err(decision) => return decision,
+        match property_drawer_item(source, i, start_abs, property_end_cursor) {
+            Ok(item) => items.accept_drawer(source, item),
+            // `p'` failed and `drawer_parse` reads the same lines as a plain drawer.
+            Err(DrawerReject::NoClose | DrawerReject::Body) => {
+                return generic_drawer_decision_at(source, i, start_abs, name, drawer_end_cursor);
             }
-        } else {
-            match fold_markdown_property_group(
-                source,
-                close_tail.next,
-                props,
-                span_seed,
-                drawer_end_cursor,
-                property_end_cursor,
-                fence_cursor,
-                raw_html_scan,
-                outline,
-            ) {
-                Ok(fold) => fold,
-                Err(decision) => return decision,
-            }
-        };
-        let (after_blocks, tail_start) = if fold.next == close_tail.next {
-            (after_blocks_seed, tail_start_seed)
-        } else {
-            (Vec::new(), None)
-        };
-        if !after_blocks.is_empty() {
-            outline_transaction.commit();
+            Err(DrawerReject::LoneCr) => return PropertyDrawerDecision::No,
+            Err(DrawerReject::Unowned) => return PropertyDrawerDecision::Delegate,
         }
-        return PropertyDrawerDecision::Emit {
-            block: Block::Properties {
-                props: fold.props,
-                span: Some(Span(start_abs, fold.span_end)),
-            },
-            after_blocks,
-            next: fold.next,
-            tail_start,
-        };
-    }
-
-    generic_drawer_decision_at(source, i, start_abs, format, name, drawer_end_cursor)
-}
-
-fn same_line_property_tail_props(blocks: &[Block], format: &str) -> Option<(Vec<Property>, usize)> {
-    match blocks {
-        [Block::Directive {
-            name,
-            value,
-            span: Some(Span(_, end)),
-        }] => Some((vec![Property::parse2((name.clone(), value.clone()))], *end)),
-        [Block::Properties {
-            props,
-            span: Some(Span(_, end)),
-        }]
-        // scan-owner: (a2) caller-owned same-line property tail — the split
-        // helper can emit at most one property block for this tail, so checking
-        // provenance walks only that already-emitted property vector once.
-            if format != "org" || props.iter().all(Property::is_parse2) =>
-        {
-            Some((props.clone(), *end))
-        }
-        _ => None,
-    }
-}
-
-fn generic_drawer_decision(
-    source: &Source<'_>,
-    i: usize,
-    format: &str,
-    name: String,
-    drawer_end_cursor: &mut usize,
-) -> PropertyDrawerDecision {
-    generic_drawer_decision_at(
+    };
+    let fold = match fold_property_items(
         source,
-        i,
-        source.lines[i].start,
+        items,
+        resume,
         format,
-        name,
         drawer_end_cursor,
-    )
+        property_end_cursor,
+        fence_cursor,
+        raw_html_scan,
+        outline,
+    ) {
+        Ok(fold) => fold,
+        Err(decision) => return decision,
+    };
+    let span = Span(start_abs, fold.items.span_end);
+    #[cfg(debug_assertions)]
+    debug_assert_property_spans(source, i, span, &fold.items);
+    PropertyDrawerDecision::Emit {
+        block: Block::Properties {
+            props: fold.items.props,
+            span: Some(span),
+            drawers: fold.items.drawers,
+            entries: fold.items.entries,
+        },
+        after_blocks: fold.after_blocks,
+        next: fold.next,
+        tail_start: fold.tail_start,
+    }
 }
 
 fn generic_drawer_decision_at(
     source: &Source<'_>,
     i: usize,
     start_abs: usize,
-    _format: &str,
     name: String,
     drawer_end_cursor: &mut usize,
 ) -> PropertyDrawerDecision {
@@ -1321,17 +1185,17 @@ fn generic_drawer_decision_at(
     let close_line = &source.lines[close];
     let text_end = close_line.start + close_line.text.len();
     let bare_cr_close = close_line.eol == Eol::Cr;
+    let end = if bare_cr_close {
+        text_end
+    } else {
+        close_line.end
+    };
     PropertyDrawerDecision::Emit {
         block: Block::Drawer {
             name,
-            span: Some(Span(
-                start_abs,
-                if bare_cr_close {
-                    text_end
-                } else {
-                    close_line.end
-                },
-            )),
+            span: Some(Span(start_abs, end)),
+            open: Some(Span(start_abs, source.lines[i].end)),
+            close: Some(Span(close_line.start, end)),
         },
         after_blocks: Vec::new(),
         next: close + 1,
@@ -1339,257 +1203,412 @@ fn generic_drawer_decision_at(
     }
 }
 
-struct PropertyFold {
+/// What `many1 (parse1 <|> parse2)` has accepted so far: the node's props with the bytes
+/// of every entry and drawer delimiter, and where the node ends.
+#[derive(Default)]
+struct PropertyItems {
     props: Vec<Property>,
-    next: usize,
+    entries: Vec<EntrySpan>,
+    drawers: Vec<DrawerSpan>,
     span_end: usize,
 }
 
-fn fold_markdown_property_group(
-    source: &Source<'_>,
-    mut cur: usize,
-    mut props: Vec<Property>,
-    mut span_end: usize,
-    drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
-    fence_cursor: &mut usize,
-    raw_html_scan: &mut RawHtmlScan,
-    outline: Option<&OutlineCollector>,
-) -> Result<PropertyFold, PropertyDrawerDecision> {
-    while cur < source.lines.len() {
-        crate::metrics::scan_work(1);
-        let line = &source.lines[cur];
-        // A bare-CR-terminated property line is not `parse1` (see `property_or_drawer_at`);
-        // it can still be a `#+NAME: VALUE` `parse2` line, so fall through instead of
-        // ending the group.
-        let markdown_kv = if line.eol == Eol::Cr {
-            None
-        } else {
-            markdown_property_line(line.text)
-        };
-        if let Some(kv) = markdown_kv {
-            props.push(Property::parse1(kv));
-            span_end = line.end;
-            cur += 1;
-            continue;
-        }
-        if let Some(kv) = directive_property_line(line.text) {
-            props.push(Property::parse2(kv));
-            span_end = line.end;
-            cur += 1;
-            while cur < source.lines.len() && source.lines[cur].text.is_empty() {
-                crate::metrics::scan_work(1);
-                span_end = source.lines[cur].end;
-                cur += 1;
-            }
-            continue;
-        }
-        if let Some((drawer_props, next, end)) = fold_adjacent_properties_drawer(
-            source,
-            cur,
-            drawer_end_cursor,
-            property_end_cursor,
-            fence_cursor,
-            raw_html_scan,
-            outline,
-        ) {
-            props.extend(drawer_props);
-            span_end = end;
-            cur = next;
-            continue;
-        }
-        if line.text.is_empty() {
-            let mut k = cur + 1;
-            while k < source.lines.len() && source.lines[k].text.is_empty() {
-                crate::metrics::scan_work(1);
-                k += 1;
-            }
-            // After a parse1 item (the group's last item here; a parse2 absorbs its own
-            // trailing blank run above) the run keeps its bare CRs: `markdown_property`
-            // ends at one `eol` = "\n" | "\r\n". A parse2 NEXT still swallows the whole
-            // run as its leading `eols` (handled below).
-            if props.last().is_some_and(Property::is_parse2) {
-                while cur < k {
-                    crate::metrics::scan_work(1);
-                    span_end = source.lines[cur].end;
-                    cur += 1;
-                }
-                continue;
-            }
-            if k < source.lines.len() {
-                if let Some(kv) = directive_property_line(source.lines[k].text) {
-                    props.push(Property::parse2(kv));
-                    span_end = source.lines[k].end;
-                    cur = k + 1;
-                    while cur < source.lines.len() && source.lines[cur].text.is_empty() {
-                        crate::metrics::scan_work(1);
-                        span_end = source.lines[cur].end;
-                        cur += 1;
-                    }
-                    continue;
-                }
-            }
-        }
-        break;
+/// One accepted `key:: value` or `#+key: value` item.
+struct PropertyItem {
+    prop: Property,
+    entry: EntrySpan,
+    end: usize,
+}
+
+/// One `:PROPERTIES:` drawer whose opener, body and closer marker all parsed (`p'` up to
+/// `string_ci end_mark`); its `optional eol` is decided by [`PropertyItems::accept_drawer`].
+struct DrawerItem {
+    open: Span,
+    props: Vec<Property>,
+    entries: Vec<EntrySpan>,
+    close: usize,
+    marker_end: usize,
+}
+
+enum DrawerReject {
+    /// No `:END:` line after the opener.
+    NoClose,
+    /// A bare CR ends the opener or a body line.
+    LoneCr,
+    /// A body line is not `:key: value`.
+    Body,
+    /// The closer index named a line without an `:END:` marker.
+    Unowned,
+}
+
+/// Where the next item of the fold may start.
+#[derive(Clone, Copy)]
+enum FoldAt {
+    LineStart(usize),
+    /// Right after a closer marker on `line` whose `optional eol` took nothing: the next item
+    /// starts mid-line at `at` (or, after a bare CR, only a `#+key:` item can follow).
+    AfterMarker {
+        line: usize,
+        at: usize,
+    },
+}
+
+struct PropertyFold {
+    items: PropertyItems,
+    next: usize,
+    after_blocks: Vec<Block>,
+    tail_start: Option<(usize, usize)>,
+}
+
+impl PropertyItems {
+    fn push(&mut self, item: PropertyItem) {
+        self.props.push(item.prop);
+        self.entries.push(item.entry);
+        self.span_end = item.end;
     }
-    Ok(PropertyFold {
-        props,
-        next: cur,
-        span_end,
+
+    fn accept_drawer(&mut self, source: &Source<'_>, item: DrawerItem) -> FoldAt {
+        let close_line = &source.lines[item.close];
+        self.props.extend(item.props);
+        self.entries.extend(item.entries);
+        let consumes_eol =
+            item.marker_end == line_text_end(close_line) && close_line.eol != Eol::Cr;
+        // `p' = p <* spaces <* string_ci end_mark <* optional eol`, `eol = "\n" | "\r\n"`.
+        let close_end = if consumes_eol {
+            close_line.end
+        } else {
+            item.marker_end
+        };
+        self.drawers.push(DrawerSpan {
+            open: item.open,
+            close: Span(close_line.start, close_end),
+        });
+        self.span_end = close_end;
+        if consumes_eol {
+            FoldAt::LineStart(item.close + 1)
+        } else {
+            FoldAt::AfterMarker {
+                line: item.close,
+                at: item.marker_end,
+            }
+        }
+    }
+}
+
+/// mldoc `Markdown_property.property` at `at`: `key:: value` up to an `eol` ("\n" | "\r\n")
+/// or the end of input, so a row ended by a bare CR is not one.
+fn markdown_row_item(line: &Line<'_>, at: usize, format: &str) -> Option<PropertyItem> {
+    if format == "org" || line.eol == Eol::Cr {
+        return None;
+    }
+    let text = line.text.get(at.checked_sub(line.start)?..)?;
+    let (key, value) = markdown_property_ranges(text)?;
+    Some(PropertyItem {
+        prop: Property::parse1((
+            text[key.clone()].to_string(),
+            text[value.clone()].to_string(),
+        )),
+        entry: EntrySpan {
+            line: Span(at, line.end),
+            key: Span(at + key.start, at + key.end),
+            value: Span(at + value.start, at + value.end),
+            syntax: EntrySyntax::Markdown,
+        },
+        end: line.end,
     })
 }
 
-fn fold_org_property_tail(
+/// drawer.ml `parse2 = between_eols p` at `at` on line `k`: the `#+key: value` line, then the
+/// trailing `optional eols` (the following blank lines, which belong to the node, not the entry).
+// scan-owner: (a) consumed-on-match — the folded blank lines are taken once.
+fn directive_item(source: &Source<'_>, k: usize, at: usize) -> Option<(PropertyItem, usize)> {
+    let line = &source.lines[k];
+    let text = line.text.get(at.checked_sub(line.start)?..)?;
+    let (key, value) = directive_property_ranges(text)?;
+    let mut next = k + 1;
+    let mut end = line.end;
+    while next < source.lines.len() && source.lines[next].text.is_empty() {
+        crate::metrics::scan_work(1);
+        end = source.lines[next].end;
+        next += 1;
+    }
+    Some((
+        PropertyItem {
+            prop: Property::parse2((
+                text[key.clone()].to_string(),
+                text[value.clone()].to_string(),
+            )),
+            entry: EntrySpan {
+                line: Span(at, line.end),
+                key: Span(at + key.start, at + key.end),
+                value: Span(at + value.start, at + value.end),
+                syntax: EntrySyntax::Directive,
+            },
+            end,
+        },
+        next,
+    ))
+}
+
+/// drawer.ml `p'` up to the closer marker: `spaces :PROPERTIES: eol`, `many property`,
+/// `spaces :END:`. The caller has matched the opener text at `at` on line `i`.
+// scan-owner: (a) consumed-on-match — body lines are read once; a rejected drawer is re-read
+// once by the block that owns those lines next.
+fn property_drawer_item(
     source: &Source<'_>,
-    mut cur: usize,
-    mut props: Vec<Property>,
-    mut span_end: usize,
+    i: usize,
+    at: usize,
+    property_end_cursor: &mut usize,
+) -> Result<DrawerItem, DrawerReject> {
+    let line = &source.lines[i];
+    if !drawer_opener_accepts_eol(line.eol) {
+        return Err(DrawerReject::LoneCr);
+    }
+    let close = find_property_end(source, i, property_end_cursor).ok_or(DrawerReject::NoClose)?;
+    if range_has_lone_cr_before(&source.lines, i, close) {
+        return Err(DrawerReject::LoneCr);
+    }
+    let mut props = Vec::with_capacity(close - i - 1);
+    let mut entries = Vec::with_capacity(close - i - 1);
+    for body in &source.lines[i + 1..close] {
+        crate::metrics::scan_work(1);
+        let (key, value) = drawer_property_ranges(body.text).ok_or(DrawerReject::Body)?;
+        props.push(Property::parse1((
+            body.text[key.clone()].to_string(),
+            body.text[value.clone()].to_string(),
+        )));
+        entries.push(EntrySpan {
+            line: Span(body.start, body.end),
+            key: Span(body.start + key.start, body.start + key.end),
+            value: Span(body.start + value.start, body.start + value.end),
+            syntax: EntrySyntax::Drawer,
+        });
+    }
+    let close_line = &source.lines[close];
+    let marker = property_end_marker_len(close_line.text).ok_or(DrawerReject::Unowned)?;
+    Ok(DrawerItem {
+        open: Span(at, line.end),
+        props,
+        entries,
+        close,
+        marker_end: close_line.start + marker,
+    })
+}
+
+// mldoc drawer.ml `parse`: after the first item, `many1 (parse1 <|> parse2)` keeps taking
+// items from wherever the previous one stopped, a line start or the byte after a closer
+// marker; the first position where neither parses ends the node, and the rest of that
+// line belongs to the next block. `parse1` is `Markdown_property.parse <|> p'` in Markdown
+// and `p'` in Org; `parse2` is `between_eols` `#+key: value`.
+// scan-owner: (a2) caller-owned line walk + monotone drawer closer cursor; every item is
+// consumed on match, a blank run is looked past once.
+fn fold_property_items(
+    source: &Source<'_>,
+    mut items: PropertyItems,
+    mut at: FoldAt,
+    format: &str,
     drawer_end_cursor: &mut usize,
     property_end_cursor: &mut usize,
     fence_cursor: &mut usize,
     raw_html_scan: &mut RawHtmlScan,
     outline: Option<&OutlineCollector>,
 ) -> Result<PropertyFold, PropertyDrawerDecision> {
+    let lines = &source.lines;
     loop {
-        if cur >= source.lines.len() {
-            break;
-        }
-        crate::metrics::scan_work(1);
-        if source.lines[cur].text.is_empty() {
-            let mut k = cur;
-            while k < source.lines.len() && source.lines[k].text.is_empty() {
-                crate::metrics::scan_work(1);
-                k += 1;
-            }
-            // `parse2 = between_eols p` swallows the blank run (`eols = take_while1 is_eol`,
-            // bare CR included) only when parse2 is the LAST item or the NEXT one; after a
-            // parse1 item the run keeps its bare CRs (mldoc `markdown_property` ends at one
-            // `eol` = "\n" | "\r\n"), so they stay in the stream.
-            if props.last().is_some_and(Property::is_parse2)
-                || (k < source.lines.len()
-                    && directive_property_line(source.lines[k].text).is_some())
-            {
-                while cur < k {
-                    crate::metrics::scan_work(1);
-                    span_end = source.lines[cur].end;
-                    cur += 1;
-                }
-            } else {
-                break;
-            }
-        }
-        if cur >= source.lines.len() {
-            break;
-        }
-        if org_properties_begin(source.lines[cur].text) {
-            let Some(close) = find_property_end(source, cur, property_end_cursor) else {
-                break;
-            };
-            if range_has_lone_cr_before(&source.lines, cur, close) {
-                return Ok(PropertyFold {
-                    props,
-                    next: cur,
-                    span_end,
-                });
-            }
-            for body in &source.lines[cur + 1..close] {
-                let Some(kv) = drawer_property(body.text) else {
+        match at {
+            FoldAt::LineStart(cur) => {
+                let Some(line) = lines.get(cur) else {
                     return Ok(PropertyFold {
-                        props,
+                        items,
                         next: cur,
-                        span_end,
+                        after_blocks: Vec::new(),
+                        tail_start: None,
                     });
                 };
-                props.push(Property::parse1(kv));
-            }
-            let outline_transaction = outline_transaction(outline);
-            let Ok(close_tail) = property_close_span_and_tail(
-                source,
-                close,
-                "org",
-                drawer_end_cursor,
-                property_end_cursor,
-                fence_cursor,
-                raw_html_scan,
-                outline,
-            ) else {
-                return Err(PropertyDrawerDecision::Delegate);
-            };
-            if close_tail.tail_start.is_some() || !close_tail.after_blocks.is_empty() {
+                crate::metrics::scan_work(1);
+                let start = if line.text.is_empty() {
+                    // `parse2`'s leading `eols`: a blank run joins the node only in front of
+                    // a `#+key:` item (`spaces` in `parse1` does not cross an eol).
+                    let mut k = cur + 1;
+                    while k < lines.len() && lines[k].text.is_empty() {
+                        crate::metrics::scan_work(1);
+                        k += 1;
+                    }
+                    match lines
+                        .get(k)
+                        .and_then(|l| directive_item(source, k, l.start))
+                    {
+                        Some((item, next)) => {
+                            items.push(item);
+                            at = FoldAt::LineStart(next);
+                            continue;
+                        }
+                        None => None,
+                    }
+                } else {
+                    Some(line.start)
+                };
+                if let Some(start) = start {
+                    if let Some(item) = markdown_row_item(line, start, format) {
+                        items.push(item);
+                        at = FoldAt::LineStart(cur + 1);
+                        continue;
+                    }
+                    if let Some((item, next)) = directive_item(source, cur, start) {
+                        items.push(item);
+                        at = FoldAt::LineStart(next);
+                        continue;
+                    }
+                    if org_properties_begin(line.text) {
+                        match property_drawer_item(source, cur, start, property_end_cursor) {
+                            Ok(item) => {
+                                at = items.accept_drawer(source, item);
+                                continue;
+                            }
+                            Err(DrawerReject::Unowned) => {
+                                return Err(PropertyDrawerDecision::Delegate)
+                            }
+                            Err(_) => {}
+                        }
+                    }
+                }
                 return Ok(PropertyFold {
-                    props,
+                    items,
                     next: cur,
-                    span_end,
+                    after_blocks: Vec::new(),
+                    tail_start: None,
                 });
             }
-            outline_transaction.commit();
-            span_end = close_tail.span_end;
-            cur = close_tail.next;
-            continue;
+            FoldAt::AfterMarker { line: c, at: pos } => {
+                let line = &lines[c];
+                let rest = &line.text[pos - line.start..];
+                if rest.is_empty() {
+                    // A bare CR the closer's `optional eol` left: only `parse2`'s `eols` take it.
+                    let mut k = c + 1;
+                    while k < lines.len() && lines[k].text.is_empty() {
+                        crate::metrics::scan_work(1);
+                        k += 1;
+                    }
+                    if let Some((item, next)) = lines
+                        .get(k)
+                        .and_then(|l| directive_item(source, k, l.start))
+                    {
+                        if let Some(drawer) = items.drawers.last_mut() {
+                            drawer.close.1 = line.end;
+                        }
+                        items.push(item);
+                        at = FoldAt::LineStart(next);
+                        continue;
+                    }
+                } else {
+                    if let Some(item) = markdown_row_item(line, pos, format) {
+                        items.push(item);
+                        at = FoldAt::LineStart(c + 1);
+                        continue;
+                    }
+                    if org_properties_begin(rest) {
+                        match property_drawer_item(source, c, pos, property_end_cursor) {
+                            Ok(item) => {
+                                at = items.accept_drawer(source, item);
+                                continue;
+                            }
+                            Err(DrawerReject::Unowned) => {
+                                return Err(PropertyDrawerDecision::Delegate)
+                            }
+                            Err(_) => {}
+                        }
+                    }
+                    if let Some((item, next)) = directive_item(source, c, pos) {
+                        items.push(item);
+                        at = FoldAt::LineStart(next);
+                        continue;
+                    }
+                }
+                let outline_transaction = outline_transaction(outline);
+                let Ok(tail) = property_closer_tail(
+                    source,
+                    c,
+                    pos,
+                    format,
+                    drawer_end_cursor,
+                    property_end_cursor,
+                    fence_cursor,
+                    raw_html_scan,
+                    outline,
+                ) else {
+                    return Err(PropertyDrawerDecision::Delegate);
+                };
+                if !tail.after_blocks.is_empty() {
+                    outline_transaction.commit();
+                }
+                return Ok(PropertyFold {
+                    items,
+                    next: tail.next,
+                    after_blocks: tail.after_blocks,
+                    tail_start: tail.tail_start,
+                });
+            }
         }
-        if let Some(kv) = directive_property_line(source.lines[cur].text) {
-            props.push(Property::parse2(kv));
-            span_end = source.lines[cur].end;
-            cur += 1;
-            continue;
-        }
-        break;
     }
-    Ok(PropertyFold {
-        props,
-        next: cur,
-        span_end,
-    })
 }
 
-fn fold_adjacent_properties_drawer(
+/// Debug check of the span model: entries match props one to one; drawer delimiters and
+/// entries are disjoint, ordered and inside the node; every byte of a line view inside the
+/// node is in one of them, so the rest is line terminators, a frame's stripped prefix, or
+/// folded blank lines. Debug-only and linear in the node's lines.
+#[cfg(debug_assertions)]
+fn debug_assert_property_spans(
     source: &Source<'_>,
-    opener: usize,
-    drawer_end_cursor: &mut usize,
-    property_end_cursor: &mut usize,
-    fence_cursor: &mut usize,
-    raw_html_scan: &mut RawHtmlScan,
-    outline: Option<&OutlineCollector>,
-) -> Option<(Vec<Property>, usize, usize)> {
-    let line = source.lines.get(opener)?;
-    if !org_properties_begin(line.text) || !drawer_opener_accepts_eol(line.eol) {
-        return None;
+    first: usize,
+    span: Span,
+    items: &PropertyItems,
+) {
+    assert_eq!(items.entries.len(), items.props.len());
+    let mut pieces: Vec<Span> = items.entries.iter().map(|e| e.line).collect();
+    for d in &items.drawers {
+        pieces.push(d.open);
+        pieces.push(d.close);
     }
-    let close = find_property_end(source, opener, property_end_cursor)?;
-    if range_has_lone_cr_before(&source.lines, opener, close) {
-        return None;
+    pieces.sort_by_key(|p| p.0);
+    let mut prev = span.0;
+    for p in &pieces {
+        assert!(
+            p.0 >= prev && p.0 <= p.1 && p.1 <= span.1,
+            "{pieces:?} in {span:?}"
+        );
+        prev = p.1;
     }
-    let mut props = Vec::new();
-    for body in &source.lines[opener + 1..close] {
-        crate::metrics::scan_work(1);
-        props.push(Property::parse1(drawer_property(body.text)?));
+    for e in &items.entries {
+        assert!(e.line.0 <= e.key.0 && e.key.1 <= e.value.0 && e.value.1 <= e.line.1);
     }
-    let outline_transaction = outline_transaction(outline);
-    let close_tail = property_close_span_and_tail(
-        source,
-        close,
-        "md",
-        drawer_end_cursor,
-        property_end_cursor,
-        fence_cursor,
-        raw_html_scan,
-        outline,
-    )
-    .ok()?;
-    if close_tail.tail_start.is_some() || !close_tail.after_blocks.is_empty() {
-        return None;
+    let mut j = 0usize;
+    for line in source.lines[first..]
+        .iter()
+        .take_while(|l| l.start < span.1)
+    {
+        let mut pos = line.start.max(span.0);
+        let end = (line.start + line.text.len()).min(span.1);
+        while pos < end {
+            while j < pieces.len() && pieces[j].1 <= pos {
+                j += 1;
+            }
+            assert!(
+                j < pieces.len() && pieces[j].0 <= pos,
+                "byte {pos} of {span:?} outside every delimiter and entry: {pieces:?}"
+            );
+            pos = pieces[j].1;
+        }
     }
-    outline_transaction.commit();
-    Some((props, close_tail.next, close_tail.span_end))
 }
 
-fn markdown_property_line(s: &str) -> Option<(String, String)> {
+// scan-owner: (a2) caller-owned line helper — one `::` search and value trim on one line
+fn markdown_property_ranges(s: &str) -> Option<(Range<usize>, Range<usize>)> {
     let start = mldoc_spaces_len(s);
-    let s = &s[start..];
-    let found = s.find("::");
-    crate::metrics::scan_work(found.map_or(s.len(), |p| p + 2));
+    let t = &s[start..];
+    let found = t.find("::");
+    crate::metrics::scan_work(found.map_or(t.len(), |p| p + 2));
     let pos = found?;
-    let key = &s[..pos];
+    let key = &t[..pos];
     if key.is_empty()
         || key
             .as_bytes()
@@ -1598,22 +1617,29 @@ fn markdown_property_line(s: &str) -> Option<(String, String)> {
     {
         return None;
     }
-    let rest = &s[pos + 2..];
-    if let Some(value) = rest.strip_prefix(' ') {
-        let value = &value[mldoc_spaces_len(value)..];
-        return Some((
-            key.to_string(),
-            trim_markdown_property_value(value).to_string(),
-        ));
+    let key = start..start + pos;
+    let rest = key.end + 2;
+    if s[rest..].starts_with(' ') {
+        let value_start = rest + 1 + mldoc_spaces_len(&s[rest + 1..]);
+        let (a, b) = trim_markdown_property_value(&s[value_start..]);
+        return Some((key, value_start + a..value_start + b));
     }
-    rest.as_bytes()
+    s[rest..]
+        .as_bytes()
         .iter()
         .all(|&b| mldoc_is_space(b))
-        .then(|| (key.to_string(), String::new()))
+        .then(|| (key, s.len()..s.len()))
 }
 
-fn directive_property_line(s: &str) -> Option<(String, String)> {
-    let rest = mldoc_trim_spaces_start(s).strip_prefix("#+")?;
+fn markdown_property_line(s: &str) -> Option<(String, String)> {
+    let (key, value) = markdown_property_ranges(s)?;
+    Some((s[key].to_string(), s[value].to_string()))
+}
+
+// scan-owner: (a2) caller-owned line helper — one `:` search on one line
+fn directive_property_ranges(s: &str) -> Option<(Range<usize>, Range<usize>)> {
+    let lead = mldoc_spaces_len(s);
+    let rest = s[lead..].strip_prefix("#+")?;
     let found = rest.find(':');
     crate::metrics::scan_work(found.map_or(rest.len(), |p| p + 1));
     let pos = found?;
@@ -1626,9 +1652,15 @@ fn directive_property_line(s: &str) -> Option<(String, String)> {
     {
         return None;
     }
-    let value = mldoc_trim_spaces_start(&rest[pos + 1..]);
-    crate::metrics::scan_work(key.len() + value.len());
-    Some((key.to_string(), value.to_string()))
+    let key = lead + 2..lead + 2 + pos;
+    let value_start = key.end + 1 + mldoc_spaces_len(&s[key.end + 1..]);
+    crate::metrics::scan_work(key.len() + s.len() - value_start);
+    Some((key, value_start..s.len()))
+}
+
+fn directive_property_line(s: &str) -> Option<(String, String)> {
+    let (key, value) = directive_property_ranges(s)?;
+    Some((s[key].to_string(), s[value].to_string()))
 }
 
 fn drawer_begin(s: &str) -> Option<String> {
@@ -1668,15 +1700,17 @@ fn find_property_end(source: &Source<'_>, opener: usize, cursor: &mut usize) -> 
 }
 
 struct PropertyCloseTail {
-    span_end: usize,
     next: usize,
     tail_start: Option<(usize, usize)>,
     after_blocks: Vec<Block>,
 }
 
-fn property_close_span_and_tail(
+/// The bytes after the node's last closer marker on line `close`, from `abs_end`: what
+/// `many1` left (a non-item suffix, or a bare CR) is the start of the next block.
+fn property_closer_tail(
     source: &Source<'_>,
     close: usize,
+    abs_end: usize,
     format: &str,
     drawer_end_cursor: &mut usize,
     property_end_cursor: &mut usize,
@@ -1685,93 +1719,62 @@ fn property_close_span_and_tail(
     outline: Option<&OutlineCollector>,
 ) -> Result<PropertyCloseTail, ()> {
     let line = &source.lines[close];
-    let rel_end = property_end_marker_len(line.text).ok_or(())?;
-    let abs_end = line.start + rel_end;
-    if rel_end < line.text.len() {
-        let tail = &line.text[rel_end..];
-        if let Some(split) = split_suffix_blocks(
-            source,
-            close,
-            abs_end,
-            format,
-            drawer_end_cursor,
-            property_end_cursor,
-            fence_cursor,
-            raw_html_scan,
-            outline,
-        ) {
-            return Ok(PropertyCloseTail {
-                span_end: abs_end,
-                next: split.next,
-                tail_start: split.tail_start,
-                after_blocks: split.blocks,
-            });
-        }
-        if line.eol == Eol::Cr && format != "org" && markdown_property_line(tail).is_some() {
-            return Ok(PropertyCloseTail {
-                span_end: abs_end,
-                next: close + 1,
-                tail_start: Some((close, abs_end)),
-                after_blocks: Vec::new(),
-            });
-        }
-        if invalid_raw_html_tail_at(source, close, abs_end, raw_html_scan) {
-            return Ok(PropertyCloseTail {
-                span_end: abs_end,
-                next: close + 1,
-                tail_start: Some((close, abs_end)),
-                after_blocks: Vec::new(),
-            });
-        }
-        if unclosed_displayed_math_tail_at(source, close, abs_end)
-            || rejected_fence_tail_at(source, close, abs_end, fence_cursor)
-            || rejected_table_tail_at(source, close, abs_end, format)
-            || rejected_regular_list_tail_at(source, close, abs_end, format)
-            || unclosed_markdown_drawer_tail_at(source, close, abs_end, format)
-            || rejected_markdown_property_tail_at(source, close, abs_end, format)
-            || rejected_directive_property_tail_at(source, close, abs_end)
-            || rejected_blockquote_tail_at(source, close, abs_end, format)
-            || malformed_latex_tail_at(source, close, abs_end)
-            || rejected_begin_tail_at(source, close, abs_end)
-        {
-            return Ok(PropertyCloseTail {
-                span_end: abs_end,
-                next: close + 1,
-                tail_start: Some((close, abs_end)),
-                after_blocks: Vec::new(),
-            });
-        }
-        if directive_line(tail).is_some()
-            || comment_line(tail, format).is_some()
-            || heading_start(tail, format)
-            || property_or_drawer_start(tail, format)
-            || raw_html_tail_start(tail)
-            || could_start_non_paragraph(tail, format)
-        {
-            return Err(());
-        }
-        Ok(PropertyCloseTail {
-            span_end: abs_end,
-            next: close + 1,
-            tail_start: Some((close, abs_end)),
-            after_blocks: Vec::new(),
-        })
-    } else if line.eol == Eol::Cr {
+    let tail = &line.text[abs_end - line.start..];
+    let paragraph_tail = PropertyCloseTail {
+        next: close + 1,
+        tail_start: Some((close, abs_end)),
+        after_blocks: Vec::new(),
+    };
+    if tail.is_empty() {
         // `p' = p <* spaces <* string_ci end_mark <* optional eol`: a bare CR is not an eol.
-        Ok(PropertyCloseTail {
-            span_end: abs_end,
-            next: close + 1,
-            tail_start: Some((close, abs_end)),
-            after_blocks: Vec::new(),
-        })
-    } else {
-        Ok(PropertyCloseTail {
-            span_end: line.end,
-            next: close + 1,
-            tail_start: None,
-            after_blocks: Vec::new(),
-        })
+        return Ok(paragraph_tail);
     }
+    if let Some(split) = split_suffix_blocks(
+        source,
+        close,
+        abs_end,
+        format,
+        drawer_end_cursor,
+        property_end_cursor,
+        fence_cursor,
+        raw_html_scan,
+        outline,
+    ) {
+        return Ok(PropertyCloseTail {
+            next: split.next,
+            tail_start: split.tail_start,
+            after_blocks: split.blocks,
+        });
+    }
+    if line.eol == Eol::Cr && format != "org" && markdown_property_line(tail).is_some() {
+        return Ok(paragraph_tail);
+    }
+    if invalid_raw_html_tail_at(source, close, abs_end, raw_html_scan) {
+        return Ok(paragraph_tail);
+    }
+    if unclosed_displayed_math_tail_at(source, close, abs_end)
+        || rejected_fence_tail_at(source, close, abs_end, fence_cursor)
+        || rejected_table_tail_at(source, close, abs_end, format)
+        || rejected_regular_list_tail_at(source, close, abs_end, format)
+        || unclosed_markdown_drawer_tail_at(source, close, abs_end, format)
+        || rejected_markdown_property_tail_at(source, close, abs_end, format)
+        || rejected_directive_property_tail_at(source, close, abs_end)
+        || rejected_blockquote_tail_at(source, close, abs_end, format)
+        || malformed_latex_tail_at(source, close, abs_end)
+        || rejected_begin_tail_at(source, close, abs_end)
+    {
+        return Ok(paragraph_tail);
+    }
+    if directive_line(tail).is_some()
+        || comment_line(tail, format).is_some()
+        || heading_start(tail, format)
+        || property_or_drawer_start(tail, format)
+        || raw_html_tail_start(tail)
+        || could_start_non_paragraph(tail, format)
+    {
+        return Err(());
+    }
+    Ok(paragraph_tail)
 }
 
 fn property_end_marker_len(text: &str) -> Option<usize> {
@@ -1809,7 +1812,8 @@ fn markdown_property_non_space_eol(b: u8) -> bool {
     !mldoc_is_space(b) && b != b'\n' && b != b'\r'
 }
 
-fn trim_markdown_property_value(s: &str) -> &str {
+/// `String.trim` bounds `(start, end)` of a Markdown property value within `s`.
+fn trim_markdown_property_value(s: &str) -> (usize, usize) {
     let bytes = s.as_bytes();
     let mut start = 0usize;
     let mut end = bytes.len();
@@ -1822,7 +1826,7 @@ fn trim_markdown_property_value(s: &str) -> &str {
     }
     let trailing_work = bytes.len() - end + usize::from(end > start);
     crate::metrics::scan_work(leading_work + trailing_work);
-    &s[start..end]
+    (start, end)
 }
 
 #[inline]
@@ -3306,7 +3310,7 @@ fn rewrite_callout_suppressed_blocks(
                     )?);
                 }
             }
-            Block::Properties { props, span } => {
+            Block::Properties { props, span, .. } => {
                 if props.iter().all(Property::is_parse2) {
                     rewritten.push(paragraph_from_body_span(body, format, *span)?);
                 } else if format == "org" {
@@ -3802,6 +3806,13 @@ fn trim_callout_hiccup_spans(blocks: &mut [Block], source_input: &str) {
 
 fn restore_transformed_leaf_block_span_starts(blocks: &mut [Block], source_input: &str) {
     for block in blocks {
+        for_each_part_span(block, |part, line_like| {
+            if line_like {
+                let mut restored = Some(*part);
+                restore_span_start_to_line_indent(&mut restored, source_input);
+                *part = restored.unwrap_or(*part);
+            }
+        });
         match block {
             Block::Src { span, .. }
             | Block::Export { span, .. }
@@ -4895,7 +4906,7 @@ fn rewrite_list_item_suppressed_blocks(
                     SuppressedContentContext::ListContent(mode),
                 )?);
             }
-            Block::Properties { props, span } => {
+            Block::Properties { props, span, .. } => {
                 if props.iter().all(Property::is_parse2) {
                     let block = paragraph_from_body_span(body, format, *span)?;
                     rewritten.push(block);
@@ -6685,14 +6696,12 @@ fn bounded_split_suffix_blocks(
     let rel = title_start.checked_sub(line.start)?;
     let title = line.text.get(rel..)?;
 
-    if let Some((name, value)) = directive_line(title) {
+    if directive_line(title).is_some() {
         let (span_end, next) = directive_span_end(&source.lines, line_idx);
         return Some(BoundedSplit {
-            blocks: vec![Block::Directive {
-                name,
-                value,
-                span: Some(Span(title_start, span_end)),
-            }],
+            blocks: directive_block(line, title_start, span_end)
+                .into_iter()
+                .collect(),
             next,
             tail_start: None,
         });
@@ -8163,6 +8172,10 @@ fn offset_outline_headers(headers: &mut [OutlineHeader], delta: usize) {
 }
 
 fn offset_block(block: &mut Block, delta: usize) {
+    for_each_part_span(block, |part, _| {
+        part.0 += delta;
+        part.1 += delta;
+    });
     match block {
         Block::Paragraph { inline, span } => {
             offset_inlines(inline, delta);
@@ -8216,6 +8229,46 @@ fn offset_block(block: &mut Block, delta: usize) {
     }
 }
 
+/// Every part span a leaf block carries besides its node span, with whether it starts a
+/// source line's worth of bytes (`open`, `close`, an entry or directive `line`) rather than
+/// naming exact token bytes (`key`, `value`). Passes that move node spans move these too.
+fn for_each_part_span(block: &mut Block, mut f: impl FnMut(&mut Span, bool)) {
+    match block {
+        Block::Properties {
+            drawers, entries, ..
+        } => {
+            for d in drawers {
+                f(&mut d.open, true);
+                f(&mut d.close, true);
+            }
+            for e in entries {
+                f(&mut e.line, true);
+                f(&mut e.key, false);
+                f(&mut e.value, false);
+            }
+        }
+        Block::Drawer { open, close, .. } => {
+            for part in [open, close].into_iter().flatten() {
+                f(part, true);
+            }
+        }
+        Block::Directive {
+            line,
+            key,
+            value_span,
+            ..
+        } => {
+            if let Some(line) = line {
+                f(line, true);
+            }
+            for part in [key, value_span].into_iter().flatten() {
+                f(part, false);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn offset_list_items(items: &mut [ListItem], delta: usize) {
     for item in items {
         offset_blocks(&mut item.content, delta);
@@ -8256,6 +8309,7 @@ fn remap_block_from_origin(
     origin: &OriginMap,
     inline_cursor: &mut OriginCursor,
 ) {
+    for_each_part_span(block, |part, _| *part = origin_span_indexed(*part, origin));
     match block {
         Block::Paragraph { inline, span } => {
             crate::source_map::remap_inlines(
@@ -8557,8 +8611,61 @@ fn offset_inline(node: &mut Inline, delta: usize) {
 
 #[cfg(test)]
 mod tests {
-    use super::try_parse;
+    use super::try_parse as try_parse_with_parts;
     use crate::projection::{Block, Inline, ListItem, Property, Span};
+
+    /// The parse with every delimiter, entry and directive part span cleared: the tests that
+    /// pin node shape and node spans; part spans have their own tests in `part_span_tests`.
+    fn try_parse(input: &str, format: &str) -> Option<Vec<Block>> {
+        let mut blocks = try_parse_with_parts(input, format)?;
+        clear_part_spans(&mut blocks);
+        Some(blocks)
+    }
+
+    fn parse(input: &str, format: &str) -> Vec<Block> {
+        let mut blocks = crate::parse(input, format);
+        clear_part_spans(&mut blocks);
+        blocks
+    }
+
+    fn clear_part_spans(blocks: &mut [Block]) {
+        for block in blocks {
+            match block {
+                Block::Properties {
+                    drawers, entries, ..
+                } => {
+                    drawers.clear();
+                    entries.clear();
+                }
+                Block::Drawer { open, close, .. } => {
+                    *open = None;
+                    *close = None;
+                }
+                Block::Directive {
+                    line,
+                    key,
+                    value_span,
+                    ..
+                } => {
+                    *line = None;
+                    *key = None;
+                    *value_span = None;
+                }
+                Block::Quote { children, .. } | Block::Custom { children, .. } => {
+                    clear_part_spans(children)
+                }
+                Block::List { items, .. } => clear_item_part_spans(items),
+                _ => {}
+            }
+        }
+    }
+
+    fn clear_item_part_spans(items: &mut [ListItem]) {
+        for item in items {
+            clear_part_spans(&mut item.content);
+            clear_item_part_spans(&mut item.items);
+        }
+    }
 
     fn hr(start: usize, end: usize) -> Block {
         Block::Hr {
@@ -8645,6 +8752,9 @@ mod tests {
             name: name.into(),
             value: value.into(),
             span: None,
+            line: None,
+            key: None,
+            value_span: None,
         }
     }
 
@@ -8776,12 +8886,9 @@ mod tests {
     fn markdown_leaf_documents_include_paragraphs_and_blank_lines() {
         assert_eq!(
             try_parse("hello\n---\nworld", "md"),
-            Some(crate::parse("hello\n---\nworld", "md"))
+            Some(parse("hello\n---\nworld", "md"))
         );
-        assert_eq!(
-            try_parse("\n---\n", "md"),
-            Some(crate::parse("\n---\n", "md"))
-        );
+        assert_eq!(try_parse("\n---\n", "md"), Some(parse("\n---\n", "md")));
         assert_eq!(
             try_parse("---\r", "md"),
             Some(vec![Block::Paragraph {
@@ -8789,10 +8896,7 @@ mod tests {
                 span: Some(Span(0, 4)),
             }])
         );
-        assert_eq!(
-            try_parse("a\r\nb", "md"),
-            Some(crate::parse("a\r\nb", "md"))
-        );
+        assert_eq!(try_parse("a\r\nb", "md"), Some(parse("a\r\nb", "md")));
     }
 
     #[test]
@@ -8823,10 +8927,7 @@ mod tests {
 
     #[test]
     fn markdown_regular_list_leaf_documents_are_owned_by_v2() {
-        assert_eq!(
-            try_parse("* item\n", "md"),
-            Some(crate::parse("* item\n", "md"))
-        );
+        assert_eq!(try_parse("* item\n", "md"), Some(parse("* item\n", "md")));
     }
 
     #[test]
@@ -8854,7 +8955,7 @@ mod tests {
 
         assert_eq!(
             try_parse("---\na: b\n---\n> q", "md"),
-            Some(crate::parse("---\na: b\n---\n> q", "md")),
+            Some(parse("---\na: b\n---\n> q", "md")),
             "front matter suffix blockquotes are now owned"
         );
     }
@@ -8876,7 +8977,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -8890,6 +8991,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 paragraph("tail", "md", 24, 28),
             ])
@@ -8902,6 +9005,8 @@ mod tests {
                     Property::parse2(("A".into(), "b".into())),
                 ],
                 span: Some(Span(0, 30)),
+                drawers: Vec::new(),
+                entries: Vec::new(),
             }])
         );
         assert_eq!(
@@ -8912,6 +9017,8 @@ mod tests {
                     Property::parse1(("key".into(), "value".into())),
                 ],
                 span: Some(Span(0, 35)),
+                drawers: Vec::new(),
+                entries: Vec::new(),
             }])
         );
         assert_eq!(
@@ -8920,6 +9027,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 raw_html("<div>x</div>", 24, 36),
             ])
@@ -8930,6 +9039,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 Block::Src {
                     lang: String::new(),
@@ -8944,6 +9055,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 footnote("1", "body", "md", 30, 24, 34),
             ])
@@ -8954,6 +9067,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 quote_plain_zero_break("quote", 26, 31, 24, 31),
             ])
@@ -8964,6 +9079,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 Block::DisplayedMath {
                     text: "x".into(),
@@ -8980,6 +9097,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("key".into(), "value".into()))],
                     span: Some(Span(0, 30)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 example("x\n", 30, 61),
             ])
@@ -8990,6 +9109,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 custom("note", Vec::new(), 24, 47),
             ])
@@ -9000,6 +9121,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("key".into(), "value".into()))],
                     span: Some(Span(0, 30)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 footnote("1", "body", "org", 37, 30, 41),
             ])
@@ -9010,6 +9133,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("key".into(), "value".into()))],
                     span: Some(Span(0, 30)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 quote_plain_zero_break("quote", 32, 37, 30, 37),
             ])
@@ -9020,6 +9145,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("key".into(), "value".into()))],
                     span: Some(Span(0, 30)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 Block::DisplayedMath {
                     text: "x".into(),
@@ -9033,6 +9160,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 paragraph("tail", "org", 24, 28),
             ])
@@ -9045,6 +9174,8 @@ mod tests {
                     Property::parse2(("BEGIN_X".into(), "y".into())),
                 ],
                 span: Some(Span(0, 36)),
+                drawers: Vec::new(),
+                entries: Vec::new(),
             }])
         );
         assert_eq!(
@@ -9053,6 +9184,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("k".into(), "v".into()))],
                     span: Some(Span(0, 25)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 paragraph("\nplain", "org", 25, 31),
             ])
@@ -9063,6 +9196,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 hr(24, 27),
             ])
@@ -9073,6 +9208,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 hr(24, 29),
             ])
@@ -9084,7 +9221,7 @@ mod tests {
         for (input, format) in [(":LOGBOOK:\nCLOCK: x", "md")] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -9102,6 +9239,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 6)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 paragraph("b:: 2\ntail", "md", 6, 16),
             ])
@@ -9115,6 +9254,8 @@ mod tests {
                         Property::parse2(("b".into(), "2".into())),
                     ],
                     span: Some(Span(0, 13)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 paragraph("tail", "md", 13, 17),
             ])
@@ -9125,6 +9266,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse2(("BEGIN_x".into(), "no".into()))],
                     span: Some(Span(0, 14)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 paragraph("tail", "md", 14, 18),
             ])
@@ -9139,6 +9282,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 6)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 paragraph(":PROPERTIES:\n:k: v\n:END:", "md", 6, 30),
             ])
@@ -9167,6 +9312,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 25)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 example("PROPERTIES:\n", 25, 38),
                 example("k: v\n", 38, 44),
@@ -9183,6 +9330,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 comment("c", 24, 33),
                 paragraph("\nnext", "md", 33, 38),
@@ -9194,6 +9343,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 paragraph("key:: v\ntail", "md", 24, 36),
             ])
@@ -9204,6 +9355,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 example("x\n", 24, 27),
             ])
@@ -9255,6 +9408,8 @@ mod tests {
                     Block::Properties {
                         props: vec![Property::parse1(("a".into(), "1".into()))],
                         span: Some(Span(0, 24)),
+                        drawers: Vec::new(),
+                        entries: Vec::new(),
                     },
                     paragraph(tail, format, 24, end),
                 ]),
@@ -9267,6 +9422,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 paragraph("```\nx", "md", 24, 29),
             ])
@@ -9277,6 +9434,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 Block::Heading {
                     level: 1,
@@ -9299,6 +9458,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 Block::Bullet {
                     level: 1,
@@ -9321,6 +9482,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 comment("c", 24, 27),
             ])
@@ -9331,6 +9494,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 Block::Bullet {
                     level: 1,
@@ -9375,6 +9540,8 @@ mod tests {
                 Block::Properties {
                     props: vec![Property::parse1(("a".into(), "1".into()))],
                     span: Some(Span(0, 24)),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 },
                 heading_text(1, Some(1), "<foo>x</foo>", "md", 26, 24, 38),
             ])
@@ -9439,7 +9606,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -9490,11 +9657,11 @@ mod tests {
         );
         assert_eq!(
             try_parse("* [^1]: body", "org"),
-            Some(crate::parse("* [^1]: body", "org"))
+            Some(parse("* [^1]: body", "org"))
         );
         assert_eq!(
             try_parse("- # [^1]: b", "md"),
-            Some(crate::parse("- # [^1]: b", "md"))
+            Some(parse("- # [^1]: b", "md"))
         );
         assert_eq!(
             try_parse("# #+END_NOTE", "md"),
@@ -9726,7 +9893,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -9752,7 +9919,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -9831,11 +9998,11 @@ mod tests {
         );
         assert_eq!(
             try_parse("<div>x</div>[:div]", "md"),
-            Some(crate::parse("<div>x</div>[:div]", "md"))
+            Some(parse("<div>x</div>[:div]", "md"))
         );
         assert_eq!(
             try_parse("<div>x</div>[:div]", "org"),
-            Some(crate::parse("<div>x</div>[:div]", "org"))
+            Some(parse("<div>x</div>[:div]", "org"))
         );
         assert_eq!(
             try_parse("<div>x</div># <foo>x</foo>", "md"),
@@ -9894,7 +10061,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10000,7 +10167,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10023,11 +10190,11 @@ mod tests {
     fn special_callout_containers_use_special_body_parser() {
         assert_eq!(
             try_parse("#+BEGIN_SRC\n#+END_SRC", "md"),
-            Some(crate::parse("#+BEGIN_SRC\n#+END_SRC", "md"))
+            Some(parse("#+BEGIN_SRC\n#+END_SRC", "md"))
         );
         assert_eq!(
             try_parse("#+BEGIN_EXAMPLE\n#+END_EXAMPLE", "org"),
-            Some(crate::parse("#+BEGIN_EXAMPLE\n#+END_EXAMPLE", "org"))
+            Some(parse("#+BEGIN_EXAMPLE\n#+END_EXAMPLE", "org"))
         );
     }
 
@@ -10048,7 +10215,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10159,7 +10326,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10317,7 +10484,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10332,7 +10499,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10392,43 +10559,43 @@ mod tests {
         );
         assert_eq!(
             try_parse("[:div]$$x$$#+BEGIN_SRC\nx\n#+END_SRC", "md"),
-            Some(crate::parse("[:div]$$x$$#+BEGIN_SRC\nx\n#+END_SRC", "md"))
+            Some(parse("[:div]$$x$$#+BEGIN_SRC\nx\n#+END_SRC", "md"))
         );
         assert_eq!(
             try_parse("[:div][^1]: body", "md"),
-            Some(crate::parse("[:div][^1]: body", "md"))
+            Some(parse("[:div][^1]: body", "md"))
         );
         assert_eq!(
             try_parse("[:div][^1]: b", "md"),
-            Some(crate::parse("[:div][^1]: b", "md"))
+            Some(parse("[:div][^1]: b", "md"))
         );
         assert_eq!(
             try_parse("[:div]$$x$$[^1]: body", "md"),
-            Some(crate::parse("[:div]$$x$$[^1]: body", "md"))
+            Some(parse("[:div]$$x$$[^1]: body", "md"))
         );
         assert_eq!(
             try_parse("[:div]$$x$$[^1]: b", "md"),
-            Some(crate::parse("[:div]$$x$$[^1]: b", "md"))
+            Some(parse("[:div]$$x$$[^1]: b", "md"))
         );
         assert_eq!(
             try_parse("[:div]$$x$$key:: value", "md"),
-            Some(crate::parse("[:div]$$x$$key:: value", "md"))
+            Some(parse("[:div]$$x$$key:: value", "md"))
         );
         assert_eq!(
             try_parse("[:div]$$x$$[fn:1] body", "org"),
-            Some(crate::parse("[:div]$$x$$[fn:1] body", "org"))
+            Some(parse("[:div]$$x$$[fn:1] body", "org"))
         );
         assert_eq!(
             try_parse("[:div]$$x$$:PROPERTIES:\n:END:", "org"),
-            Some(crate::parse("[:div]$$x$$:PROPERTIES:\n:END:", "org"))
+            Some(parse("[:div]$$x$$:PROPERTIES:\n:END:", "org"))
         );
         assert_eq!(
             try_parse("[:div]> quote", "md"),
-            Some(crate::parse("[:div]> quote", "md"))
+            Some(parse("[:div]> quote", "md"))
         );
         assert_eq!(
             try_parse("[:div]$$x$$> quote", "md"),
-            Some(crate::parse("[:div]$$x$$> quote", "md"))
+            Some(parse("[:div]$$x$$> quote", "md"))
         );
         assert_eq!(
             try_parse("[:div]<kbd>x</kbd>", "md"),
@@ -10483,7 +10650,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10502,7 +10669,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10513,7 +10680,7 @@ mod tests {
         for (input, format) in [("```\nx", "md"), ("~~~\nx", "org")] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10591,7 +10758,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10607,7 +10774,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10687,15 +10854,12 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, "org"),
-                Some(crate::parse(input, "org")),
+                Some(parse(input, "org")),
                 "{input:?}"
             );
         }
 
-        assert_eq!(
-            try_parse(": text", "md"),
-            Some(crate::parse(": text", "md"))
-        );
+        assert_eq!(try_parse(": text", "md"), Some(parse(": text", "md")));
         assert_eq!(try_parse(":    x", "org"), Some(vec![example("x\n", 0, 6)]));
         assert_eq!(
             try_parse(": a b  ", "org"),
@@ -10748,7 +10912,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10810,7 +10974,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10884,7 +11048,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -10922,7 +11086,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -11033,7 +11197,7 @@ mod tests {
 
         assert_eq!(
             try_parse("+ #+results:", "md"),
-            Some(crate::parse("+ #+results:", "md"))
+            Some(parse("+ #+results:", "md"))
         );
     }
 
@@ -11235,15 +11399,15 @@ mod tests {
     fn regular_list_loose_child_item_failures_fall_through_to_paragraph() {
         assert_eq!(
             try_parse("* a\n  12bad", "md"),
-            Some(crate::parse("* a\n  12bad", "md"))
+            Some(parse("* a\n  12bad", "md"))
         );
         assert_eq!(
             try_parse("- a\n  12bad", "org"),
-            Some(crate::parse("- a\n  12bad", "org"))
+            Some(parse("- a\n  12bad", "org"))
         );
         assert_eq!(
             try_parse("* a\n* b\n  5x", "md"),
-            Some(crate::parse("* a\n* b\n  5x", "md"))
+            Some(parse("* a\n* b\n  5x", "md"))
         );
         for input in [
             "- a\n  - nested",
@@ -11254,7 +11418,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, "org"),
-                Some(crate::parse(input, "org")),
+                Some(parse(input, "org")),
                 "{input:?}"
             );
         }
@@ -11277,7 +11441,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, "md"),
-                Some(crate::parse(input, "md")),
+                Some(parse(input, "md")),
                 "{input:?}"
             );
         }
@@ -11299,7 +11463,7 @@ mod tests {
         );
         assert_eq!(
             try_parse("* a\n: def", "md"),
-            Some(crate::parse("* a\n: def", "md")),
+            Some(parse("* a\n: def", "md")),
             "regular Markdown lists now win before Markdown definition lists"
         );
         assert_eq!(
@@ -11312,12 +11476,12 @@ mod tests {
         );
         assert_eq!(
             try_parse("[:nope]\n: def", "md"),
-            Some(crate::parse("[:nope]\n: def", "md")),
+            Some(parse("[:nope]\n: def", "md")),
             "invalid hiccup heads still fall through to Markdown definition lists"
         );
         assert_eq!(
             try_parse("term\n: definition", "org"),
-            Some(crate::parse("term\n: definition", "org"))
+            Some(parse("term\n: definition", "org"))
         );
     }
 
@@ -11334,7 +11498,7 @@ mod tests {
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -11404,7 +11568,7 @@ mod tests {
         for (input, format) in [("| a | b", "md"), ("|---", "md")] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -11432,7 +11596,7 @@ y=2
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -11455,7 +11619,7 @@ y=2
         for (input, format) in [(r"\begin{}x\end{}", "md"), ("\\begin{eq\nx", "md")] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -11508,7 +11672,7 @@ y=2
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -11528,7 +11692,7 @@ y=2
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -11618,6 +11782,9 @@ y=2
                     name: "TITLE".into(),
                     value: "x".into(),
                     span: Some(Span(2, 13)),
+                    line: None,
+                    key: None,
+                    value_span: None,
                 },
             ])
         );
@@ -11740,7 +11907,7 @@ y=2
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -11802,7 +11969,7 @@ y=2
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{format} {input:?}"
             );
         }
@@ -11819,7 +11986,7 @@ y=2
         ] {
             assert_eq!(
                 try_parse(input, format),
-                Some(crate::parse(input, format)),
+                Some(parse(input, format)),
                 "{input:?}"
             );
         }
@@ -11830,6 +11997,9 @@ y=2
                     name: "A".into(),
                     value: "b".into(),
                     span: Some(Span(0, 8)),
+                    line: None,
+                    key: None,
+                    value_span: None,
                 },
                 paragraph("text", "md", 8, 12),
             ])
@@ -11841,6 +12011,9 @@ y=2
                     name: "A".into(),
                     value: "b".into(),
                     span: Some(Span(0, 10)),
+                    line: None,
+                    key: None,
+                    value_span: None,
                 },
                 paragraph("text", "md", 10, 14),
             ])
@@ -11859,14 +12032,13 @@ y=2
                 Some(vec![Block::Properties {
                     props: vec![Property::parse2((key.into(), value.into()))],
                     span: Some(Span(0, input.len())),
+                    drawers: Vec::new(),
+                    entries: Vec::new(),
                 }]),
                 "{format} {input:?}"
             );
         }
-        assert_eq!(
-            try_parse("#+: empty", "md"),
-            Some(crate::parse("#+: empty", "md"))
-        );
+        assert_eq!(try_parse("#+: empty", "md"), Some(parse("#+: empty", "md")));
 
         let input = "#+BEGIN_x: no\n\ntext";
         let blocks = try_parse(input, "md").unwrap();
@@ -11902,12 +12074,9 @@ y=2
             try_parse("# c\n\ntext", "org"),
             Some(vec![comment("c", 0, 5), paragraph("text", "org", 5, 9),])
         );
-        assert_eq!(
-            try_parse("\n# c", "org"),
-            Some(crate::parse("\n# c", "org"))
-        );
+        assert_eq!(try_parse("\n# c", "org"), Some(parse("\n# c", "org")));
         for input in ["# ", "#c", "## c"] {
-            assert_eq!(try_parse(input, "org"), Some(crate::parse(input, "org")));
+            assert_eq!(try_parse(input, "org"), Some(parse(input, "org")));
         }
 
         assert_eq!(try_parse("[//]: # c", "md"), Some(vec![comment("c", 0, 9)]));
@@ -11931,10 +12100,7 @@ y=2
                 hr(10, 13),
             ])
         );
-        assert_eq!(
-            try_parse("[//]: #", "md"),
-            Some(crate::parse("[//]: #", "md"))
-        );
+        assert_eq!(try_parse("[//]: #", "md"), Some(parse("[//]: #", "md")));
         assert_eq!(
             try_parse("<!--\nx\n-->\ny", "md"),
             Some(vec![
@@ -11947,14 +12113,8 @@ y=2
     #[test]
     fn org_hr_is_exactly_five_dashes() {
         assert_eq!(try_parse("-----\n", "org"), Some(vec![hr(0, 6)]));
-        assert_eq!(
-            try_parse("---\n", "org"),
-            Some(crate::parse("---\n", "org"))
-        );
-        assert_eq!(
-            try_parse("------\n", "org"),
-            Some(crate::parse("------\n", "org"))
-        );
+        assert_eq!(try_parse("---\n", "org"), Some(parse("---\n", "org")));
+        assert_eq!(try_parse("------\n", "org"), Some(parse("------\n", "org")));
     }
 
     #[test]

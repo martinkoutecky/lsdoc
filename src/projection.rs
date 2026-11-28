@@ -416,6 +416,44 @@ impl PartialEq<Property> for (String, String) {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct Span(pub usize, pub usize);
 
+/// Delimiters of one `:PROPERTIES:` drawer inside a [`Block::Properties`] node.
+///
+/// `open` runs from the opener's first byte (the line start, or the byte right after a
+/// preceding `:END:` on the same line) through its terminator. `close` runs from the closer
+/// line's first byte (leading spaces included) through the `:END:` marker, plus the line
+/// terminator when that terminator lies inside the node. Bytes after the marker that the
+/// parser makes a node of, or folds as a further entry, are never part of `close`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DrawerSpan {
+    pub open: Span,
+    pub close: Span,
+}
+
+/// Which syntax an entry of a [`Block::Properties`] node was written in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntrySyntax {
+    /// `:key: value` inside a `:PROPERTIES:` drawer.
+    Drawer,
+    /// Markdown `key:: value`.
+    Markdown,
+    /// `#+key: value`.
+    Directive,
+}
+
+/// The bytes one property entry occupies.
+///
+/// `line` runs from the entry's first byte (mid-line when it follows `:END:` on the same
+/// line) through its terminator, never into the blank lines a `#+key:` entry folds after it.
+/// `key` and `value` are exactly the bytes of the parsed key and value strings; an empty
+/// value is an empty span where the value would begin.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EntrySpan {
+    pub line: Span,
+    pub key: Span,
+    pub value: Span,
+    pub syntax: EntrySyntax,
+}
+
 /// Exact text-to-source byte mapping for transformed `plain` nodes.
 /// Serializes as `[text_off, src_off, len]`.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -660,6 +698,13 @@ pub enum Block {
         name: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Opener line `:NAME:` from its first byte through its terminator.
+        #[serde(skip)]
+        open: Option<Span>,
+        /// Closer line from its first byte through the `:END:` marker and the trailing
+        /// OCaml-trim bytes the closer accepts, plus its terminator when the node ends after it.
+        #[serde(skip)]
+        close: Option<Span>,
     },
     /// Org keyword line `#+KEY: value` (mldoc `Directive`).
     #[serde(rename = "directive")]
@@ -668,6 +713,16 @@ pub enum Block {
         value: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// The directive's own bytes through its terminator; never the blank lines the
+        /// node span folds after it.
+        #[serde(skip)]
+        line: Option<Span>,
+        /// The bytes of `name`.
+        #[serde(skip)]
+        key: Option<Span>,
+        /// The bytes of `value`.
+        #[serde(skip)]
+        value_span: Option<Span>,
     },
     /// Org comment line `# text` (mldoc `Comment`). `text` is the raw content after
     /// `#` + spaces (leading stripped, trailing kept); not inline-parsed, not rendered.
@@ -698,6 +753,12 @@ pub enum Block {
         props: Vec<Property>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Delimiters of every `:PROPERTIES:` drawer folded into this node, in source order.
+        #[serde(skip)]
+        drawers: Vec<DrawerSpan>,
+        /// One per `props` element, same order: the bytes the parser took for that entry.
+        #[serde(skip)]
+        entries: Vec<EntrySpan>,
     },
     #[serde(rename = "hr")]
     Hr {

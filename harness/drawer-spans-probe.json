@@ -1,0 +1,2422 @@
+[
+ {
+  "id": "shared-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END:\nafter"
+ },
+ {
+  "id": "shared-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END:\r\nafter"
+ },
+ {
+  "id": "shared-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "shared-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END:\nafter"
+ },
+ {
+  "id": "shared-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END:\r\nafter"
+ },
+ {
+  "id": "shared-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "shared-sp-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:  :PROPERTIES:\n:b: B\n:END:\nafter"
+ },
+ {
+  "id": "shared-sp-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:  :PROPERTIES:\r\n:b: B\r\n:END:\r\nafter"
+ },
+ {
+  "id": "shared-sp-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:  :PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "shared-sp-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:  :PROPERTIES:\n:b: B\n:END:\nafter"
+ },
+ {
+  "id": "shared-sp-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:  :PROPERTIES:\r\n:b: B\r\n:END:\r\nafter"
+ },
+ {
+  "id": "shared-sp-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:  :PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "shared-tail-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END: rest\nafter"
+ },
+ {
+  "id": "shared-tail-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END: rest\r\nafter"
+ },
+ {
+  "id": "shared-tail-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END: rest\rafter"
+ },
+ {
+  "id": "shared-tail-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END: rest\nafter"
+ },
+ {
+  "id": "shared-tail-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END: rest\r\nafter"
+ },
+ {
+  "id": "shared-tail-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END: rest\rafter"
+ },
+ {
+  "id": "shared-stray-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\nstray\n:END:\nafter"
+ },
+ {
+  "id": "shared-stray-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\nstray\r\n:END:\r\nafter"
+ },
+ {
+  "id": "shared-stray-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\rstray\r:END:\rafter"
+ },
+ {
+  "id": "shared-stray-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\nstray\n:END:\nafter"
+ },
+ {
+  "id": "shared-stray-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\nstray\r\n:END:\r\nafter"
+ },
+ {
+  "id": "shared-stray-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\rstray\r:END:\rafter"
+ },
+ {
+  "id": "shared-three-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END::PROPERTIES:\n:c: C\n:END:\nafter"
+ },
+ {
+  "id": "shared-three-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END::PROPERTIES:\r\n:c: C\r\n:END:\r\nafter"
+ },
+ {
+  "id": "shared-three-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END::PROPERTIES:\r:c: C\r:END:\rafter"
+ },
+ {
+  "id": "shared-three-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END::PROPERTIES:\n:c: C\n:END:\nafter"
+ },
+ {
+  "id": "shared-three-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END::PROPERTIES:\r\n:c: C\r\n:END:\r\nafter"
+ },
+ {
+  "id": "shared-three-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END::PROPERTIES:\r:c: C\r:END:\rafter"
+ },
+ {
+  "id": "shared-dir-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END:#+x: y\nafter"
+ },
+ {
+  "id": "shared-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END:#+x: y\r\nafter"
+ },
+ {
+  "id": "shared-dir-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END:#+x: y\rafter"
+ },
+ {
+  "id": "shared-dir-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END:#+x: y\nafter"
+ },
+ {
+  "id": "shared-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END:#+x: y\r\nafter"
+ },
+ {
+  "id": "shared-dir-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END:#+x: y\rafter"
+ },
+ {
+  "id": "rest-dir-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: rest\n#+x: y\nafter"
+ },
+ {
+  "id": "rest-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n#+x: y\r\nafter"
+ },
+ {
+  "id": "rest-dir-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\r#+x: y\rafter"
+ },
+ {
+  "id": "rest-dir-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: rest\n#+x: y\nafter"
+ },
+ {
+  "id": "rest-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n#+x: y\r\nafter"
+ },
+ {
+  "id": "rest-dir-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\r#+x: y\rafter"
+ },
+ {
+  "id": "rest-drawer-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: rest\n:PROPERTIES:\n:b: B\n:END:\nafter"
+ },
+ {
+  "id": "rest-drawer-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\nafter"
+ },
+ {
+  "id": "rest-drawer-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\r:PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "rest-drawer-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: rest\n:PROPERTIES:\n:b: B\n:END:\nafter"
+ },
+ {
+  "id": "rest-drawer-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\nafter"
+ },
+ {
+  "id": "rest-drawer-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\r:PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "rest-mdrow-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: rest\nb:: B\nafter"
+ },
+ {
+  "id": "rest-mdrow-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\nb:: B\r\nafter"
+ },
+ {
+  "id": "rest-mdrow-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\rb:: B\rafter"
+ },
+ {
+  "id": "rest-mdrow-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: rest\nb:: B\nafter"
+ },
+ {
+  "id": "rest-mdrow-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\nb:: B\r\nafter"
+ },
+ {
+  "id": "rest-mdrow-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\rb:: B\rafter"
+ },
+ {
+  "id": "rest-blank-dir-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: rest\n\n#+x: y\nafter"
+ },
+ {
+  "id": "rest-blank-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n\r\n#+x: y\r\nafter"
+ },
+ {
+  "id": "rest-blank-dir-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\r\r#+x: y\rafter"
+ },
+ {
+  "id": "rest-blank-dir-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: rest\n\n#+x: y\nafter"
+ },
+ {
+  "id": "rest-blank-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n\r\n#+x: y\r\nafter"
+ },
+ {
+  "id": "rest-blank-dir-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\r\r#+x: y\rafter"
+ },
+ {
+  "id": "ws-dir-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: \n#+x: y\nafter"
+ },
+ {
+  "id": "ws-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: \r\n#+x: y\r\nafter"
+ },
+ {
+  "id": "ws-dir-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: \r#+x: y\rafter"
+ },
+ {
+  "id": "ws-dir-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: \n#+x: y\nafter"
+ },
+ {
+  "id": "ws-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: \r\n#+x: y\r\nafter"
+ },
+ {
+  "id": "ws-dir-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: \r#+x: y\rafter"
+ },
+ {
+  "id": "ws-drawer-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\t\n:PROPERTIES:\n:b: B\n:END:\nafter"
+ },
+ {
+  "id": "ws-drawer-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\t\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\nafter"
+ },
+ {
+  "id": "ws-drawer-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\t\r:PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "ws-drawer-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\t\n:PROPERTIES:\n:b: B\n:END:\nafter"
+ },
+ {
+  "id": "ws-drawer-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\t\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\nafter"
+ },
+ {
+  "id": "ws-drawer-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\t\r:PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "ws-mdrow-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: \nb:: B\nafter"
+ },
+ {
+  "id": "ws-mdrow-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: \r\nb:: B\r\nafter"
+ },
+ {
+  "id": "ws-mdrow-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: \rb:: B\rafter"
+ },
+ {
+  "id": "ws-mdrow-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: \nb:: B\nafter"
+ },
+ {
+  "id": "ws-mdrow-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: \r\nb:: B\r\nafter"
+ },
+ {
+  "id": "ws-mdrow-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: \rb:: B\rafter"
+ },
+ {
+  "id": "sp-dir-same-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: #+x: y\nafter"
+ },
+ {
+  "id": "sp-dir-same-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: #+x: y\r\nafter"
+ },
+ {
+  "id": "sp-dir-same-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: #+x: y\rafter"
+ },
+ {
+  "id": "sp-dir-same-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: #+x: y\nafter"
+ },
+ {
+  "id": "sp-dir-same-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: #+x: y\r\nafter"
+ },
+ {
+  "id": "sp-dir-same-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: #+x: y\rafter"
+ },
+ {
+  "id": "sp-mdrow-same-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: k:: v\nafter"
+ },
+ {
+  "id": "sp-mdrow-same-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: k:: v\r\nafter"
+ },
+ {
+  "id": "sp-mdrow-same-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: k:: v\rafter"
+ },
+ {
+  "id": "sp-mdrow-same-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: k:: v\nafter"
+ },
+ {
+  "id": "sp-mdrow-same-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: k:: v\r\nafter"
+ },
+ {
+  "id": "sp-mdrow-same-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: k:: v\rafter"
+ },
+ {
+  "id": "sp-drawer-same-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: :PROPERTIES:\n:b: B\n:END:\nafter"
+ },
+ {
+  "id": "sp-drawer-same-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: :PROPERTIES:\r\n:b: B\r\n:END:\r\nafter"
+ },
+ {
+  "id": "sp-drawer-same-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: :PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "sp-drawer-same-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: :PROPERTIES:\n:b: B\n:END:\nafter"
+ },
+ {
+  "id": "sp-drawer-same-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: :PROPERTIES:\r\n:b: B\r\n:END:\r\nafter"
+ },
+ {
+  "id": "sp-drawer-same-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: :PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "later-stray-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\nstray\n:END:\nafter"
+ },
+ {
+  "id": "later-stray-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\nstray\r\n:END:\r\nafter"
+ },
+ {
+  "id": "later-stray-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\rstray\r:END:\rafter"
+ },
+ {
+  "id": "later-stray-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\nstray\n:END:\nafter"
+ },
+ {
+  "id": "later-stray-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\nstray\r\n:END:\r\nafter"
+ },
+ {
+  "id": "later-stray-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\rstray\r:END:\rafter"
+ },
+ {
+  "id": "later-rest-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END: rest\nafter"
+ },
+ {
+  "id": "later-rest-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END: rest\r\nafter"
+ },
+ {
+  "id": "later-rest-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END: rest\rafter"
+ },
+ {
+  "id": "later-rest-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END: rest\nafter"
+ },
+ {
+  "id": "later-rest-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END: rest\r\nafter"
+ },
+ {
+  "id": "later-rest-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END: rest\rafter"
+ },
+ {
+  "id": "later-cr-dir-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END:\r#+x: y\nafter"
+ },
+ {
+  "id": "later-cr-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r#+x: y\r\nafter"
+ },
+ {
+  "id": "later-cr-dir-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END:\r#+x: y\rafter"
+ },
+ {
+  "id": "later-cr-dir-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END:\r#+x: y\nafter"
+ },
+ {
+  "id": "later-cr-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r#+x: y\r\nafter"
+ },
+ {
+  "id": "later-cr-dir-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END:\r#+x: y\rafter"
+ },
+ {
+  "id": "later-cr-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END:\rafter"
+ },
+ {
+  "id": "later-cr-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END:\rafter"
+ },
+ {
+  "id": "later-cr-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "later-cr-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END:\rafter"
+ },
+ {
+  "id": "later-cr-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END:\rafter"
+ },
+ {
+  "id": "later-cr-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END:\rafter"
+ },
+ {
+  "id": "later-dir-same-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END:#+x: y\nafter"
+ },
+ {
+  "id": "later-dir-same-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END:#+x: y\r\nafter"
+ },
+ {
+  "id": "later-dir-same-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END:#+x: y\rafter"
+ },
+ {
+  "id": "later-dir-same-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END:#+x: y\nafter"
+ },
+ {
+  "id": "later-dir-same-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END:#+x: y\r\nafter"
+ },
+ {
+  "id": "later-dir-same-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END:#+x: y\rafter"
+ },
+ {
+  "id": "later-mdrow-same-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END:k:: v\nafter"
+ },
+ {
+  "id": "later-mdrow-same-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END:k:: v\r\nafter"
+ },
+ {
+  "id": "later-mdrow-same-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END:k:: v\rafter"
+ },
+ {
+  "id": "later-mdrow-same-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END:k:: v\nafter"
+ },
+ {
+  "id": "later-mdrow-same-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END:k:: v\r\nafter"
+ },
+ {
+  "id": "later-mdrow-same-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END:k:: v\rafter"
+ },
+ {
+  "id": "later-later-stray-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END:\n:PROPERTIES:\n:c: C\nstray\n:END:\nafter"
+ },
+ {
+  "id": "later-later-stray-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n:PROPERTIES:\r\n:c: C\r\nstray\r\n:END:\r\nafter"
+ },
+ {
+  "id": "later-later-stray-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END:\r:PROPERTIES:\r:c: C\rstray\r:END:\rafter"
+ },
+ {
+  "id": "later-later-stray-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END:\n:PROPERTIES:\n:c: C\nstray\n:END:\nafter"
+ },
+ {
+  "id": "later-later-stray-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n:PROPERTIES:\r\n:c: C\r\nstray\r\n:END:\r\nafter"
+ },
+ {
+  "id": "later-later-stray-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END:\r:PROPERTIES:\r:c: C\rstray\r:END:\rafter"
+ },
+ {
+  "id": "later-rest-dir-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END: rest\n#+x: y\nafter"
+ },
+ {
+  "id": "later-rest-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END: rest\r\n#+x: y\r\nafter"
+ },
+ {
+  "id": "later-rest-dir-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END: rest\r#+x: y\rafter"
+ },
+ {
+  "id": "later-rest-dir-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:b: B\n:END: rest\n#+x: y\nafter"
+ },
+ {
+  "id": "later-rest-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:b: B\r\n:END: rest\r\n#+x: y\r\nafter"
+ },
+ {
+  "id": "later-rest-dir-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:b: B\r:END: rest\r#+x: y\rafter"
+ },
+ {
+  "id": "dir-then-stray-org-lf",
+  "format": "org",
+  "input": "Title\n#+x: y\n:PROPERTIES:\n:b: B\nstray\n:END:\nafter"
+ },
+ {
+  "id": "dir-then-stray-org-crlf",
+  "format": "org",
+  "input": "Title\r\n#+x: y\r\n:PROPERTIES:\r\n:b: B\r\nstray\r\n:END:\r\nafter"
+ },
+ {
+  "id": "dir-then-stray-org-cr",
+  "format": "org",
+  "input": "Title\r#+x: y\r:PROPERTIES:\r:b: B\rstray\r:END:\rafter"
+ },
+ {
+  "id": "dir-then-stray-md-lf",
+  "format": "md",
+  "input": "Title\n#+x: y\n:PROPERTIES:\n:b: B\nstray\n:END:\nafter"
+ },
+ {
+  "id": "dir-then-stray-md-crlf",
+  "format": "md",
+  "input": "Title\r\n#+x: y\r\n:PROPERTIES:\r\n:b: B\r\nstray\r\n:END:\r\nafter"
+ },
+ {
+  "id": "dir-then-stray-md-cr",
+  "format": "md",
+  "input": "Title\r#+x: y\r:PROPERTIES:\r:b: B\rstray\r:END:\rafter"
+ },
+ {
+  "id": "dir-then-rest-org-lf",
+  "format": "org",
+  "input": "Title\n#+x: y\n:PROPERTIES:\n:b: B\n:END: rest\nafter"
+ },
+ {
+  "id": "dir-then-rest-org-crlf",
+  "format": "org",
+  "input": "Title\r\n#+x: y\r\n:PROPERTIES:\r\n:b: B\r\n:END: rest\r\nafter"
+ },
+ {
+  "id": "dir-then-rest-org-cr",
+  "format": "org",
+  "input": "Title\r#+x: y\r:PROPERTIES:\r:b: B\r:END: rest\rafter"
+ },
+ {
+  "id": "dir-then-rest-md-lf",
+  "format": "md",
+  "input": "Title\n#+x: y\n:PROPERTIES:\n:b: B\n:END: rest\nafter"
+ },
+ {
+  "id": "dir-then-rest-md-crlf",
+  "format": "md",
+  "input": "Title\r\n#+x: y\r\n:PROPERTIES:\r\n:b: B\r\n:END: rest\r\nafter"
+ },
+ {
+  "id": "dir-then-rest-md-cr",
+  "format": "md",
+  "input": "Title\r#+x: y\r:PROPERTIES:\r:b: B\r:END: rest\rafter"
+ },
+ {
+  "id": "dir-then-cr-dir-org-lf",
+  "format": "org",
+  "input": "Title\n#+x: y\n:PROPERTIES:\n:b: B\n:END:\r#+z: w\nafter"
+ },
+ {
+  "id": "dir-then-cr-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\n#+x: y\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r#+z: w\r\nafter"
+ },
+ {
+  "id": "dir-then-cr-dir-org-cr",
+  "format": "org",
+  "input": "Title\r#+x: y\r:PROPERTIES:\r:b: B\r:END:\r#+z: w\rafter"
+ },
+ {
+  "id": "dir-then-cr-dir-md-lf",
+  "format": "md",
+  "input": "Title\n#+x: y\n:PROPERTIES:\n:b: B\n:END:\r#+z: w\nafter"
+ },
+ {
+  "id": "dir-then-cr-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\n#+x: y\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r#+z: w\r\nafter"
+ },
+ {
+  "id": "dir-then-cr-dir-md-cr",
+  "format": "md",
+  "input": "Title\r#+x: y\r:PROPERTIES:\r:b: B\r:END:\r#+z: w\rafter"
+ },
+ {
+  "id": "mdrow-then-stray-org-lf",
+  "format": "org",
+  "input": "Title\nx:: Y\n:PROPERTIES:\n:a: A\nstray\n:END:\nafter"
+ },
+ {
+  "id": "mdrow-then-stray-org-crlf",
+  "format": "org",
+  "input": "Title\r\nx:: Y\r\n:PROPERTIES:\r\n:a: A\r\nstray\r\n:END:\r\nafter"
+ },
+ {
+  "id": "mdrow-then-stray-org-cr",
+  "format": "org",
+  "input": "Title\rx:: Y\r:PROPERTIES:\r:a: A\rstray\r:END:\rafter"
+ },
+ {
+  "id": "mdrow-then-stray-md-lf",
+  "format": "md",
+  "input": "Title\nx:: Y\n:PROPERTIES:\n:a: A\nstray\n:END:\nafter"
+ },
+ {
+  "id": "mdrow-then-stray-md-crlf",
+  "format": "md",
+  "input": "Title\r\nx:: Y\r\n:PROPERTIES:\r\n:a: A\r\nstray\r\n:END:\r\nafter"
+ },
+ {
+  "id": "mdrow-then-stray-md-cr",
+  "format": "md",
+  "input": "Title\rx:: Y\r:PROPERTIES:\r:a: A\rstray\r:END:\rafter"
+ },
+ {
+  "id": "mdrow-then-rest-org-lf",
+  "format": "org",
+  "input": "Title\nx:: Y\n:PROPERTIES:\n:a: A\n:END: rest\nafter"
+ },
+ {
+  "id": "mdrow-then-rest-org-crlf",
+  "format": "org",
+  "input": "Title\r\nx:: Y\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\nafter"
+ },
+ {
+  "id": "mdrow-then-rest-org-cr",
+  "format": "org",
+  "input": "Title\rx:: Y\r:PROPERTIES:\r:a: A\r:END: rest\rafter"
+ },
+ {
+  "id": "mdrow-then-rest-md-lf",
+  "format": "md",
+  "input": "Title\nx:: Y\n:PROPERTIES:\n:a: A\n:END: rest\nafter"
+ },
+ {
+  "id": "mdrow-then-rest-md-crlf",
+  "format": "md",
+  "input": "Title\r\nx:: Y\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\nafter"
+ },
+ {
+  "id": "mdrow-then-rest-md-cr",
+  "format": "md",
+  "input": "Title\rx:: Y\r:PROPERTIES:\r:a: A\r:END: rest\rafter"
+ },
+ {
+  "id": "mdrow-then-cr-dir-org-lf",
+  "format": "org",
+  "input": "Title\nx:: Y\n:PROPERTIES:\n:a: A\n:END:\r#+z: w\nafter"
+ },
+ {
+  "id": "mdrow-then-cr-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\nx:: Y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r#+z: w\r\nafter"
+ },
+ {
+  "id": "mdrow-then-cr-dir-org-cr",
+  "format": "org",
+  "input": "Title\rx:: Y\r:PROPERTIES:\r:a: A\r:END:\r#+z: w\rafter"
+ },
+ {
+  "id": "mdrow-then-cr-dir-md-lf",
+  "format": "md",
+  "input": "Title\nx:: Y\n:PROPERTIES:\n:a: A\n:END:\r#+z: w\nafter"
+ },
+ {
+  "id": "mdrow-then-cr-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\nx:: Y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r#+z: w\r\nafter"
+ },
+ {
+  "id": "mdrow-then-cr-dir-md-cr",
+  "format": "md",
+  "input": "Title\rx:: Y\r:PROPERTIES:\r:a: A\r:END:\r#+z: w\rafter"
+ },
+ {
+  "id": "mdrow-then-ws-org-lf",
+  "format": "org",
+  "input": "Title\nx:: Y\n:PROPERTIES:\n:a: A\n:END: \nafter"
+ },
+ {
+  "id": "mdrow-then-ws-org-crlf",
+  "format": "org",
+  "input": "Title\r\nx:: Y\r\n:PROPERTIES:\r\n:a: A\r\n:END: \r\nafter"
+ },
+ {
+  "id": "mdrow-then-ws-org-cr",
+  "format": "org",
+  "input": "Title\rx:: Y\r:PROPERTIES:\r:a: A\r:END: \rafter"
+ },
+ {
+  "id": "mdrow-then-ws-md-lf",
+  "format": "md",
+  "input": "Title\nx:: Y\n:PROPERTIES:\n:a: A\n:END: \nafter"
+ },
+ {
+  "id": "mdrow-then-ws-md-crlf",
+  "format": "md",
+  "input": "Title\r\nx:: Y\r\n:PROPERTIES:\r\n:a: A\r\n:END: \r\nafter"
+ },
+ {
+  "id": "mdrow-then-ws-md-cr",
+  "format": "md",
+  "input": "Title\rx:: Y\r:PROPERTIES:\r:a: A\r:END: \rafter"
+ },
+ {
+  "id": "mdrow-then-cr-org-lf",
+  "format": "org",
+  "input": "Title\nx:: Y\n:PROPERTIES:\n:a: A\n:END:\rafter"
+ },
+ {
+  "id": "mdrow-then-cr-org-crlf",
+  "format": "org",
+  "input": "Title\r\nx:: Y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\rafter"
+ },
+ {
+  "id": "mdrow-then-cr-org-cr",
+  "format": "org",
+  "input": "Title\rx:: Y\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "mdrow-then-cr-md-lf",
+  "format": "md",
+  "input": "Title\nx:: Y\n:PROPERTIES:\n:a: A\n:END:\rafter"
+ },
+ {
+  "id": "mdrow-then-cr-md-crlf",
+  "format": "md",
+  "input": "Title\r\nx:: Y\r\n:PROPERTIES:\r\n:a: A\r\n:END:\rafter"
+ },
+ {
+  "id": "mdrow-then-cr-md-cr",
+  "format": "md",
+  "input": "Title\rx:: Y\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "canon-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\nafter"
+ },
+ {
+  "id": "canon-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\nafter"
+ },
+ {
+  "id": "canon-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "canon-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\nafter"
+ },
+ {
+  "id": "canon-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\nafter"
+ },
+ {
+  "id": "canon-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "indent-close-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n  :END:\nafter"
+ },
+ {
+  "id": "indent-close-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n  :END:\r\nafter"
+ },
+ {
+  "id": "indent-close-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r  :END:\rafter"
+ },
+ {
+  "id": "indent-close-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n  :END:\nafter"
+ },
+ {
+  "id": "indent-close-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n  :END:\r\nafter"
+ },
+ {
+  "id": "indent-close-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r  :END:\rafter"
+ },
+ {
+  "id": "cr-close-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\rafter"
+ },
+ {
+  "id": "cr-close-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\rafter"
+ },
+ {
+  "id": "cr-close-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "cr-close-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\rafter"
+ },
+ {
+  "id": "cr-close-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\rafter"
+ },
+ {
+  "id": "cr-close-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "cr-close-dir-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\r#+x: y\nafter"
+ },
+ {
+  "id": "cr-close-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r#+x: y\r\nafter"
+ },
+ {
+  "id": "cr-close-dir-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\rafter"
+ },
+ {
+  "id": "cr-close-dir-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\r#+x: y\nafter"
+ },
+ {
+  "id": "cr-close-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r#+x: y\r\nafter"
+ },
+ {
+  "id": "cr-close-dir-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r#+x: y\rafter"
+ },
+ {
+  "id": "dir-tail-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:#+x: tail\nafter"
+ },
+ {
+  "id": "dir-tail-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:#+x: tail\r\nafter"
+ },
+ {
+  "id": "dir-tail-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:#+x: tail\rafter"
+ },
+ {
+  "id": "dir-tail-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:#+x: tail\nafter"
+ },
+ {
+  "id": "dir-tail-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:#+x: tail\r\nafter"
+ },
+ {
+  "id": "dir-tail-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:#+x: tail\rafter"
+ },
+ {
+  "id": "mdrow-tail-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:key:: value\nafter"
+ },
+ {
+  "id": "mdrow-tail-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:key:: value\r\nafter"
+ },
+ {
+  "id": "mdrow-tail-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:key:: value\rafter"
+ },
+ {
+  "id": "mdrow-tail-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:key:: value\nafter"
+ },
+ {
+  "id": "mdrow-tail-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:key:: value\r\nafter"
+ },
+ {
+  "id": "mdrow-tail-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:key:: value\rafter"
+ },
+ {
+  "id": "logbook-ws-org-lf",
+  "format": "org",
+  "input": "Title\n:LOGBOOK:\nCLOCK: [2026-11-27 Fri 10:00]\n:END: \nafter"
+ },
+ {
+  "id": "logbook-ws-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:LOGBOOK:\r\nCLOCK: [2026-11-27 Fri 10:00]\r\n:END: \r\nafter"
+ },
+ {
+  "id": "logbook-ws-org-cr",
+  "format": "org",
+  "input": "Title\r:LOGBOOK:\rCLOCK: [2026-11-27 Fri 10:00]\r:END: \rafter"
+ },
+ {
+  "id": "logbook-ws-md-lf",
+  "format": "md",
+  "input": "Title\n:LOGBOOK:\nCLOCK: [2026-11-27 Fri 10:00]\n:END: \nafter"
+ },
+ {
+  "id": "logbook-ws-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:LOGBOOK:\r\nCLOCK: [2026-11-27 Fri 10:00]\r\n:END: \r\nafter"
+ },
+ {
+  "id": "logbook-ws-md-cr",
+  "format": "md",
+  "input": "Title\r:LOGBOOK:\rCLOCK: [2026-11-27 Fri 10:00]\r:END: \rafter"
+ },
+ {
+  "id": "logbook-ws-cr-org-lf",
+  "format": "org",
+  "input": "Title\n:LOGBOOK:\nCLOCK: [2026-11-27 Fri 10:00]\n:END: \rafter"
+ },
+ {
+  "id": "logbook-ws-cr-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:LOGBOOK:\r\nCLOCK: [2026-11-27 Fri 10:00]\r\n:END: \rafter"
+ },
+ {
+  "id": "logbook-ws-cr-org-cr",
+  "format": "org",
+  "input": "Title\r:LOGBOOK:\rCLOCK: [2026-11-27 Fri 10:00]\r:END: \rafter"
+ },
+ {
+  "id": "logbook-ws-cr-md-lf",
+  "format": "md",
+  "input": "Title\n:LOGBOOK:\nCLOCK: [2026-11-27 Fri 10:00]\n:END: \rafter"
+ },
+ {
+  "id": "logbook-ws-cr-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:LOGBOOK:\r\nCLOCK: [2026-11-27 Fri 10:00]\r\n:END: \rafter"
+ },
+ {
+  "id": "logbook-ws-cr-md-cr",
+  "format": "md",
+  "input": "Title\r:LOGBOOK:\rCLOCK: [2026-11-27 Fri 10:00]\r:END: \rafter"
+ },
+ {
+  "id": "logbook-two-org-lf",
+  "format": "org",
+  "input": "Title\n:LOGBOOK:\nCLOCK: x\n:END:\n:LOGBOOK:\nCLOCK: y\n:END:\nafter"
+ },
+ {
+  "id": "logbook-two-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:LOGBOOK:\r\nCLOCK: x\r\n:END:\r\n:LOGBOOK:\r\nCLOCK: y\r\n:END:\r\nafter"
+ },
+ {
+  "id": "logbook-two-org-cr",
+  "format": "org",
+  "input": "Title\r:LOGBOOK:\rCLOCK: x\r:END:\r:LOGBOOK:\rCLOCK: y\r:END:\rafter"
+ },
+ {
+  "id": "logbook-two-md-lf",
+  "format": "md",
+  "input": "Title\n:LOGBOOK:\nCLOCK: x\n:END:\n:LOGBOOK:\nCLOCK: y\n:END:\nafter"
+ },
+ {
+  "id": "logbook-two-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:LOGBOOK:\r\nCLOCK: x\r\n:END:\r\n:LOGBOOK:\r\nCLOCK: y\r\n:END:\r\nafter"
+ },
+ {
+  "id": "logbook-two-md-cr",
+  "format": "md",
+  "input": "Title\r:LOGBOOK:\rCLOCK: x\r:END:\r:LOGBOOK:\rCLOCK: y\r:END:\rafter"
+ },
+ {
+  "id": "directive-blank-org-lf",
+  "format": "org",
+  "input": "#+x: y\n\nafter"
+ },
+ {
+  "id": "directive-blank-org-crlf",
+  "format": "org",
+  "input": "#+x: y\r\n\r\nafter"
+ },
+ {
+  "id": "directive-blank-org-cr",
+  "format": "org",
+  "input": "#+x: y\r\rafter"
+ },
+ {
+  "id": "directive-blank-md-lf",
+  "format": "md",
+  "input": "#+x: y\n\nafter"
+ },
+ {
+  "id": "directive-blank-md-crlf",
+  "format": "md",
+  "input": "#+x: y\r\n\r\nafter"
+ },
+ {
+  "id": "directive-blank-md-cr",
+  "format": "md",
+  "input": "#+x: y\r\rafter"
+ },
+ {
+  "id": "directive-nbsp-org-lf",
+  "format": "org",
+  "input": "#+x:  y "
+ },
+ {
+  "id": "directive-nbsp-md-lf",
+  "format": "md",
+  "input": "#+x:  y "
+ },
+ {
+  "id": "roam-org-lf",
+  "format": "org",
+  "input": ":PROPERTIES:\n:ID: U\n:END:\n#+title: Foo\n"
+ },
+ {
+  "id": "roam-org-crlf",
+  "format": "org",
+  "input": ":PROPERTIES:\r\n:ID: U\r\n:END:\r\n#+title: Foo\r\n"
+ },
+ {
+  "id": "roam-org-cr",
+  "format": "org",
+  "input": ":PROPERTIES:\r:ID: U\r:END:\r#+title: Foo\r"
+ },
+ {
+  "id": "roam-md-lf",
+  "format": "md",
+  "input": ":PROPERTIES:\n:ID: U\n:END:\n#+title: Foo\n"
+ },
+ {
+  "id": "roam-md-crlf",
+  "format": "md",
+  "input": ":PROPERTIES:\r\n:ID: U\r\n:END:\r\n#+title: Foo\r\n"
+ },
+ {
+  "id": "roam-md-cr",
+  "format": "md",
+  "input": ":PROPERTIES:\r:ID: U\r:END:\r#+title: Foo\r"
+ },
+ {
+  "id": "end-false-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:end: false\n:END:\nafter"
+ },
+ {
+  "id": "end-false-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:end: false\r\n:END:\r\nafter"
+ },
+ {
+  "id": "end-false-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:end: false\r:END:\rafter"
+ },
+ {
+  "id": "end-false-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:end: false\n:END:\nafter"
+ },
+ {
+  "id": "end-false-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:end: false\r\n:END:\r\nafter"
+ },
+ {
+  "id": "end-false-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:end: false\r:END:\rafter"
+ },
+ {
+  "id": "folded-end-dir-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n#+END: own\nafter"
+ },
+ {
+  "id": "folded-end-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+END: own\r\nafter"
+ },
+ {
+  "id": "folded-end-dir-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r#+END: own\rafter"
+ },
+ {
+  "id": "folded-end-dir-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n#+END: own\nafter"
+ },
+ {
+  "id": "folded-end-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n#+END: own\r\nafter"
+ },
+ {
+  "id": "folded-end-dir-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r#+END: own\rafter"
+ },
+ {
+  "id": "md-end-row-org-lf",
+  "format": "org",
+  "input": "Title\nend:: 1\n:PROPERTIES:\n:a: A\n:END:\nafter"
+ },
+ {
+  "id": "md-end-row-org-crlf",
+  "format": "org",
+  "input": "Title\r\nend:: 1\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\nafter"
+ },
+ {
+  "id": "md-end-row-org-cr",
+  "format": "org",
+  "input": "Title\rend:: 1\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "md-end-row-md-lf",
+  "format": "md",
+  "input": "Title\nend:: 1\n:PROPERTIES:\n:a: A\n:END:\nafter"
+ },
+ {
+  "id": "md-end-row-md-crlf",
+  "format": "md",
+  "input": "Title\r\nend:: 1\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\nafter"
+ },
+ {
+  "id": "md-end-row-md-cr",
+  "format": "md",
+  "input": "Title\rend:: 1\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "empty-second-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:END:\nafter"
+ },
+ {
+  "id": "empty-second-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:END:\r\nafter"
+ },
+ {
+  "id": "empty-second-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:END:\rafter"
+ },
+ {
+  "id": "empty-second-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\n:PROPERTIES:\n:END:\nafter"
+ },
+ {
+  "id": "empty-second-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\n:PROPERTIES:\r\n:END:\r\nafter"
+ },
+ {
+  "id": "empty-second-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\r:PROPERTIES:\r:END:\rafter"
+ },
+ {
+  "id": "opener-cr-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\r:a: A\n:END:\nafter"
+ },
+ {
+  "id": "opener-cr-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r:a: A\r\n:END:\r\nafter"
+ },
+ {
+  "id": "opener-cr-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "opener-cr-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\r:a: A\n:END:\nafter"
+ },
+ {
+  "id": "opener-cr-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r:a: A\r\n:END:\r\nafter"
+ },
+ {
+  "id": "opener-cr-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "see-ref-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: see [[P]]\nafter"
+ },
+ {
+  "id": "see-ref-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: see [[P]]\r\nafter"
+ },
+ {
+  "id": "see-ref-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: see [[P]]\rafter"
+ },
+ {
+  "id": "see-ref-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: see [[P]]\nafter"
+ },
+ {
+  "id": "see-ref-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: see [[P]]\r\nafter"
+ },
+ {
+  "id": "see-ref-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: see [[P]]\rafter"
+ },
+ {
+  "id": "dir-space-name-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:#+a b: c\nafter"
+ },
+ {
+  "id": "dir-space-name-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:#+a b: c\r\nafter"
+ },
+ {
+  "id": "dir-space-name-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:#+a b: c\rafter"
+ },
+ {
+  "id": "dir-space-name-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:#+a b: c\nafter"
+ },
+ {
+  "id": "dir-space-name-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:#+a b: c\r\nafter"
+ },
+ {
+  "id": "dir-space-name-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:#+a b: c\rafter"
+ },
+ {
+  "id": "dir-begin-same-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:#+BEGIN_x: y\nafter"
+ },
+ {
+  "id": "dir-begin-same-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:#+BEGIN_x: y\r\nafter"
+ },
+ {
+  "id": "dir-begin-same-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:#+BEGIN_x: y\rafter"
+ },
+ {
+  "id": "dir-begin-same-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:#+BEGIN_x: y\nafter"
+ },
+ {
+  "id": "dir-begin-same-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:#+BEGIN_x: y\r\nafter"
+ },
+ {
+  "id": "dir-begin-same-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:#+BEGIN_x: y\rafter"
+ },
+ {
+  "id": "dir-comment-same-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:# c\nafter"
+ },
+ {
+  "id": "dir-comment-same-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:# c\r\nafter"
+ },
+ {
+  "id": "dir-comment-same-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:# c\rafter"
+ },
+ {
+  "id": "dir-comment-same-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:# c\nafter"
+ },
+ {
+  "id": "dir-comment-same-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:# c\r\nafter"
+ },
+ {
+  "id": "dir-comment-same-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:# c\rafter"
+ },
+ {
+  "id": "heading-shared-org-lf",
+  "format": "org",
+  "input": "* h :PROPERTIES::END::PROPERTIES:"
+ },
+ {
+  "id": "heading-shared-md-lf",
+  "format": "md",
+  "input": "* h :PROPERTIES::END::PROPERTIES:"
+ },
+ {
+  "id": "heading-then-shared-org-lf",
+  "format": "org",
+  "input": "* h\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END:\nbody"
+ },
+ {
+  "id": "heading-then-shared-org-crlf",
+  "format": "org",
+  "input": "* h\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END:\r\nbody"
+ },
+ {
+  "id": "heading-then-shared-org-cr",
+  "format": "org",
+  "input": "* h\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END:\rbody"
+ },
+ {
+  "id": "heading-then-shared-md-lf",
+  "format": "md",
+  "input": "* h\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END:\nbody"
+ },
+ {
+  "id": "heading-then-shared-md-crlf",
+  "format": "md",
+  "input": "* h\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END:\r\nbody"
+ },
+ {
+  "id": "heading-then-shared-md-cr",
+  "format": "md",
+  "input": "* h\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END:\rbody"
+ },
+ {
+  "id": "heading-then-rest-dir-org-lf",
+  "format": "org",
+  "input": "* h\n:PROPERTIES:\n:a: A\n:END: rest\n#+x: y\nbody"
+ },
+ {
+  "id": "heading-then-rest-dir-org-crlf",
+  "format": "org",
+  "input": "* h\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n#+x: y\r\nbody"
+ },
+ {
+  "id": "heading-then-rest-dir-org-cr",
+  "format": "org",
+  "input": "* h\r:PROPERTIES:\r:a: A\r:END: rest\r#+x: y\rbody"
+ },
+ {
+  "id": "heading-then-rest-dir-md-lf",
+  "format": "md",
+  "input": "* h\n:PROPERTIES:\n:a: A\n:END: rest\n#+x: y\nbody"
+ },
+ {
+  "id": "heading-then-rest-dir-md-crlf",
+  "format": "md",
+  "input": "* h\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n#+x: y\r\nbody"
+ },
+ {
+  "id": "heading-then-rest-dir-md-cr",
+  "format": "md",
+  "input": "* h\r:PROPERTIES:\r:a: A\r:END: rest\r#+x: y\rbody"
+ },
+ {
+  "id": "list-rest-drawer-org-lf",
+  "format": "org",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END: rest\n  :PROPERTIES:\n  :b: B\n  :END:\n"
+ },
+ {
+  "id": "list-rest-drawer-org-crlf",
+  "format": "org",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  :PROPERTIES:\r\n  :b: B\r\n  :END:\r\n"
+ },
+ {
+  "id": "list-rest-drawer-org-cr",
+  "format": "org",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END: rest\r  :PROPERTIES:\r  :b: B\r  :END:\r"
+ },
+ {
+  "id": "list-rest-drawer-md-lf",
+  "format": "md",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END: rest\n  :PROPERTIES:\n  :b: B\n  :END:\n"
+ },
+ {
+  "id": "list-rest-drawer-md-crlf",
+  "format": "md",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  :PROPERTIES:\r\n  :b: B\r\n  :END:\r\n"
+ },
+ {
+  "id": "list-rest-drawer-md-cr",
+  "format": "md",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END: rest\r  :PROPERTIES:\r  :b: B\r  :END:\r"
+ },
+ {
+  "id": "list-shared-org-lf",
+  "format": "org",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END::PROPERTIES:\n  :b: B\n  :END:\n- next"
+ },
+ {
+  "id": "list-shared-org-crlf",
+  "format": "org",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END::PROPERTIES:\r\n  :b: B\r\n  :END:\r\n- next"
+ },
+ {
+  "id": "list-shared-org-cr",
+  "format": "org",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END::PROPERTIES:\r  :b: B\r  :END:\r- next"
+ },
+ {
+  "id": "list-shared-md-lf",
+  "format": "md",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END::PROPERTIES:\n  :b: B\n  :END:\n- next"
+ },
+ {
+  "id": "list-shared-md-crlf",
+  "format": "md",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END::PROPERTIES:\r\n  :b: B\r\n  :END:\r\n- next"
+ },
+ {
+  "id": "list-shared-md-cr",
+  "format": "md",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END::PROPERTIES:\r  :b: B\r  :END:\r- next"
+ },
+ {
+  "id": "quote-drawer-org-lf",
+  "format": "org",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END::PROPERTIES:\n> :b: B\n> :END:\n"
+ },
+ {
+  "id": "quote-drawer-org-crlf",
+  "format": "org",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END::PROPERTIES:\r\n> :b: B\r\n> :END:\r\n"
+ },
+ {
+  "id": "quote-drawer-org-cr",
+  "format": "org",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END::PROPERTIES:\r> :b: B\r> :END:\r"
+ },
+ {
+  "id": "quote-drawer-md-lf",
+  "format": "md",
+  "input": "> :PROPERTIES:\n> :a: A\n> :END::PROPERTIES:\n> :b: B\n> :END:\n"
+ },
+ {
+  "id": "quote-drawer-md-crlf",
+  "format": "md",
+  "input": "> :PROPERTIES:\r\n> :a: A\r\n> :END::PROPERTIES:\r\n> :b: B\r\n> :END:\r\n"
+ },
+ {
+  "id": "quote-drawer-md-cr",
+  "format": "md",
+  "input": "> :PROPERTIES:\r> :a: A\r> :END::PROPERTIES:\r> :b: B\r> :END:\r"
+ },
+ {
+  "id": "begin-quote-shared-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END::PROPERTIES:\n  :b: B\n  :END: rest\n#+END_QUOTE"
+ },
+ {
+  "id": "begin-quote-shared-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END::PROPERTIES:\r\n  :b: B\r\n  :END: rest\r\n#+END_QUOTE"
+ },
+ {
+  "id": "begin-quote-shared-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END::PROPERTIES:\r  :b: B\r  :END: rest\r#+END_QUOTE"
+ },
+ {
+  "id": "begin-quote-shared-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n  :PROPERTIES:\n  :a: A\n  :END::PROPERTIES:\n  :b: B\n  :END: rest\n#+END_QUOTE"
+ },
+ {
+  "id": "begin-quote-shared-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END::PROPERTIES:\r\n  :b: B\r\n  :END: rest\r\n#+END_QUOTE"
+ },
+ {
+  "id": "begin-quote-shared-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r  :PROPERTIES:\r  :a: A\r  :END::PROPERTIES:\r  :b: B\r  :END: rest\r#+END_QUOTE"
+ },
+ {
+  "id": "list-one-rest-org-lf",
+  "format": "org",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END: rest\n  after\n"
+ },
+ {
+  "id": "list-one-rest-org-crlf",
+  "format": "org",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  after\r\n"
+ },
+ {
+  "id": "list-one-rest-org-cr",
+  "format": "org",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END: rest\r  after\r"
+ },
+ {
+  "id": "list-one-rest-md-lf",
+  "format": "md",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END: rest\n  after\n"
+ },
+ {
+  "id": "list-one-rest-md-crlf",
+  "format": "md",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  after\r\n"
+ },
+ {
+  "id": "list-one-rest-md-cr",
+  "format": "md",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END: rest\r  after\r"
+ },
+ {
+  "id": "list-rest-dir-org-lf",
+  "format": "org",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END: rest\n  #+x: y\n"
+ },
+ {
+  "id": "list-rest-dir-org-crlf",
+  "format": "org",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  #+x: y\r\n"
+ },
+ {
+  "id": "list-rest-dir-org-cr",
+  "format": "org",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END: rest\r  #+x: y\r"
+ },
+ {
+  "id": "list-rest-dir-md-lf",
+  "format": "md",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END: rest\n  #+x: y\n"
+ },
+ {
+  "id": "list-rest-dir-md-crlf",
+  "format": "md",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END: rest\r\n  #+x: y\r\n"
+ },
+ {
+  "id": "list-rest-dir-md-cr",
+  "format": "md",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END: rest\r  #+x: y\r"
+ },
+ {
+  "id": "list-shared-rest-org-lf",
+  "format": "org",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END::PROPERTIES:\n  :b: B\n  :END: rest\n"
+ },
+ {
+  "id": "list-shared-rest-org-crlf",
+  "format": "org",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END::PROPERTIES:\r\n  :b: B\r\n  :END: rest\r\n"
+ },
+ {
+  "id": "list-shared-rest-org-cr",
+  "format": "org",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END::PROPERTIES:\r  :b: B\r  :END: rest\r"
+ },
+ {
+  "id": "list-shared-rest-md-lf",
+  "format": "md",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END::PROPERTIES:\n  :b: B\n  :END: rest\n"
+ },
+ {
+  "id": "list-shared-rest-md-crlf",
+  "format": "md",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END::PROPERTIES:\r\n  :b: B\r\n  :END: rest\r\n"
+ },
+ {
+  "id": "list-shared-rest-md-cr",
+  "format": "md",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END::PROPERTIES:\r  :b: B\r  :END: rest\r"
+ },
+ {
+  "id": "list-stray-org-lf",
+  "format": "org",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END:\n  :PROPERTIES:\n  :b: B\n  stray\n  :END:\n"
+ },
+ {
+  "id": "list-stray-org-crlf",
+  "format": "org",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  :PROPERTIES:\r\n  :b: B\r\n  stray\r\n  :END:\r\n"
+ },
+ {
+  "id": "list-stray-org-cr",
+  "format": "org",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END:\r  :PROPERTIES:\r  :b: B\r  stray\r  :END:\r"
+ },
+ {
+  "id": "list-stray-md-lf",
+  "format": "md",
+  "input": "- item\n  :PROPERTIES:\n  :a: A\n  :END:\n  :PROPERTIES:\n  :b: B\n  stray\n  :END:\n"
+ },
+ {
+  "id": "list-stray-md-crlf",
+  "format": "md",
+  "input": "- item\r\n  :PROPERTIES:\r\n  :a: A\r\n  :END:\r\n  :PROPERTIES:\r\n  :b: B\r\n  stray\r\n  :END:\r\n"
+ },
+ {
+  "id": "list-stray-md-cr",
+  "format": "md",
+  "input": "- item\r  :PROPERTIES:\r  :a: A\r  :END:\r  :PROPERTIES:\r  :b: B\r  stray\r  :END:\r"
+ },
+ {
+  "id": "bq-one-rest-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END: rest\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-one-rest-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-one-rest-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END: rest\r#+END_QUOTE"
+ },
+ {
+  "id": "bq-one-rest-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END: rest\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-one-rest-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-one-rest-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END: rest\r#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-drawer-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END: rest\n:PROPERTIES:\n:b: B\n:END:\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-drawer-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-drawer-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END: rest\r:PROPERTIES:\r:b: B\r:END:\r#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-drawer-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END: rest\n:PROPERTIES:\n:b: B\n:END:\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-drawer-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n:PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-drawer-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END: rest\r:PROPERTIES:\r:b: B\r:END:\r#+END_QUOTE"
+ },
+ {
+  "id": "bq-shared-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END:\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-shared-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-shared-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END:\r#+END_QUOTE"
+ },
+ {
+  "id": "bq-shared-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END::PROPERTIES:\n:b: B\n:END:\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-shared-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END::PROPERTIES:\r\n:b: B\r\n:END:\r\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-shared-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END::PROPERTIES:\r:b: B\r:END:\r#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-dir-org-lf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END: rest\n#+x: y\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-dir-org-crlf",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n#+x: y\r\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-dir-org-cr",
+  "format": "org",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END: rest\r#+x: y\r#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-dir-md-lf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\n:PROPERTIES:\n:a: A\n:END: rest\n#+x: y\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-dir-md-crlf",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n#+x: y\r\n#+END_QUOTE"
+ },
+ {
+  "id": "bq-rest-dir-md-cr",
+  "format": "md",
+  "input": "#+BEGIN_QUOTE\r:PROPERTIES:\r:a: A\r:END: rest\r#+x: y\r#+END_QUOTE"
+ },
+ {
+  "id": "suffix-heading-md-org-lf",
+  "format": "org",
+  "input": ":PROPERTIES:\n:key: value\n:END: # Kept\nnext:: property\n"
+ },
+ {
+  "id": "suffix-heading-md-org-crlf",
+  "format": "org",
+  "input": ":PROPERTIES:\r\n:key: value\r\n:END: # Kept\r\nnext:: property\r\n"
+ },
+ {
+  "id": "suffix-heading-md-org-cr",
+  "format": "org",
+  "input": ":PROPERTIES:\r:key: value\r:END: # Kept\rnext:: property\r"
+ },
+ {
+  "id": "suffix-heading-md-md-lf",
+  "format": "md",
+  "input": ":PROPERTIES:\n:key: value\n:END: # Kept\nnext:: property\n"
+ },
+ {
+  "id": "suffix-heading-md-md-crlf",
+  "format": "md",
+  "input": ":PROPERTIES:\r\n:key: value\r\n:END: # Kept\r\nnext:: property\r\n"
+ },
+ {
+  "id": "suffix-heading-md-md-cr",
+  "format": "md",
+  "input": ":PROPERTIES:\r:key: value\r:END: # Kept\rnext:: property\r"
+ },
+ {
+  "id": "suffix-heading-org-org-lf",
+  "format": "org",
+  "input": ":PROPERTIES:\n:key: value\n:END:* Kept\n#+NEXT: property\n"
+ },
+ {
+  "id": "suffix-heading-org-org-crlf",
+  "format": "org",
+  "input": ":PROPERTIES:\r\n:key: value\r\n:END:* Kept\r\n#+NEXT: property\r\n"
+ },
+ {
+  "id": "suffix-heading-org-org-cr",
+  "format": "org",
+  "input": ":PROPERTIES:\r:key: value\r:END:* Kept\r#+NEXT: property\r"
+ },
+ {
+  "id": "suffix-heading-org-md-lf",
+  "format": "md",
+  "input": ":PROPERTIES:\n:key: value\n:END:* Kept\n#+NEXT: property\n"
+ },
+ {
+  "id": "suffix-heading-org-md-crlf",
+  "format": "md",
+  "input": ":PROPERTIES:\r\n:key: value\r\n:END:* Kept\r\n#+NEXT: property\r\n"
+ },
+ {
+  "id": "suffix-heading-org-md-cr",
+  "format": "md",
+  "input": ":PROPERTIES:\r:key: value\r:END:* Kept\r#+NEXT: property\r"
+ },
+ {
+  "id": "row-then-suffix-heading-md-org-lf",
+  "format": "org",
+  "input": "first:: value\n:PROPERTIES:\n:key: value\n:END: # Retried\n"
+ },
+ {
+  "id": "row-then-suffix-heading-md-org-crlf",
+  "format": "org",
+  "input": "first:: value\r\n:PROPERTIES:\r\n:key: value\r\n:END: # Retried\r\n"
+ },
+ {
+  "id": "row-then-suffix-heading-md-org-cr",
+  "format": "org",
+  "input": "first:: value\r:PROPERTIES:\r:key: value\r:END: # Retried\r"
+ },
+ {
+  "id": "row-then-suffix-heading-md-md-lf",
+  "format": "md",
+  "input": "first:: value\n:PROPERTIES:\n:key: value\n:END: # Retried\n"
+ },
+ {
+  "id": "row-then-suffix-heading-md-md-crlf",
+  "format": "md",
+  "input": "first:: value\r\n:PROPERTIES:\r\n:key: value\r\n:END: # Retried\r\n"
+ },
+ {
+  "id": "row-then-suffix-heading-md-md-cr",
+  "format": "md",
+  "input": "first:: value\r:PROPERTIES:\r:key: value\r:END: # Retried\r"
+ },
+ {
+  "id": "dir-then-suffix-heading-org-org-lf",
+  "format": "org",
+  "input": "#+FIRST: value\n:PROPERTIES:\n:key: value\n:END:* Retried\n"
+ },
+ {
+  "id": "dir-then-suffix-heading-org-org-crlf",
+  "format": "org",
+  "input": "#+FIRST: value\r\n:PROPERTIES:\r\n:key: value\r\n:END:* Retried\r\n"
+ },
+ {
+  "id": "dir-then-suffix-heading-org-org-cr",
+  "format": "org",
+  "input": "#+FIRST: value\r:PROPERTIES:\r:key: value\r:END:* Retried\r"
+ },
+ {
+  "id": "dir-then-suffix-heading-org-md-lf",
+  "format": "md",
+  "input": "#+FIRST: value\n:PROPERTIES:\n:key: value\n:END:* Retried\n"
+ },
+ {
+  "id": "dir-then-suffix-heading-org-md-crlf",
+  "format": "md",
+  "input": "#+FIRST: value\r\n:PROPERTIES:\r\n:key: value\r\n:END:* Retried\r\n"
+ },
+ {
+  "id": "dir-then-suffix-heading-org-md-cr",
+  "format": "md",
+  "input": "#+FIRST: value\r:PROPERTIES:\r:key: value\r:END:* Retried\r"
+ },
+ {
+  "id": "chain-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: 1\n:END::PROPERTIES:\n:b: 2\n:END:#+x: y\n:PROPERTIES:\n:c: 3\n:END:\r#+z: w\nk:: v\n:PROPERTIES:\n:d: 4\n:END:\nafter\n"
+ },
+ {
+  "id": "chain-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: 1\r\n:END::PROPERTIES:\r\n:b: 2\r\n:END:#+x: y\r\n:PROPERTIES:\r\n:c: 3\r\n:END:\r#+z: w\r\nk:: v\r\n:PROPERTIES:\r\n:d: 4\r\n:END:\r\nafter\r\n"
+ },
+ {
+  "id": "chain-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: 1\r:END::PROPERTIES:\r:b: 2\r:END:#+x: y\r:PROPERTIES:\r:c: 3\r:END:\r#+z: w\rk:: v\r:PROPERTIES:\r:d: 4\r:END:\rafter\r"
+ },
+ {
+  "id": "chain-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: 1\n:END::PROPERTIES:\n:b: 2\n:END:#+x: y\n:PROPERTIES:\n:c: 3\n:END:\r#+z: w\nk:: v\n:PROPERTIES:\n:d: 4\n:END:\nafter\n"
+ },
+ {
+  "id": "chain-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: 1\r\n:END::PROPERTIES:\r\n:b: 2\r\n:END:#+x: y\r\n:PROPERTIES:\r\n:c: 3\r\n:END:\r#+z: w\r\nk:: v\r\n:PROPERTIES:\r\n:d: 4\r\n:END:\r\nafter\r\n"
+ },
+ {
+  "id": "chain-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: 1\r:END::PROPERTIES:\r:b: 2\r:END:#+x: y\r:PROPERTIES:\r:c: 3\r:END:\r#+z: w\rk:: v\r:PROPERTIES:\r:d: 4\r:END:\rafter\r"
+ },
+ {
+  "id": "rejects-org-lf",
+  "format": "org",
+  "input": ":PROPERTIES:\n:a: 1\n:END: rest\n:PROPERTIES:\n:b: 2\n:END:\n:PROPERTIES:\n:a: 1\n:END:\n:PROPERTIES:\n:b: 2\nstray\n:END:\n:PROPERTIES:\n:a: 1\n:END::PROPERTIES:\n:b: 2\nstray\n:END:\n:PROPERTIES:\n:a: 1\n:END: \n#+x: y\nplain\n"
+ },
+ {
+  "id": "rejects-org-crlf",
+  "format": "org",
+  "input": ":PROPERTIES:\r\n:a: 1\r\n:END: rest\r\n:PROPERTIES:\r\n:b: 2\r\n:END:\r\n:PROPERTIES:\r\n:a: 1\r\n:END:\r\n:PROPERTIES:\r\n:b: 2\r\nstray\r\n:END:\r\n:PROPERTIES:\r\n:a: 1\r\n:END::PROPERTIES:\r\n:b: 2\r\nstray\r\n:END:\r\n:PROPERTIES:\r\n:a: 1\r\n:END: \r\n#+x: y\r\nplain\r\n"
+ },
+ {
+  "id": "rejects-org-cr",
+  "format": "org",
+  "input": ":PROPERTIES:\r:a: 1\r:END: rest\r:PROPERTIES:\r:b: 2\r:END:\r:PROPERTIES:\r:a: 1\r:END:\r:PROPERTIES:\r:b: 2\rstray\r:END:\r:PROPERTIES:\r:a: 1\r:END::PROPERTIES:\r:b: 2\rstray\r:END:\r:PROPERTIES:\r:a: 1\r:END: \r#+x: y\rplain\r"
+ },
+ {
+  "id": "rejects-md-lf",
+  "format": "md",
+  "input": ":PROPERTIES:\n:a: 1\n:END: rest\n:PROPERTIES:\n:b: 2\n:END:\n:PROPERTIES:\n:a: 1\n:END:\n:PROPERTIES:\n:b: 2\nstray\n:END:\n:PROPERTIES:\n:a: 1\n:END::PROPERTIES:\n:b: 2\nstray\n:END:\n:PROPERTIES:\n:a: 1\n:END: \n#+x: y\nplain\n"
+ },
+ {
+  "id": "rejects-md-crlf",
+  "format": "md",
+  "input": ":PROPERTIES:\r\n:a: 1\r\n:END: rest\r\n:PROPERTIES:\r\n:b: 2\r\n:END:\r\n:PROPERTIES:\r\n:a: 1\r\n:END:\r\n:PROPERTIES:\r\n:b: 2\r\nstray\r\n:END:\r\n:PROPERTIES:\r\n:a: 1\r\n:END::PROPERTIES:\r\n:b: 2\r\nstray\r\n:END:\r\n:PROPERTIES:\r\n:a: 1\r\n:END: \r\n#+x: y\r\nplain\r\n"
+ },
+ {
+  "id": "rejects-md-cr",
+  "format": "md",
+  "input": ":PROPERTIES:\r:a: 1\r:END: rest\r:PROPERTIES:\r:b: 2\r:END:\r:PROPERTIES:\r:a: 1\r:END:\r:PROPERTIES:\r:b: 2\rstray\r:END:\r:PROPERTIES:\r:a: 1\r:END::PROPERTIES:\r:b: 2\rstray\r:END:\r:PROPERTIES:\r:a: 1\r:END: \r#+x: y\rplain\r"
+ },
+ {
+  "id": "dir-blank-drawer-org-lf",
+  "format": "org",
+  "input": "Title\n#+x: y\n\n:PROPERTIES:\n:a: A\n:END: rest\n#+z: w\nafter"
+ },
+ {
+  "id": "dir-blank-drawer-org-crlf",
+  "format": "org",
+  "input": "Title\r\n#+x: y\r\n\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n#+z: w\r\nafter"
+ },
+ {
+  "id": "dir-blank-drawer-org-cr",
+  "format": "org",
+  "input": "Title\r#+x: y\r\r:PROPERTIES:\r:a: A\r:END: rest\r#+z: w\rafter"
+ },
+ {
+  "id": "dir-blank-drawer-md-lf",
+  "format": "md",
+  "input": "Title\n#+x: y\n\n:PROPERTIES:\n:a: A\n:END: rest\n#+z: w\nafter"
+ },
+ {
+  "id": "dir-blank-drawer-md-crlf",
+  "format": "md",
+  "input": "Title\r\n#+x: y\r\n\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\n#+z: w\r\nafter"
+ },
+ {
+  "id": "dir-blank-drawer-md-cr",
+  "format": "md",
+  "input": "Title\r#+x: y\r\r:PROPERTIES:\r:a: A\r:END: rest\r#+z: w\rafter"
+ },
+ {
+  "id": "md-blank-dir-org-lf",
+  "format": "org",
+  "input": "Title\nx:: Y\n\n#+z: w\n:PROPERTIES:\n:a: A\n:END:\nafter"
+ },
+ {
+  "id": "md-blank-dir-org-crlf",
+  "format": "org",
+  "input": "Title\r\nx:: Y\r\n\r\n#+z: w\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\nafter"
+ },
+ {
+  "id": "md-blank-dir-org-cr",
+  "format": "org",
+  "input": "Title\rx:: Y\r\r#+z: w\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "md-blank-dir-md-lf",
+  "format": "md",
+  "input": "Title\nx:: Y\n\n#+z: w\n:PROPERTIES:\n:a: A\n:END:\nafter"
+ },
+ {
+  "id": "md-blank-dir-md-crlf",
+  "format": "md",
+  "input": "Title\r\nx:: Y\r\n\r\n#+z: w\r\n:PROPERTIES:\r\n:a: A\r\n:END:\r\nafter"
+ },
+ {
+  "id": "md-blank-dir-md-cr",
+  "format": "md",
+  "input": "Title\rx:: Y\r\r#+z: w\r:PROPERTIES:\r:a: A\r:END:\rafter"
+ },
+ {
+  "id": "suffix-sp-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: \nafter"
+ },
+ {
+  "id": "suffix-sp-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: \r\nafter"
+ },
+ {
+  "id": "suffix-sp-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: \rafter"
+ },
+ {
+  "id": "suffix-sp-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: \nafter"
+ },
+ {
+  "id": "suffix-sp-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: \r\nafter"
+ },
+ {
+  "id": "suffix-sp-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: \rafter"
+ },
+ {
+  "id": "suffix-tab-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\t\nafter"
+ },
+ {
+  "id": "suffix-tab-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\t\r\nafter"
+ },
+ {
+  "id": "suffix-tab-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\t\rafter"
+ },
+ {
+  "id": "suffix-tab-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\t\nafter"
+ },
+ {
+  "id": "suffix-tab-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\t\r\nafter"
+ },
+ {
+  "id": "suffix-tab-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\t\rafter"
+ },
+ {
+  "id": "suffix-ff-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\f\nafter"
+ },
+ {
+  "id": "suffix-ff-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\f\r\nafter"
+ },
+ {
+  "id": "suffix-ff-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\f\rafter"
+ },
+ {
+  "id": "suffix-ff-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\f\nafter"
+ },
+ {
+  "id": "suffix-ff-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\f\r\nafter"
+ },
+ {
+  "id": "suffix-ff-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\f\rafter"
+ },
+ {
+  "id": "suffix-nbsp-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: \nafter"
+ },
+ {
+  "id": "suffix-nbsp-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: \r\nafter"
+ },
+ {
+  "id": "suffix-nbsp-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: \rafter"
+ },
+ {
+  "id": "suffix-nbsp-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: \nafter"
+ },
+ {
+  "id": "suffix-nbsp-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: \r\nafter"
+ },
+ {
+  "id": "suffix-nbsp-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: \rafter"
+ },
+ {
+  "id": "suffix-sub-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\u001a\nafter"
+ },
+ {
+  "id": "suffix-sub-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\u001a\r\nafter"
+ },
+ {
+  "id": "suffix-sub-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\u001a\rafter"
+ },
+ {
+  "id": "suffix-sub-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END:\u001a\nafter"
+ },
+ {
+  "id": "suffix-sub-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END:\u001a\r\nafter"
+ },
+ {
+  "id": "suffix-sub-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END:\u001a\rafter"
+ },
+ {
+  "id": "suffix-rest-org-lf",
+  "format": "org",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: rest\nafter"
+ },
+ {
+  "id": "suffix-rest-org-crlf",
+  "format": "org",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\nafter"
+ },
+ {
+  "id": "suffix-rest-org-cr",
+  "format": "org",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\rafter"
+ },
+ {
+  "id": "suffix-rest-md-lf",
+  "format": "md",
+  "input": "Title\n:PROPERTIES:\n:a: A\n:END: rest\nafter"
+ },
+ {
+  "id": "suffix-rest-md-crlf",
+  "format": "md",
+  "input": "Title\r\n:PROPERTIES:\r\n:a: A\r\n:END: rest\r\nafter"
+ },
+ {
+  "id": "suffix-rest-md-cr",
+  "format": "md",
+  "input": "Title\r:PROPERTIES:\r:a: A\r:END: rest\rafter"
+ }
+]

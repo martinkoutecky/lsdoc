@@ -533,9 +533,18 @@ pub(crate) fn split_checkbox(s: &str) -> (Option<bool>, &str) {
 /// Parse a drawer/property line `:KEY: value` → `(key, value)`.
 /// mldoc `drawer.ml:25-41`: leading/value `spaces` are MSPACE; key rejects
 /// `:` and literal space only (tab is a legal key byte), plus eol and `end`.
-// scan-owner: (a2) caller-owned line helper — drawer/property search and copy on one line
 pub(crate) fn drawer_property(s: &str) -> Option<(String, String)> {
-    let t = mldoc_trim_spaces_start(s).strip_prefix(':')?;
+    let (key, value) = drawer_property_ranges(s)?;
+    Some((s[key].to_string(), s[value].to_string()))
+}
+
+/// [`drawer_property`] as byte ranges of `s`: the key, and the value through the line end.
+// scan-owner: (a2) caller-owned line helper — drawer/property search and copy on one line
+pub(crate) fn drawer_property_ranges(
+    s: &str,
+) -> Option<(std::ops::Range<usize>, std::ops::Range<usize>)> {
+    let lead = mldoc_spaces_len(s);
+    let t = s[lead..].strip_prefix(':')?;
     let pos = match t.find(':') {
         Some(pos) => {
             crate::metrics::scan_work(pos + 1);
@@ -556,9 +565,10 @@ pub(crate) fn drawer_property(s: &str) -> Option<(String, String)> {
     {
         return None;
     }
-    let value = mldoc_trim_spaces_start(&t[pos + 1..]);
-    crate::metrics::scan_work(key.len() + value.len());
-    Some((key.to_string(), value.to_string()))
+    let key = lead + 1..lead + 1 + pos;
+    let value_start = key.end + 1 + mldoc_spaces_len(&s[key.end + 1..]);
+    crate::metrics::scan_work(key.len() + s.len() - value_start);
+    Some((key, value_start..s.len()))
 }
 
 /// Byte offset of a block-level `$$` opener in a line view: arbitrary leading

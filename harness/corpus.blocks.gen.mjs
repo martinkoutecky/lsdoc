@@ -3,7 +3,7 @@
 // fences, properties, quotes/callouts, hr, tables, footnote defs, paragraph
 // wrapping + blank-line separation, and mixed documents. Output: corpus.blocks.json
 // = [{ id: b###, cat, input }].
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -793,6 +793,13 @@ add("quote-parse2-group", "> #+BEGIN_:\n> o::");
 add("quote-parse2-group", "> #+BEGIN_: v\n> a:: b");
 add("quote-parse2-group", "#+BEGIN_QUOTE\n#+BEGIN_:\no::\n#+END_QUOTE");
 add("quote-parse2-group", "- > #+BEGIN_: x\n  > k:: v");
+
+// Property-drawer delimiter families (shared `:END::PROPERTIES:` lines, closer tails before a
+// later construct, rejected or tailed later drawers, bare-CR closers, suppressed contexts), in
+// LF/CRLF/CR. Kept appended so earlier positional ids stay stable.
+for (const c of JSON.parse(readFileSync(new URL("./drawer-spans-probe.json", import.meta.url), "utf8"))) {
+  if (c.format === "md") add("drawer-spans", c.input);
+}
 
 const out = cases.map((c, idx) => ({ id: `b${String(idx).padStart(3, "0")}`, cat: c.cat, input: c.input }));
 const __dir = dirname(fileURLToPath(import.meta.url));

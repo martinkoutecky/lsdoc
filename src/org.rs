@@ -982,6 +982,9 @@ fn dispatch_org_line<'a>(
             name,
             value,
             span: Some(Span(line_start, line_end)),
+            line: None,
+            key: None,
+            value_span: None,
         });
         *absorb = true;
         return Step::Next(i + 1);
@@ -1016,6 +1019,8 @@ fn dispatch_org_line<'a>(
             out.push(Block::Properties {
                 props,
                 span: Some(Span(line_start, span_end)),
+                drawers: Vec::new(),
+                entries: Vec::new(),
             });
             *absorb = absorb_after;
             return Step::Next(next);
@@ -1067,6 +1072,8 @@ fn dispatch_org_line<'a>(
                 out.push(Block::Drawer {
                     name,
                     span: Some(Span(line_start, lines[close].end)),
+                    open: None,
+                    close: None,
                 });
                 *absorb = false;
                 return Step::Next(close + 1);

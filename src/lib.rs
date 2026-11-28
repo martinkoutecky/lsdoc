@@ -66,7 +66,10 @@ pub(crate) mod v2;
 ///   distinguishes `Date`/`Range`/`Scheduled`/`Deadline`/`Closed`/`Clock`).
 /// - [`Inline::Email`](ast::Inline)`.text` — mldoc's address record.
 pub mod ast {
-    pub use crate::projection::{Align, Block, Inline, ListItem, Projection, Refs, Span, Url};
+    pub use crate::projection::{
+        Align, Block, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem, Projection, Refs, Span,
+        Url,
+    };
 }
 
 pub use outline::{

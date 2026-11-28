@@ -1,6 +1,6 @@
 // Hand-written adversarial Org corpus (format:"org"). Targets Org-specific syntax
 // and boundary rules. Output: corpus.org.json = [{id:o###, cat, input, format:"org"}].
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -677,6 +677,13 @@ add("tag-link-span", "#+BEGIN_QUOTE\na\n#[[c]]\n#+END_QUOTE\n");
 add("tag-link-span", "x #[[c d]]\n");
 add("tag-link-span", "x *[[c]]* /a [[d][e]]/\n");
 add("tag-link-span", "#+BEGIN_QUOTE\na\r\nx *[[c]]* /a [[d][e]]/\n#+END_QUOTE\n");
+
+// Property-drawer delimiter families (shared `:END::PROPERTIES:` lines, closer tails before a
+// later construct, rejected or tailed later drawers, bare-CR closers, suppressed contexts), in
+// LF/CRLF/CR. Kept appended so earlier positional ids stay stable.
+for (const c of JSON.parse(readFileSync(new URL("./drawer-spans-probe.json", import.meta.url), "utf8"))) {
+  if (c.format === "org") add("drawer-spans", c.input);
+}
 
 const out = cases.map((c, i) => ({ id: `o${String(i).padStart(3, "0")}`, cat: c.cat, input: c.input, format: c.format }));
 const __dir = dirname(fileURLToPath(import.meta.url));

@@ -552,6 +552,38 @@ fn v2_org_property_drawer_lines(n: usize) -> String {
     }
     s
 }
+/// One property node folding `n` drawers chained through shared closer lines: a drawer opening
+/// right after `:END:`, a same-line `#+key:` entry, a bare-CR closer before a directive and a
+/// Markdown row, so the fold walks every item kind in one node.
+fn v2_property_drawer_chain(n: usize) -> String {
+    let mut s = String::from("Title\n");
+    for i in 0..n {
+        match i % 4 {
+            0 => s.push_str(":PROPERTIES:\n:a: 1\n:END::PROPERTIES:\n:b: 2\n:END:"),
+            1 => s.push_str("#+x: y\n:PROPERTIES:\n:c: 3\n:END:"),
+            2 => s.push_str("\r#+z: w\n"),
+            _ => s.push_str("k:: v\n"),
+        }
+    }
+    s.push_str(":PROPERTIES:\n:d: 4\n:END:\nafter\n");
+    s
+}
+
+/// Property nodes that end at every closer: a tail after `:END:`, a later drawer rejected by a
+/// stray body line (re-read once as a plain drawer), and a shared-line drawer that is rejected.
+fn v2_property_drawer_rejects(n: usize) -> String {
+    let mut s = String::new();
+    for i in 0..n {
+        match i % 4 {
+            0 => s.push_str(":PROPERTIES:\n:a: 1\n:END: rest\n:PROPERTIES:\n:b: 2\n:END:\n"),
+            1 => s.push_str(":PROPERTIES:\n:a: 1\n:END:\n:PROPERTIES:\n:b: 2\nstray\n:END:\n"),
+            2 => s.push_str(":PROPERTIES:\n:a: 1\n:END::PROPERTIES:\n:b: 2\nstray\n:END:\n"),
+            _ => s.push_str(":PROPERTIES:\n:a: 1\n:END: \n#+x: y\nplain\n"),
+        }
+    }
+    s
+}
+
 fn v2_md_displayed_math_lines(n: usize) -> String {
     let mut s = String::new();
     for i in 0..n {
@@ -2242,6 +2274,20 @@ fn v2_leaf_complexity_gate() {
         1000,
         "org",
     );
+    for fmt in ["md", "org"] {
+        assert_linear_v2(
+            "v2_property_drawer_chain",
+            v2_property_drawer_chain,
+            1000,
+            fmt,
+        );
+        assert_linear_v2(
+            "v2_property_drawer_rejects",
+            v2_property_drawer_rejects,
+            1000,
+            fmt,
+        );
+    }
     assert_linear_v2(
         "v2_md_displayed_math_lines",
         v2_md_displayed_math_lines,

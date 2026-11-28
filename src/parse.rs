@@ -131,6 +131,9 @@ fn markdown_front_matter_body(body: &str) -> Vec<Block> {
             name: key.to_string(),
             value: value.to_string(),
             span: None,
+            line: None,
+            key: None,
+            value_span: None,
         });
         if i < bytes.len() {
             if bytes[i] == b'\n' {
@@ -1230,6 +1233,9 @@ fn dispatch_md_line<'a>(
             name,
             value,
             span: Some(Span(line_start, end)),
+            line: None,
+            key: None,
+            value_span: None,
         });
         return Step::Next(ni);
     }
@@ -1717,6 +1723,8 @@ fn dispatch_md_line<'a>(
             out.push(Block::Properties {
                 props: fold.props,
                 span: Some(Span(content_off, fold.span_end)),
+                drawers: Vec::new(),
+                entries: Vec::new(),
             });
             return Step::Next(fold.next);
         }
@@ -2085,6 +2093,8 @@ fn dispatch_md_line<'a>(
         out.push(Block::Properties {
             props: fold.props,
             span: Some(Span(line_start, fold.span_end)),
+            drawers: Vec::new(),
+            entries: Vec::new(),
         });
         return Step::Next(fold.next);
     }
@@ -2385,10 +2395,17 @@ fn dispatch_md_line<'a>(
                     out.push(Block::Properties {
                         props,
                         span: Some(Span(line_start, end)),
+                        drawers: Vec::new(),
+                        entries: Vec::new(),
                     });
                     return Step::Next(j);
                 } else {
-                    out.push(Block::Drawer { name, span });
+                    out.push(Block::Drawer {
+                        name,
+                        span,
+                        open: None,
+                        close: None,
+                    });
                 }
                 return Step::Next(close + 1);
             }

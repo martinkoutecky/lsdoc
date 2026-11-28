@@ -526,7 +526,12 @@ mod tests {
     use super::*;
 
     fn properties(props: Vec<Property>) -> Vec<Block> {
-        vec![Block::Properties { props, span: None }]
+        vec![Block::Properties {
+            props,
+            span: None,
+            drawers: Vec::new(),
+            entries: Vec::new(),
+        }]
     }
 
     #[test]

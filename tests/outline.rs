@@ -317,19 +317,36 @@ fn outline_kinds_and_levels_match_public_ast_root_acceptance() {
 }
 
 #[test]
-fn property_folding_discards_same_line_suffix_outline_events_with_the_ast() {
-    for (format, input) in [
+fn property_folding_keeps_same_line_suffix_outline_events_before_a_later_item() {
+    // The suffix ends the property node (mldoc's fold resumes after `:END:` only with an
+    // item), so its heading stays a block and a later row or directive is a new block; the
+    // outline records the heading exactly once, like the AST.
+    for (format, input, expected_kind, expected_level) in [
         (
             "md",
-            ":PROPERTIES:\n:key: value\n:END: # Discarded\nnext:: property\n",
+            ":PROPERTIES:\n:key: value\n:END: # Kept\nnext:: property\n",
+            OutlineHeaderKind::MarkdownUnbulletedAtxHeading,
+            2,
         ),
         (
             "org",
-            ":PROPERTIES:\n:key: value\n:END:* Discarded\n#+NEXT: property\n",
+            ":PROPERTIES:\n:key: value\n:END:* Kept\n#+NEXT: property\n",
+            OutlineHeaderKind::OrgHeadline,
+            1,
         ),
     ] {
-        assert!(ast_root_outline(input, format).is_empty(), "{format}");
-        assert!(headers(input, format).is_empty(), "{format}");
+        let ast = ast_root_outline(input, format);
+        assert_eq!(ast, vec![(expected_kind, expected_level)], "{format}");
+        let outline = headers(input, format);
+        assert_eq!(
+            outline
+                .iter()
+                .map(|header| (header.kind, header.level))
+                .collect::<Vec<_>>(),
+            ast,
+            "{format}"
+        );
+        assert_slices_are_exact(input, &outline);
     }
 }
 
