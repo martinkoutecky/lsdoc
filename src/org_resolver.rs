@@ -24,7 +24,7 @@ use crate::source_map::OriginSegment;
 #[derive(Clone, Copy)]
 pub(crate) struct Ctx {
     /// The input offset of the coordinates spans are in, when planning stamps carry their
-    /// parts (`parse_with_source_parts` on a verbatim text).
+    /// parts (`parse_with_source_parts` at the top level of the input).
     pub parts: Option<usize>,
     /// Backward emphasis gate active (top level only). Off in every re-parse.
     pub use_state: bool,
@@ -329,7 +329,11 @@ pub(crate) fn parse_inline_org(text: &str, base: usize) -> Vec<Inline> {
 
 /// [`parse_inline_org`]; with `parts` (the input offset of `base`'s coordinates) planning
 /// stamps carry their parts.
-pub(crate) fn parse_inline_org_with_parts(text: &str, base: usize, parts: Option<usize>) -> Vec<Inline> {
+pub(crate) fn parse_inline_org_with_parts(
+    text: &str,
+    base: usize,
+    parts: Option<usize>,
+) -> Vec<Inline> {
     if let Some(nodes) = crate::inline::plain_fast_path_org_with_parts(text, base, parts) {
         return nodes;
     }
@@ -2084,7 +2088,8 @@ fn resync_straddle(
         };
         let leads = (ctx.timestamps
             && matches!(s.as_bytes()[end], b'S' | b'C' | b'D' | b's' | b'c' | b'd')
-            && crate::inline::parse_keyword_timestamp_with_scan(s, end, timestamp_scan, None).is_some())
+            && crate::inline::parse_keyword_timestamp_with_scan(s, end, timestamp_scan, None)
+                .is_some())
             || (ctx.urls
                 && crate::inline::parse_bare_url_with_scan(s, end, bare_url_scan, base).is_some());
         if leads {

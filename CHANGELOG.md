@@ -10,18 +10,16 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
   `None`. The JSON projection and the differential gate are unchanged.
   - `Heading.head` / `Bullet.head` (`HeadParts`): the heading prefix (`#` run or `*` run),
     the accepted task marker and priority tokens, and the title extent (empty at the tail
-    start when a same-line tail follows) of each root heading or bullet.
+    start when a same-line tail follows) of a heading or bullet.
   - `ListItem.checkbox_span`: the `[ ]` / `[x]` / `[X]` token.
   - `Inline::Timestamp.planning` (`PlanningParts`): keyword and timestamp of an accepted
     `SCHEDULED:` / `DEADLINE:` / `CLOSED:` stamp; never on a range or clock.
   - `literal` (`LiteralParts`: opener, info, body, closer) on `Src`, `Example`, `Export`,
-    `CommentBlock` and `DisplayedMath`, also right after a `- `, `## ` or Org `* ` prefix;
-    `container` (`ContainerParts`: the literal parts and `children_exact`) on `Custom` and
-    the `#+BEGIN_QUOTE` form of `Quote`.
-  Parts are set only where the parser read a verbatim slice of the input: none inside
-  `>` quotes, list-item content, de-indented or CRLF `#+BEGIN_X` bodies, or containers
-  inside those. Adding the fields changes the Rust shape of these variants: a pattern
-  that names every field needs `..`.
+    `CommentBlock`, `DisplayedMath`, `Custom` and the `#+BEGIN_QUOTE` form of `Quote`.
+  Parts exist only at the top level of the input: nothing inside a container, a `>`
+  quote, list-item content or text the parser rebuilt carries one. Absent means unknown;
+  a consumer must handle absence. Adding the fields changes the Rust shape of these
+  variants: a pattern that names every field needs `..`.
 - `DocumentOutline.breaks`: every physical line break (`LineBreak { start, kind }`,
   `LineBreakKind::{Lf, CrLf, Cr}`), including the front-matter prefix. Building it is
   linear: each break is read at most twice.

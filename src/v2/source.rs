@@ -34,8 +34,8 @@ pub(crate) struct Source<'a> {
     pub(crate) input: &'a str,
     pub(crate) lines: Vec<Line<'a>>,
     pub(crate) events: Events,
-    /// Whether `input` is a verbatim slice of the parser's input, and where (see
-    /// [`Origin`]). `None` for every text the parser built.
+    /// Present only on the root source, the top level of the parser's input (see
+    /// [`Origin`]); `None` for every body and every text the parser built.
     pub(crate) origin: Option<Origin>,
 }
 
@@ -48,7 +48,7 @@ pub(crate) struct Events {
 }
 
 impl<'a> Source<'a> {
-    /// A text the parser built (or reads without publishing parts).
+    /// A body or a text the parser built: it carries no parts.
     pub(crate) fn scan(input: &'a str) -> Source<'a> {
         Source::scan_at(input, None)
     }

@@ -2260,10 +2260,8 @@ fn complexity_gate() {
         .unwrap();
 }
 
-/// Planning stamps where they are published: paragraph lines (some across a line break),
-/// unindented callout bodies, table cells, and paragraphs ended by a table. A paragraph's
-/// entries go in at its mark, before those of the block that ended it; a per-paragraph shift
-/// of the whole table would be O(n²).
+/// Planning stamps in paragraph lines (some across a line break), callout bodies (no parts
+/// there), table cells, and paragraphs ended by a table.
 fn planning_stamps(n: usize) -> String {
     let mut s = String::new();
     for i in 0..n {
@@ -2293,7 +2291,7 @@ fn outline_breaks_mixed(n: usize) -> String {
 }
 
 /// Literal parts on every delimited form: fences, raw `#+BEGIN_X`, display
-/// math and nested callout frames. The parts are scalar writes at the accepting sites; a
+/// math and nested callout frames (the root one has parts). The parts are scalar writes at the accepting sites; a
 /// re-scan of the opener or closer line per literal would show here.
 fn literal_forms(n: usize) -> String {
     let mut s = String::new();
@@ -2370,13 +2368,21 @@ fn source_parts_complexity_gate() {
         assert_linear_parts("v2_md_heading_lines", v2_md_heading_lines, 1000, fmt);
         // The plain parse of this family re-reads each level's body (as before parts), so
         // what is gated is the work the parts add on top of it.
-        assert_linear_parts_overhead("nested_callouts_stamps_fence", nested_callouts_stamps_fence, 25, fmt);
+        assert_linear_parts_overhead(
+            "nested_callouts_stamps_fence",
+            nested_callouts_stamps_fence,
+            25,
+            fmt,
+        );
     }
     // Parts cost a constant per node over the plain parse.
     for fmt in ["md", "org"] {
         for s in [literal_forms(1200), nested_callouts_stamps_fence(100)] {
-        let (plain, parts) = (work(&s, fmt), work_parts(&s, fmt));
-            assert!(parts >= plain && parts - plain <= 4 * s.len() as u64, "{fmt}: {plain} → {parts}");
+            let (plain, parts) = (work(&s, fmt), work_parts(&s, fmt));
+            assert!(
+                parts >= plain && parts - plain <= 4 * s.len() as u64,
+                "{fmt}: {plain} → {parts}"
+            );
         }
     }
     assert_linear_outline("outline_breaks_mixed", outline_breaks_mixed, 1000, "md");
@@ -2396,7 +2402,11 @@ fn source_parts_complexity_gate() {
 fn outline_reads_each_break_at_most_twice() {
     for unit in ["x\n", "x\r\n", "x\r"] {
         let body = unit.repeat(100_000);
-        for input in [format!("---\n{body}"), format!("---\n{body}---\n"), body.clone()] {
+        for input in [
+            format!("---\n{body}"),
+            format!("---\n{body}---\n"),
+            body.clone(),
+        ] {
             for fmt in ["md", "org"] {
                 let breaks = lsdoc::parse_outline(&input, fmt).unwrap().breaks.len() as u64;
                 let (ast, outline) = (work(&input, fmt), work_outline(&input, fmt));
@@ -2628,6 +2638,11 @@ fn complexity_gate_targets() {
         assert_linear_v2(label, v2_quoted_property_drawers(wrap), 64, "md");
     }
     for fmt in ["md", "org"] {
-        assert_linear("nested_callouts_stamps_fence", nested_callouts_stamps_fence, 25, fmt);
+        assert_linear(
+            "nested_callouts_stamps_fence",
+            nested_callouts_stamps_fence,
+            25,
+            fmt,
+        );
     }
 }

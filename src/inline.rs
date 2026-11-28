@@ -20,8 +20,8 @@
 //! `char_indices`, never mid-codepoint.
 
 use crate::projection::{Inline, Span, Url};
-use crate::source_parts::PlanningParts;
 use crate::source_map::OriginSegment;
+use crate::source_parts::PlanningParts;
 use std::ops::Range;
 
 /// Byte offset of `sub` within `parent` (both must share the same backing buffer — `sub`
@@ -66,7 +66,14 @@ pub(crate) fn plain_fast_path_markdown_with_nested(
     nested_dollars: crate::resolver::NestedDollarContext<'_>,
     parts: Option<usize>,
 ) -> Option<Vec<Inline>> {
-    plain_fast_path(s, base, PlainFastFormat::Markdown, true, nested_dollars, parts)
+    plain_fast_path(
+        s,
+        base,
+        PlainFastFormat::Markdown,
+        true,
+        nested_dollars,
+        parts,
+    )
 }
 
 #[cfg(test)]
@@ -142,9 +149,12 @@ fn plain_fast_path(
         crate::metrics::scan_work(1);
         let c = bb[i];
         if allow_tags && fresh && matches!(c, b'S' | b'C' | b'D' | b's' | b'c' | b'd') {
-            if let Some((end, mut node)) =
-                parse_keyword_timestamp_with_scan(s, i, &mut timestamp_scan, parts.map(|p| p + base))
-            {
+            if let Some((end, mut node)) = parse_keyword_timestamp_with_scan(
+                s,
+                i,
+                &mut timestamp_scan,
+                parts.map(|p| p + base),
+            ) {
                 push_plain(&mut out, s, base, plain_start, i);
                 crate::projection::set_inline_span(&mut node, Some(Span(base + i, base + end)));
                 out.push(node);
@@ -5002,7 +5012,12 @@ fn parse_range_at(s: &str, at: usize, scan: &mut TimestampCloseScan) -> Option<(
 
 /// The stamp's end, kind and point, and for a planning keyword (`SCHEDULED:`, `DEADLINE:`,
 /// `CLOSED:`) where the keyword and the stamp are in `s`.
-type GeneralTimestamp = (usize, TimestampKind, serde_json::Value, Option<PlanningParts>);
+type GeneralTimestamp = (
+    usize,
+    TimestampKind,
+    serde_json::Value,
+    Option<PlanningParts>,
+);
 
 fn parse_general_timestamp_at(
     s: &str,

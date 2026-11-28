@@ -8,8 +8,8 @@
 pub(crate) mod block;
 pub(crate) mod source;
 
-use crate::projection::Projection;
 use crate::outline::{LineBreak, OutlineHeader};
+use crate::projection::Projection;
 use crate::{ast, org_resolver, refs, resolver};
 
 pub(crate) fn try_parse_format(input: &str, format: &str) -> Option<Projection> {
@@ -65,8 +65,8 @@ pub(crate) fn inline_at(input: &str, format: &str, base: usize) -> Vec<ast::Inli
     inline_with_parts(input, format, base, None)
 }
 
-/// [`inline_at`] on a text whose coordinates are input bytes under `origin`: planning
-/// stamps then carry their parts.
+/// [`inline_at`]; with `origin` (the text is read at the top level of the input) planning
+/// stamps carry their parts.
 pub(crate) fn inline_with_parts(
     input: &str,
     format: &str,

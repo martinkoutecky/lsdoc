@@ -4299,7 +4299,11 @@ fn raw_callout_block(
             literal: None,
         }
     } else if name.eq_ignore_ascii_case("EXAMPLE") {
-        Block::Example { code, span, literal: None }
+        Block::Example {
+            code,
+            span,
+            literal: None,
+        }
     } else if name.eq_ignore_ascii_case("EXPORT") {
         let (name, options) = begin_export_fields(name_src);
         Block::Export {

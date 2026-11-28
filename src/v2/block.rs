@@ -117,9 +117,15 @@ fn try_parse_impl(
             FrontMatter::Unclosed => (None, 0, None),
             FrontMatter::Absent => (None, 0, breaks.take()),
         };
-    let origin = parts.then(|| Origin::root(rest_start));
-    let (tail, lexer_breaks) =
-        try_parse_document(&input[rest_start..], rest_start, format, outline, origin, lexer_breaks);
+    let origin = parts.then(|| Origin { base: rest_start });
+    let (tail, lexer_breaks) = try_parse_document(
+        &input[rest_start..],
+        rest_start,
+        format,
+        outline,
+        origin,
+        lexer_breaks,
+    );
     if let Some(collector) = outline {
         *collector.breaks.borrow_mut() = lexer_breaks.or(breaks).unwrap_or_default();
     }
@@ -199,13 +205,12 @@ fn flush_before_real_block(
     }
 }
 
-fn try_parse_leaf_blocks_in<'a>(
-    input: &'a str,
+fn try_parse_leaf_blocks_in(
+    input: &str,
     format: &str,
     context: BlockParseContext,
-    origin: Option<Origin>,
 ) -> Option<Vec<Block>> {
-    try_parse_leaf_blocks_in_source(&Source::scan_at(input, origin), format, context, None)
+    try_parse_leaf_blocks_in_source(&Source::scan(input), format, context, None)
 }
 
 // This is the parser machine. Do not inline it into the AST-only and outline callers:
@@ -772,10 +777,7 @@ enum FrontMatter {
     Absent,
 }
 
-fn markdown_front_matter_sequence(
-    input: &str,
-    breaks: Option<&mut Vec<LineBreak>>,
-) -> FrontMatter {
+fn markdown_front_matter_sequence(input: &str, breaks: Option<&mut Vec<LineBreak>>) -> FrontMatter {
     let bytes = input.as_bytes();
     if !input.starts_with("---") {
         return FrontMatter::Absent;
@@ -1018,7 +1020,8 @@ impl<'a> ParagraphRun<'a> {
                 end -= 1;
             }
             // Borrowed text: its positions are the source's.
-            let inline = super::inline_with_parts(&self.source[start..end], format, start, self.origin);
+            let inline =
+                super::inline_with_parts(&self.source[start..end], format, start, self.origin);
             (inline, end)
         } else {
             if !keep_final_eol && self.text.ends_with('\n') {
@@ -2456,7 +2459,11 @@ fn special_body_block(
             literal,
         }
     } else if name.eq_ignore_ascii_case("EXAMPLE") {
-        Block::Example { code, span, literal }
+        Block::Example {
+            code,
+            span,
+            literal,
+        }
     } else if name.eq_ignore_ascii_case("EXPORT") {
         let (name, options) = begin_export_fields(opener);
         Block::Export {
@@ -2531,29 +2538,24 @@ fn callout_container_sequence_at(
     let Some(close) = source.events.callout_ends.first_after(&name, i) else {
         return CalloutContainerDecision::No;
     };
-    let (lone_cr, crlf) = body_terminators(&source.lines[i + 1..close]);
-    if lone_cr {
-        return CalloutContainerDecision::No;
+    if close != i + 1 {
+        if lines_have_lone_cr(&source.lines[i + 1..close]) {
+            return CalloutContainerDecision::No;
+        }
     }
-    let empty = close == i + 1;
 
-    let (children, body_origin) = if empty {
-        (Vec::new(), None)
-    } else if let Some(read) =
-        try_parse_unindented_callout_body(source, i + 1, close, format, source.origin, crlf)
-    {
-        read
+    let children = if close == i + 1 {
+        Vec::new()
+    } else if let Some(children) = try_parse_unindented_callout_body(source, i + 1, close, format) {
+        children
     } else {
-        let (body, map, transformed_body, indent) = callout_body_text_and_map(source, i + 1, close);
-        let body_origin = callout_body_origin(source.origin, crlf || indent != 0);
-        debug_assert!(body_origin.is_none() || !transformed_body);
-        let body_text_origin = body_origin.map(|o| o.body_at(source.lines[i + 1].start));
+        let (body, map, transformed_body) = callout_body_text_and_map(source, i + 1, close);
         let Some(mut children) =
-            try_parse_leaf_blocks_in(&body, format, BlockParseContext::BlockContent, body_text_origin)
+            try_parse_leaf_blocks_in(&body, format, BlockParseContext::BlockContent)
         else {
             return CalloutContainerDecision::No;
         };
-        if rewrite_callout_suppressed_blocks(&mut children, &body, format, body_text_origin).is_none() {
+        if rewrite_callout_suppressed_blocks(&mut children, &body, format).is_none() {
             return CalloutContainerDecision::No;
         }
         merge_adjacent_paragraph_blocks(&mut children);
@@ -2570,7 +2572,7 @@ fn callout_container_sequence_at(
             restore_transformed_leaf_block_span_starts(&mut children, source.input);
             clear_paragraph_block_spans(&mut children);
         }
-        (children, body_origin)
+        children
     };
 
     let mut next = close + 1;
@@ -2579,27 +2581,10 @@ fn callout_container_sequence_at(
         next += 1;
     }
     let opener = Span(start_abs + token.start, start_abs + token.end);
-    let container = source.origin.map(|origin| {
-        let parts = line_delimited_parts(opener, line, &source.lines[close]);
-        origin.container(parts, callout_children_exact(body_origin, empty))
-    });
+    let literal = line_delimited_literal(source, opener, line, &source.lines[close]);
     let span = Span(start_abs, source.lines[close].end);
-    let block = callout_block(&name, children, span, container);
+    let block = callout_block(&name, children, span, literal);
     CalloutContainerDecision::Emit { block, next }
-}
-
-/// The origin a `#+BEGIN_X` body is read under: the container text's `origin`, unless the
-/// parser rewrites the body (`rewritten`: a de-indent by its first line's indent, or a CRLF
-/// rewrite). With [`callout_children_exact`], the one answer to "are a container's children
-/// input bytes", for the frame parse and the body reparse alike.
-fn callout_body_origin(origin: Option<Origin>, rewritten: bool) -> Option<Origin> {
-    origin.filter(|_| !rewritten).map(|o| o.body_at(0))
-}
-
-/// Whether a container's children are input bytes: its body was read under an origin, or
-/// it is empty (an empty body is read byte for byte).
-fn callout_children_exact(body_origin: Option<Origin>, empty: bool) -> bool {
-    empty || body_origin.is_some()
 }
 
 /// The `Quote` (`#+BEGIN_QUOTE`) or `Custom` node of an accepted callout.
@@ -2607,21 +2592,21 @@ fn callout_block(
     name: &str,
     children: Vec<Block>,
     span: Span,
-    container: Option<Box<crate::source_parts::ContainerParts>>,
+    literal: Option<Box<LiteralParts>>,
 ) -> Block {
     let span = Some(span);
     if name.eq_ignore_ascii_case("QUOTE") {
         Block::Quote {
             children,
             span,
-            container,
+            literal,
         }
     } else {
         Block::Custom {
             name: name.to_ascii_lowercase(),
             children,
             span,
-            container,
+            literal,
         }
     }
 }
@@ -2629,10 +2614,6 @@ fn callout_block(
 struct CalloutFastFrame {
     name: String,
     start_abs: usize,
-    /// The opener's line index and token (unused for the root).
-    opener: (usize, Span),
-    /// The origin the frame's children see.
-    origin: Option<Origin>,
     children: Vec<Block>,
     para: QuoteFastParagraph,
     strip_total: usize,
@@ -2641,14 +2622,12 @@ struct CalloutFastFrame {
 }
 
 impl CalloutFastFrame {
-    fn root(strip_total: usize, strip_pushed: bool, origin: Option<Origin>) -> Self {
+    fn root(strip_total: usize, strip_pushed: bool) -> CalloutFastFrame {
         CalloutFastFrame {
             name: String::new(),
             start_abs: 0,
-            opener: (0, Span(0, 0)),
-            origin,
             children: Vec::new(),
-            para: QuoteFastParagraph::new(origin),
+            para: QuoteFastParagraph::new(),
             strip_total,
             strip_pushed,
             is_root: true,
@@ -2658,18 +2637,14 @@ impl CalloutFastFrame {
     fn callout(
         name: String,
         start_abs: usize,
-        opener: (usize, Span),
-        origin: Option<Origin>,
         strip_total: usize,
         strip_pushed: bool,
-    ) -> Self {
+    ) -> CalloutFastFrame {
         CalloutFastFrame {
             name,
             start_abs,
-            opener,
-            origin,
             children: Vec::new(),
-            para: QuoteFastParagraph::new(origin),
+            para: QuoteFastParagraph::new(),
             strip_total,
             strip_pushed,
             is_root: false,
@@ -2718,11 +2693,10 @@ fn callout_fast_plain_line_safe(text: &str, format: &str) -> bool {
 fn close_callout_fast_frame(
     stack: &mut Vec<CalloutFastFrame>,
     strip_seq: &mut StripSeqTree,
-    close: usize,
-    source: &Source<'_>,
+    close_line: &Line<'_>,
+    source_input: &str,
     format: &str,
 ) -> Option<()> {
-    let close_line = &source.lines[close];
     let mut frame = stack.pop()?;
     if frame.is_root {
         return None;
@@ -2730,17 +2704,11 @@ fn close_callout_fast_frame(
     if frame.strip_pushed {
         strip_seq.pop_positive();
     }
-    frame.para.flush(&mut frame.children, source.input, format);
+    frame.para.flush(&mut frame.children, source_input, format);
     trim_paragraph_breaks_before_blocks_shallow(&mut frame.children, format);
-    let parent = stack.last_mut()?;
-    let (opener_line, token) = frame.opener;
-    let container = parent.origin.map(|origin| {
-        let parts = line_delimited_parts(token, &source.lines[opener_line], close_line);
-        origin.container(parts, callout_children_exact(frame.origin, close == opener_line + 1))
-    });
     let span = Span(frame.start_abs, close_line.end);
-    let block = callout_block(&frame.name, frame.children, span, container);
-    parent.children.push(block);
+    let block = callout_block(&frame.name, frame.children, span, None);
+    stack.last_mut()?.children.push(block);
     Some(())
 }
 
@@ -2770,27 +2738,23 @@ fn try_parse_unindented_callout_body(
     body_start: usize,
     close: usize,
     format: &str,
-    origin: Option<Origin>,
-    crlf: bool,
-) -> Option<(Vec<Block>, Option<Origin>)> {
+) -> Option<Vec<Block>> {
     if body_start >= close {
-        return Some((Vec::new(), None));
+        return Some(Vec::new());
     }
 
     let mut strip_seq = StripSeqTree::new();
     let root_strip = first_body_indent(source.lines[body_start].text);
     let root_pushed = strip_seq.push(root_strip);
     let mut transformed = root_strip != 0;
-    // A CRLF anywhere in the body (nested bodies included) leaves every frame without one.
-    let origin = callout_body_origin(origin, crlf || root_strip != 0);
-    let mut stack = vec![CalloutFastFrame::root(root_strip, root_pushed, origin)];
+    let mut stack = vec![CalloutFastFrame::root(root_strip, root_pushed)];
     let mut i = body_start;
     while i < close {
         let line = &source.lines[i];
         let current_strip = stack.last()?.strip_total;
         let view = callout_fast_line_view(line, current_strip, &strip_seq);
         if stack.len() > 1 && block_end_matches_name(view.text, &stack.last()?.name) {
-            close_callout_fast_frame(&mut stack, &mut strip_seq, i, source, format)?;
+            close_callout_fast_frame(&mut stack, &mut strip_seq, line, source.input, format)?;
             i += 1;
             continue;
         }
@@ -2798,11 +2762,10 @@ fn try_parse_unindented_callout_body(
             return None;
         }
 
-        if let Some((name, token)) = block_begin_token(view.text) {
+        if let Some(name) = block_begin_name(view.text) {
             if special_body_block_name(&name) || line.eol == Eol::Cr {
                 return None;
             }
-            let opener = (i, Span(view.abs + token.start, view.abs + token.end));
             let top = stack.last_mut()?;
             top.para
                 .flush_before_block(&mut top.children, source.input, format);
@@ -2813,15 +2776,11 @@ fn try_parse_unindented_callout_body(
             } else {
                 0
             };
-            // The parent's origin is `None` once any enclosing body is rewritten.
-            let origin = callout_body_origin(stack.last()?.origin, child_strip != 0);
             let pushed = strip_seq.push(child_strip);
             transformed |= child_strip != 0;
             stack.push(CalloutFastFrame::callout(
                 name,
                 view.abs,
-                opener,
-                origin,
                 current_strip + child_strip,
                 pushed,
             ));
@@ -2866,7 +2825,7 @@ fn try_parse_unindented_callout_body(
     if transformed {
         clear_paragraph_block_spans(&mut root.children);
     }
-    Some((std::mem::take(&mut root.children), origin))
+    Some(std::mem::take(&mut root.children))
 }
 
 fn callout_fast_raw_html_line(source: &Source<'_>, i: usize) -> Option<Block> {
@@ -2891,12 +2850,12 @@ fn callout_body_text_and_map(
     source: &Source<'_>,
     body_start: usize,
     close: usize,
-) -> (String, OriginMap, bool, usize) {
+) -> (String, OriginMap, bool) {
     let mut body = String::new();
     let mut map = OriginMap::new();
     let mut transformed = false;
     if body_start >= close {
-        return (body, map, transformed, 0);
+        return (body, map, transformed);
     }
     let indent = first_body_indent(source.lines[body_start].text);
     for line_idx in body_start..close {
@@ -2930,7 +2889,7 @@ fn callout_body_text_and_map(
         crate::metrics::scan_work(1);
         body.push('\n');
     }
-    (body, map, transformed, indent)
+    (body, map, transformed)
 }
 
 enum BlockquoteDecision {
@@ -3005,7 +2964,7 @@ fn markdown_blockquote_sequence_at(
         return BlockquoteDecision::Delegate;
     };
     let preserve_local_child_spans = format == "org" && blocks_contain_drawer(&children);
-    if rewrite_callout_suppressed_blocks(&mut children, &body, format, None).is_none() {
+    if rewrite_callout_suppressed_blocks(&mut children, &body, format).is_none() {
         return BlockquoteDecision::Delegate;
     }
     merge_adjacent_paragraph_blocks(&mut children);
@@ -3035,7 +2994,7 @@ fn markdown_blockquote_sequence_at(
         block: Block::Quote {
             children,
             span: Some(Span(start_abs, span_end)),
-            container: None,
+            literal: None,
         },
         next,
     }
@@ -3179,19 +3138,15 @@ struct QuoteFastParagraph {
     end: usize,
     text: String,
     map: OriginMap,
-    /// Present when the paragraph's lines are input bytes (a callout frame without a
-    /// de-indent); a `>` frame's lines are peeled, so it has none.
-    origin: Option<Origin>,
 }
 
 impl QuoteFastParagraph {
-    fn new(origin: Option<Origin>) -> QuoteFastParagraph {
+    fn new() -> QuoteFastParagraph {
         QuoteFastParagraph {
             start: None,
             end: 0,
             text: String::new(),
             map: OriginMap::new(),
-            origin,
         }
     }
 
@@ -3235,10 +3190,7 @@ impl QuoteFastParagraph {
         if !keep_final_eol && self.text.ends_with('\n') {
             self.text.pop();
         }
-        // Under an origin the lines are unstripped LF lines, so the text is `body[start..]`.
-        debug_assert!(self.origin.is_none() || body[start..].starts_with(&self.text));
-        let origin = self.origin.map(|o| o.body_at(start));
-        let mut inline = super::inline_with_parts(&self.text, format, 0, origin);
+        let mut inline = super::inline(&self.text, format);
         let mut cursor = OriginCursor::new();
         crate::source_map::remap_inlines(&mut inline, &self.text, body, &self.map, &mut cursor);
         out.push(Block::Paragraph {
@@ -3263,7 +3215,7 @@ impl QuoteFastFrame {
     fn root() -> QuoteFastFrame {
         QuoteFastFrame {
             children: Vec::new(),
-            para: QuoteFastParagraph::new(None),
+            para: QuoteFastParagraph::new(),
             span_start: 0,
             span_end: 0,
             is_quote: false,
@@ -3273,7 +3225,7 @@ impl QuoteFastFrame {
     fn quote(span_start: usize, span_end: usize) -> QuoteFastFrame {
         QuoteFastFrame {
             children: Vec::new(),
-            para: QuoteFastParagraph::new(None),
+            para: QuoteFastParagraph::new(),
             span_start,
             span_end,
             is_quote: true,
@@ -3362,7 +3314,7 @@ fn close_quote_fast_frame(stack: &mut Vec<QuoteFastFrame>, body: &str, format: &
     let block = Block::Quote {
         children: frame.children,
         span: Some(Span(frame.span_start, frame.span_end)),
-        container: None,
+        literal: None,
     };
     stack.last_mut()?.children.push(block);
     Some(())
@@ -3487,18 +3439,16 @@ fn list_items_contain_drawer(items: &[ListItem]) -> bool {
         .any(|item| blocks_contain_drawer(&item.content) || list_items_contain_drawer(&item.items))
 }
 
-/// `origin` is `body`'s when `blocks` are its top-level nodes and it is input bytes.
 fn rewrite_callout_suppressed_blocks(
     blocks: &mut Vec<Block>,
     body: &str,
     format: &str,
-    origin: Option<Origin>,
 ) -> Option<()> {
     let mut rewritten = Vec::with_capacity(blocks.len());
     for mut block in std::mem::take(blocks) {
         match &mut block {
             Block::Heading { span, .. } | Block::Bullet { span, .. } => {
-                rewritten.push(paragraph_from_body_span(body, format, *span, origin)?);
+                rewritten.push(paragraph_from_body_span(body, format, *span)?);
             }
             Block::FootnoteDef { span, .. } => {
                 rewritten.extend(suppressed_footnote_blocks(
@@ -3528,7 +3478,7 @@ fn rewrite_callout_suppressed_blocks(
                 // attempted in this parser group (`PropertyScan::drawers`).
                 debug_assert!(format != "org" || props.iter().all(Property::is_parse2));
                 if props.iter().all(Property::is_parse2) {
-                    rewritten.push(paragraph_from_body_span(body, format, *span, origin)?);
+                    rewritten.push(paragraph_from_body_span(body, format, *span)?);
                 } else if !span_trimmed_starts_with(body, *span, '>') {
                     rewritten.extend(markdown_suppressed_property_span_blocks(
                         body,
@@ -3540,12 +3490,12 @@ fn rewrite_callout_suppressed_blocks(
                 }
             }
             Block::Quote { children, .. } | Block::Custom { children, .. } => {
-                rewrite_callout_suppressed_blocks(children, body, format, None)?;
+                rewrite_callout_suppressed_blocks(children, body, format)?;
                 rewritten.push(block);
             }
             Block::List { items, .. } => {
                 for item in items {
-                    rewrite_callout_suppressed_blocks(&mut item.content, body, format, None)?;
+                    rewrite_callout_suppressed_blocks(&mut item.content, body, format)?;
                     rewrite_callout_suppressed_list_items(&mut item.items, body, format)?;
                 }
                 rewritten.push(block);
@@ -3563,7 +3513,7 @@ fn rewrite_callout_suppressed_list_items(
     format: &str,
 ) -> Option<()> {
     for item in items {
-        rewrite_callout_suppressed_blocks(&mut item.content, body, format, None)?;
+        rewrite_callout_suppressed_blocks(&mut item.content, body, format)?;
         rewrite_callout_suppressed_list_items(&mut item.items, body, format)?;
     }
     Some(())
@@ -3592,7 +3542,6 @@ fn suppressed_footnote_blocks(
         body,
         format,
         Some(Span(start, first_end)),
-        None,
     )?];
     markdown_suppressed_context_chunk(&mut blocks, body, first_end, end, format, context)?;
     Some(blocks)
@@ -3642,7 +3591,6 @@ fn markdown_suppressed_property_span_blocks(
                     body,
                     "md",
                     Some(Span(paragraph_start, para_end)),
-                    None,
                 )?);
             }
             markdown_suppressed_context_chunk(
@@ -3664,7 +3612,6 @@ fn markdown_suppressed_property_span_blocks(
             body,
             "md",
             Some(Span(paragraph_start, para_end)),
-            None,
         )?);
     }
     Some(blocks)
@@ -3688,11 +3635,11 @@ fn markdown_suppressed_context_chunk(
         SuppressedContentContext::BlockContent => BlockParseContext::BlockContent,
         SuppressedContentContext::ListContent(mode) => BlockParseContext::ListContent(mode),
     };
-    let mut chunk = try_parse_leaf_blocks_in(&body[start..end], format, parse_context, None)?;
+    let mut chunk = try_parse_leaf_blocks_in(&body[start..end], format, parse_context)?;
     offset_blocks(&mut chunk, start);
     match context {
         SuppressedContentContext::BlockContent => {
-            rewrite_callout_suppressed_blocks(&mut chunk, body, format, None)?;
+            rewrite_callout_suppressed_blocks(&mut chunk, body, format)?;
         }
         SuppressedContentContext::ListContent(mode) => {
             rewrite_list_item_suppressed_blocks(&mut chunk, body, format, mode)?;
@@ -3772,18 +3719,12 @@ fn set_quote_span_start_in_items(items: &mut [ListItem], start: usize) {
     }
 }
 
-/// A paragraph of `body[span]`; `origin` is `body`'s when it is input bytes.
-fn paragraph_from_body_span(
-    body: &str,
-    format: &str,
-    span: Option<Span>,
-    origin: Option<Origin>,
-) -> Option<Block> {
+fn paragraph_from_body_span(body: &str, format: &str, span: Option<Span>) -> Option<Block> {
     let Span(start, end) = span?;
     if start > end || end > body.len() {
         return None;
     }
-    let inline = super::inline_with_parts(&body[start..end], format, start, origin);
+    let inline = super::inline_at(&body[start..end], format, start);
     Some(Block::Paragraph {
         inline,
         span: Some(Span(start, end)),
@@ -4145,7 +4086,7 @@ fn line_delimited_parts(opener: Span, opener_line: &Line<'_>, close: &Line<'_>) 
     }
 }
 
-/// [`line_delimited_parts`] in input coordinates, when `source` is input bytes.
+/// [`line_delimited_parts`] in input coordinates, when `source` is the top level of the input.
 fn line_delimited_literal(
     source: &Source<'_>,
     opener: Span,
@@ -4748,9 +4689,10 @@ fn regular_list_sequence_at(
             return ListDecision::Delegate;
         };
 
-        let checkbox_span = source.origin.zip(marker.checkbox_start).map(|(origin, at)| {
-            Box::new(origin.span(Span(line.start + at, line.start + at + 3)))
-        });
+        let checkbox_span = source
+            .origin
+            .zip(marker.checkbox_start)
+            .map(|(origin, at)| Box::new(origin.span(Span(line.start + at, line.start + at + 3))));
         flat.push(ListItem {
             ordered: marker.ordered,
             number: marker.number,
@@ -5105,7 +5047,7 @@ fn list_item_block_content(
     }
 
     let mut blocks =
-        try_parse_leaf_blocks_in(&content, format, BlockParseContext::ListContent(mode), None)?;
+        try_parse_leaf_blocks_in(&content, format, BlockParseContext::ListContent(mode))?;
     rewrite_list_item_suppressed_blocks(&mut blocks, &content, format, mode)?;
     merge_adjacent_paragraph_blocks(&mut blocks);
     if format == "org" {
@@ -5170,7 +5112,7 @@ fn rewrite_list_item_suppressed_blocks(
     for mut block in std::mem::take(blocks) {
         match &mut block {
             Block::Heading { span, .. } | Block::Bullet { span, .. } => {
-                rewritten.push(paragraph_from_body_span(body, format, *span, None)?);
+                rewritten.push(paragraph_from_body_span(body, format, *span)?);
             }
             Block::FootnoteDef { span, .. } => {
                 rewritten.extend(suppressed_footnote_blocks(
@@ -5184,7 +5126,7 @@ fn rewrite_list_item_suppressed_blocks(
                 // An Org fold here holds only `#+key:` items (`PropertyScan::drawers`).
                 debug_assert!(format != "org" || props.iter().all(Property::is_parse2));
                 if props.iter().all(Property::is_parse2) {
-                    let block = paragraph_from_body_span(body, format, *span, None)?;
+                    let block = paragraph_from_body_span(body, format, *span)?;
                     rewritten.push(block);
                 } else {
                     rewritten.extend(markdown_suppressed_property_span_blocks(
@@ -5196,7 +5138,7 @@ fn rewrite_list_item_suppressed_blocks(
             }
             Block::Directive { span, .. } => {
                 if mode == ListContentMode::Document {
-                    rewritten.push(paragraph_from_body_span(body, format, *span, None)?);
+                    rewritten.push(paragraph_from_body_span(body, format, *span)?);
                 } else {
                     rewritten.push(block);
                 }
@@ -5217,7 +5159,7 @@ fn rewrite_list_item_suppressed_blocks(
                 }
             }
             Block::Quote { children, .. } | Block::Custom { children, .. } => {
-                rewrite_callout_suppressed_blocks(children, body, format, None)?;
+                rewrite_callout_suppressed_blocks(children, body, format)?;
                 rewritten.push(block);
             }
             Block::List { items, .. } => {
@@ -5286,11 +5228,11 @@ fn org_drawer_non_verbatim_blocks(
         SuppressedContentContext::BlockContent => BlockParseContext::BlockContent,
         SuppressedContentContext::ListContent(mode) => BlockParseContext::ListContent(mode),
     };
-    let mut chunk = try_parse_leaf_blocks_in(&body[start..end], "org", parse_context, None)?;
+    let mut chunk = try_parse_leaf_blocks_in(&body[start..end], "org", parse_context)?;
     offset_blocks(&mut chunk, start);
     match context {
         SuppressedContentContext::BlockContent => {
-            rewrite_callout_suppressed_blocks(&mut chunk, body, "org", None)?;
+            rewrite_callout_suppressed_blocks(&mut chunk, body, "org")?;
         }
         SuppressedContentContext::ListContent(mode) => {
             rewrite_list_item_suppressed_blocks(&mut chunk, body, "org", mode)?;
@@ -5752,7 +5694,7 @@ enum DisplayedMathDecision {
 }
 
 /// The accepted display math between the `$$`s at `opener` and `close` of `source`, with
-/// its parts (`$$`, the body, `$$`) when `source` is input bytes.
+/// its parts (`$$`, the body, `$$`) when `source` is the top level of the input.
 fn displayed_math(source: &Source<'_>, opener: usize, close: usize, span: Span) -> Block {
     let literal = source.origin.map(|origin| {
         origin.literal(LiteralParts {
@@ -5833,7 +5775,12 @@ fn displayed_math_sequence(
         crate::metrics::scan_work(close - (opener + 2));
 
         if close_end < content_end {
-            blocks.push(displayed_math(source, opener, close, Span(start_abs, close_end)));
+            blocks.push(displayed_math(
+                source,
+                opener,
+                close,
+                Span(start_abs, close_end),
+            ));
             line_idx = close_line;
             start_abs = close_end;
             text = &source.input[start_abs..content_end];
@@ -5847,7 +5794,12 @@ fn displayed_math_sequence(
             span_end = source.lines[next].end;
             next += 1;
         }
-        blocks.push(displayed_math(source, opener, close, Span(start_abs, span_end)));
+        blocks.push(displayed_math(
+            source,
+            opener,
+            close,
+            Span(start_abs, span_end),
+        ));
         return DisplayedMathDecision::Emit {
             blocks,
             next,
@@ -6592,9 +6544,7 @@ impl HeadingEmit<'_> {
         }
     }
 
-    /// The node, with parts under `origin` (the text being read's). Only the document's own
-    /// text keeps a heading, so only there it has head parts; a body parse turns it into a
-    /// paragraph.
+    /// The node, with its head parts when `origin` is present (the top level of the input).
     fn block(&self, format: &str, origin: Option<Origin>) -> Block {
         let mut inline = super::inline_with_parts(self.title, format, self.title_start, origin);
         let htags = if format == "org" {
@@ -6603,7 +6553,7 @@ impl HeadingEmit<'_> {
             Vec::new()
         };
         let span = Some(Span(self.span_start, self.span_end));
-        let head = origin.filter(|o| o.is_root()).map(|o| o.head(self.head_parts()));
+        let head = origin.map(|o| o.head(self.head_parts()));
         match self.kind {
             HeadingKind::Heading => Block::Heading {
                 level: self.level,
@@ -7351,7 +7301,12 @@ fn bounded_split_suffix_blocks(
             let content_end = line_text_end(&source.lines[close_line]);
             crate::metrics::scan_work(close - (opener + 2));
             if close_end < content_end {
-                math_blocks.push(displayed_math(source, opener, close, Span(cur_start, close_end)));
+                math_blocks.push(displayed_math(
+                    source,
+                    opener,
+                    close,
+                    Span(cur_start, close_end),
+                ));
                 cur_line = close_line;
                 cur_start = close_end;
                 continue;
@@ -7364,7 +7319,12 @@ fn bounded_split_suffix_blocks(
                 span_end = source.lines[next].end;
                 next += 1;
             }
-            math_blocks.push(displayed_math(source, opener, close, Span(cur_start, span_end)));
+            math_blocks.push(displayed_math(
+                source,
+                opener,
+                close,
+                Span(cur_start, span_end),
+            ));
             return Some(BoundedSplit {
                 blocks: math_blocks,
                 next,
@@ -8379,18 +8339,12 @@ fn rejected_begin_tail_at(source: &Source<'_>, line_idx: usize, start_abs: usize
 // scan-owner: (a2) caller-owned line-metadata scan — callers pass a single
 // candidate body interval that is either accepted or emitted as paragraph text.
 fn lines_have_lone_cr(lines: &[Line<'_>]) -> bool {
-    body_terminators(lines).0
-}
-
-/// Whether `lines` hold a lone-CR terminator, and a CRLF one: one walk of the line table.
-fn body_terminators(lines: &[Line<'_>]) -> (bool, bool) {
-    let (mut cr, mut crlf) = (false, false);
+    let mut has_cr = false;
     for line in lines {
         crate::metrics::scan_work(1);
-        cr |= line.eol == Eol::Cr;
-        crlf |= line.eol == Eol::CrLf;
+        has_cr |= line.eol == Eol::Cr;
     }
-    (cr, crlf)
+    has_cr
 }
 
 fn line_text_end(line: &Line<'_>) -> usize {
@@ -9160,7 +9114,7 @@ mod tests {
         Block::Quote {
             children,
             span: Some(Span(start, end)),
-            container: None,
+            literal: None,
         }
     }
 
@@ -9186,7 +9140,7 @@ mod tests {
                 span: None,
             }],
             span: Some(Span(quote_start, quote_end)),
-            container: None,
+            literal: None,
         }
     }
 
@@ -9195,7 +9149,7 @@ mod tests {
             name: name.into(),
             children,
             span: Some(Span(start, end)),
-            container: None,
+            literal: None,
         }
     }
 

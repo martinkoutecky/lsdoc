@@ -126,7 +126,7 @@ impl<'a> NestedDollarContext<'a> {
 #[derive(Clone, Copy)]
 pub(crate) struct Ctx {
     /// The input offset of the coordinates spans are in, when planning stamps carry their
-    /// parts (`parse_with_source_parts` on a verbatim text).
+    /// parts (`parse_with_source_parts` at the top level of the input).
     pub parts: Option<usize>,
     /// mldoc inline state is only supplied to top-level Markdown `_` emphasis.
     pub use_state: bool,
@@ -176,7 +176,11 @@ pub(crate) fn parse_inline(text: &str, base: usize) -> Vec<Inline> {
 
 /// [`parse_inline`]; with `parts` (the input offset of `base`'s coordinates) planning
 /// stamps carry their parts.
-pub(crate) fn parse_inline_with_parts(text: &str, base: usize, parts: Option<usize>) -> Vec<Inline> {
+pub(crate) fn parse_inline_with_parts(
+    text: &str,
+    base: usize,
+    parts: Option<usize>,
+) -> Vec<Inline> {
     let dollar_index = NestedDollarIndex::build(text, base);
     let nested_dollars = dollar_index.context();
     if let Some(nodes) =

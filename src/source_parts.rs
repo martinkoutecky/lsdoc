@@ -2,12 +2,14 @@
 //!
 //! [`crate::parse_with_source_parts`] returns the blocks of [`crate::parse`] with one more
 //! field filled on the nodes that have parts: `head` on `Heading` / `Bullet`,
-//! `checkbox_span` on `ListItem`, `planning` on planning `Timestamp`s, `literal` on the
-//! delimited literals and `container` on `#+BEGIN_X` containers. Each holds byte ranges of
-//! the **input given to the parser**, and the recogniser sets it as it accepts the node,
-//! only while the text it reads is a verbatim slice of that input ([`Origin`]). Wherever
-//! the parser builds new text to parse (a `>` peel, list-content re-bulleting, a CRLF
-//! rewrite, a de-indent, a reparse of a body chunk) no node inside has parts.
+//! `checkbox_span` on `ListItem`, `planning` on planning `Timestamp`s and `literal` on the
+//! delimited literals and `#+BEGIN_X` containers. Each holds byte ranges of the **input
+//! given to the parser**, and the recogniser sets it as it accepts the node, only while the
+//! parser reads the top level of that input ([`Origin`]): the root block sequence, the
+//! lines of root blocks and the inline content read from those lines. Every parse of a
+//! body or of rebuilt text (container bodies, `>` quotes, list-item content, drawer and
+//! property rewrites, de-indented or CRLF-rewritten text) reads without one, so no node
+//! inside carries parts. An absent part means unknown.
 
 use crate::projection::Span;
 
@@ -21,8 +23,8 @@ pub struct PlanningParts {
 }
 
 /// The source bytes of an accepted delimited literal: fenced code, a `#+BEGIN_X` block
-/// (`Src`, `Example`, `Export`, `CommentBlock`, and through [`ContainerParts`] `Custom` and
-/// the `#+BEGIN_QUOTE` form of `Quote`) or display math.
+/// (`Src`, `Example`, `Export`, `CommentBlock`, `Custom` and the `#+BEGIN_QUOTE` form of
+/// `Quote`) or display math.
 ///
 /// Between the parts lie only named gaps: the opener line's indentation before `opener`,
 /// the opener line's terminator between `info` and `body`, and the closer line's terminator
@@ -42,16 +44,6 @@ pub struct LiteralParts {
     pub closer: Span,
 }
 
-/// The parts of a `#+BEGIN_X` container (`Custom`, the `#+BEGIN_QUOTE` form of `Quote`).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ContainerParts {
-    pub literal: LiteralParts,
-    /// Whether the parser read the body byte for byte: the children's spans are byte ranges
-    /// of the input and the children carry parts. False for a body it de-indented or whose
-    /// CRLF breaks it rewrote; an empty body is read byte for byte.
-    pub children_exact: bool,
-}
-
 /// The source bytes of the parts of an accepted heading or outline head (`Heading`,
 /// `Bullet`).
 ///
@@ -69,55 +61,25 @@ pub struct HeadParts {
     pub title: Span,
 }
 
-/// The answer to "are the positions of the text being read input bytes": present exactly
-/// when that text is a verbatim slice of the parser's input, with the input offset of the
-/// text's position 0. `root` marks the document's own text, the only place a heading is
-/// kept (a body parse turns its headings into paragraphs).
+/// Present exactly while the parser reads the top level of its input; `base` is the input
+/// offset of the text's position 0 (past any front matter).
 #[derive(Clone, Copy)]
 pub(crate) struct Origin {
     pub(crate) base: usize,
-    root: bool,
 }
 
 impl Origin {
-    pub(crate) fn root(base: usize) -> Origin {
-        Origin { base, root: true }
-    }
-
-    /// The origin of a verbatim body whose position 0 is this text's `at`.
-    pub(crate) fn body_at(self, at: usize) -> Origin {
-        Origin {
-            base: self.base + at,
-            root: false,
-        }
-    }
-
-    pub(crate) fn is_root(self) -> bool {
-        self.root
-    }
-
     /// A span of the text being read, in input coordinates.
     pub(crate) fn span(self, s: Span) -> Span {
         Span(s.0 + self.base, s.1 + self.base)
     }
 
-    fn literal_parts(self, parts: LiteralParts) -> LiteralParts {
-        LiteralParts {
+    pub(crate) fn literal(self, parts: LiteralParts) -> Box<LiteralParts> {
+        Box::new(LiteralParts {
             opener: self.span(parts.opener),
             info: parts.info.map(|s| self.span(s)),
             body: self.span(parts.body),
             closer: self.span(parts.closer),
-        }
-    }
-
-    pub(crate) fn literal(self, parts: LiteralParts) -> Box<LiteralParts> {
-        Box::new(self.literal_parts(parts))
-    }
-
-    pub(crate) fn container(self, parts: LiteralParts, children_exact: bool) -> Box<ContainerParts> {
-        Box::new(ContainerParts {
-            literal: self.literal_parts(parts),
-            children_exact,
         })
     }
 

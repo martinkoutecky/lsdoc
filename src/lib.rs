@@ -68,15 +68,15 @@ pub(crate) mod v2;
 /// - [`Inline::Email`](ast::Inline)`.text` — mldoc's address record.
 pub mod ast {
     pub use crate::projection::{
-        Align, Block, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem, Projection, Refs,
-        Span, Url,
+        Align, Block, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem, Projection, Refs, Span,
+        Url,
     };
-    pub use crate::source_parts::{ContainerParts, HeadParts, LiteralParts, PlanningParts};
+    pub use crate::source_parts::{HeadParts, LiteralParts, PlanningParts};
 }
 
 pub use outline::{
-    DocumentOutline, LineBreak, LineBreakKind, OutlineHeader, OutlineHeaderKind,
-    OutlineParseError, SourceRange,
+    DocumentOutline, LineBreak, LineBreakKind, OutlineHeader, OutlineHeaderKind, OutlineParseError,
+    SourceRange,
 };
 pub use projection::{blocks_to_json, projection_to_json};
 pub use render::{render_html, Format, RenderOpts};
@@ -90,10 +90,10 @@ pub fn parse(input: &str, format: &str) -> Vec<ast::Block> {
 }
 
 /// [`parse`], with the nodes' source parts filled: where each recognised part is in
-/// `input` (head parts, list-item checkboxes, planning stamps, delimited-literal parts, and
-/// whether a container's children keep input positions). Only nodes in text the parser
-/// read byte for byte carry parts (see `src/source_parts.rs`). Without the part fields,
-/// the blocks equal [`parse`]'s.
+/// `input` (head parts, list-item checkboxes, planning stamps, delimited-literal parts).
+/// Only nodes read from the top level of `input` carry parts; nothing inside a container,
+/// a list item's content or text the parser rebuilt does (see `src/source_parts.rs`). An
+/// absent part means unknown. Without the part fields, the blocks equal [`parse`]'s.
 pub fn parse_with_source_parts(input: &str, format: &str) -> Vec<ast::Block> {
     v2::parse_blocks_with_parts(input, if format == "org" { "org" } else { "md" })
 }

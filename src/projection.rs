@@ -10,8 +10,8 @@
 //! and gated; the only excluded detail is inline source spans — out of scope for a
 //! read-only renderer, verified by lsdoc's own unit tests. See `DECISIONS.md`.)
 
+use crate::source_parts::{HeadParts, LiteralParts, PlanningParts};
 use serde::{Deserialize, Serialize};
-use crate::source_parts::{ContainerParts, HeadParts, LiteralParts, PlanningParts};
 
 /// One input's parse result: block tree + OG-faithful ref set.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -540,7 +540,7 @@ mod tests {
                     blocks = vec![Block::Quote {
                         children: blocks,
                         span: None,
-                        container: None,
+                        literal: None,
                     }];
                 }
                 drop_blocks_stack_safe(blocks);
@@ -572,7 +572,7 @@ mod tests {
                     blocks = vec![Block::Quote {
                         children: blocks,
                         span: None,
-                        container: None,
+                        literal: None,
                     }];
                 }
                 let projection = Projection {
@@ -663,10 +663,10 @@ pub enum Block {
         children: Vec<Block>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
-        /// Where the delimiters and the body are in the input, and whether the children
-        /// keep input positions (`parse_with_source_parts` only; never on a `>` quote).
+        /// Where the delimiters and the body are in the input (`parse_with_source_parts`
+        /// only; never on a `>` quote). The children carry no parts.
         #[serde(skip)]
-        container: Option<Box<ContainerParts>>,
+        literal: Option<Box<LiteralParts>>,
     },
     /// Callout block `#+BEGIN_X … #+END_X` (X != QUOTE). mldoc emits `Custom`.
     #[serde(rename = "custom")]
@@ -675,10 +675,10 @@ pub enum Block {
         children: Vec<Block>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
-        /// Where the delimiters and the body are in the input, and whether the children
-        /// keep input positions (`parse_with_source_parts` only; never on a `>` quote).
+        /// Where the delimiters and the body are in the input (`parse_with_source_parts`
+        /// only; never on a `>` quote). The children carry no parts.
         #[serde(skip)]
-        container: Option<Box<ContainerParts>>,
+        literal: Option<Box<LiteralParts>>,
     },
     /// Org-mode export block `#+BEGIN_EXPORT … #+END_EXPORT` (mldoc `Export`).
     /// Renderers decide whether a backend name is visible; lsdoc's bundled HTML
