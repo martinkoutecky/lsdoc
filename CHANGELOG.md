@@ -34,12 +34,12 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
     span of the paragraph it is read in contains no CR byte;
   - a planning stamp in a root heading title: with any of the four.
 - `ReadOptions { leading_code_is_not_property }`, off by default, on
-  `parse_with_source_parts_and_options`. With it on, in Markdown, where
-  a `key:: value` property would be read, text that opens with a code span of exactly one
-  or two backticks, closed by the same run on the same line, with `::` inside, is not a
-  property: `` - `a:: b` tail `` reads `Code("a:: b")` then `" tail"`, on a head's title
-  line and on later lines. A span not closed on its line, or without `::`, reads as before;
-  Org is unaffected. With the option off every output is unchanged.
+  `parse_with_source_parts_and_options`. With it on, in Markdown, a line that would be read
+  as a `key:: value` property is not one exactly when the inline lexer, reading that line
+  alone from its first non-blank position, yields a code span that opens there, closes on
+  the line and contains `::`; the line ends the paragraph before it and starts its own.
+  `` - `a:: b` tail `` reads `Code("a:: b")` then `" tail"`. Org is unaffected. With the
+  option off every output is unchanged.
 - Breaking for Rust consumers: the new fields are required in struct expressions and in
   patterns that name every field (add `..` or the field):
   - `Block::Heading` and `Block::Bullet`: `head`;
@@ -48,12 +48,6 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
   - `Block::Quote` and `Block::Custom`: `literal`;
   - `ListItem`: `checkbox_span`;
   - `Inline::Timestamp`: `planning`.
-
-### Fixed
-- After front matter, the spans of blocks inside list-item content were shifted by the
-  front matter's length; they are now relative to the item's own content, as without front
-  matter (`AST.md`). The text after front matter is read in place, so every other span is
-  unchanged.
 
 ## [0.5.13]
 

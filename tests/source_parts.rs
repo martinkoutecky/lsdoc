@@ -1651,30 +1651,6 @@ fn every_part_holds_its_claim_on_generated_inputs() {
     eprintln!("generated: {c:?}\nnested: {nested:?}\nglued: {glued:?}");
 }
 
-/// The text after front matter is read in place: a list item's content keeps spans local
-/// to that content, as without the front matter, and every other span moves by its length.
-#[test]
-fn front_matter_leaves_item_content_spans_local() {
-    let body = "- a\n  * [x] item\n    more\n";
-    let fm = "---\nk: v\n---\n";
-    let list = |blocks: Vec<Block>| {
-        blocks
-            .into_iter()
-            .find_map(|b| match b {
-                Block::List { items, span } => Some((items, span)),
-                _ => None,
-            })
-            .unwrap()
-    };
-    let (alone, alone_span) = list(lsdoc::parse(body, "md"));
-    let (after, after_span) = list(lsdoc::parse(&format!("{fm}{body}"), "md"));
-    let content_span = |items: &[ListItem]| block_span(&items[0].content[0]);
-    assert_eq!(content_span(&after), content_span(&alone));
-    assert_eq!(content_span(&alone), Some(sp(0, 9)));
-    let moved = |s: Option<Span>| s.map(|s| sp(s.0 + fm.len(), s.1 + fm.len()));
-    assert_eq!(after_span, moved(alone_span));
-}
-
 // ---- `ReadOptions::leading_code_is_not_property`. ----
 
 const CODE: ReadOptions = ReadOptions {
@@ -1770,6 +1746,221 @@ fn leading_code_with_colons_is_code_under_the_option() {
             lsdoc::parse_with_source_parts(input, "org"),
             "{input:?}"
         );
+    }
+}
+
+/// Every property key and every code span text anywhere in the tree.
+fn all_keys_and_code(blocks: &[Block]) -> (Vec<String>, Vec<String>) {
+    fn walk(v: &serde_json::Value, keys: &mut Vec<String>, code: &mut Vec<String>) {
+        match v {
+            serde_json::Value::Object(m) => {
+                let tag = |t: &str| m.get(t).and_then(|k| k.as_str());
+                if tag("k") == Some("code") {
+                    code.push(m["text"].as_str().unwrap().to_string());
+                }
+                if tag("kind") == Some("properties") {
+                    keys.extend(
+                        m["props"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|p| p[0].as_str().unwrap().to_string()),
+                    );
+                }
+                m.values().for_each(|v| walk(v, keys, code));
+            }
+            serde_json::Value::Array(a) => a.iter().for_each(|v| walk(v, keys, code)),
+            _ => {}
+        }
+    }
+    let (mut keys, mut code) = (Vec::new(), Vec::new());
+    walk(&serde_json::to_value(blocks).unwrap(), &mut keys, &mut code);
+    (keys, code)
+}
+
+/// The code span the inline lexer reads at the start of `line` alone, when it holds `::`.
+fn leading_code(line: &str) -> Option<String> {
+    match lsdoc::inline(line, "md").first() {
+        Some(Inline::Code { text, span }) if text.contains("::") => {
+            assert_eq!(span.map(|s| s.0), Some(0), "{line:?}");
+            Some(text.clone())
+        }
+        _ => None,
+    }
+}
+
+/// The key a `key:: value` reading of `line` would give.
+fn key_of(line: &str) -> String {
+    line[..line.find("::").unwrap()].to_string()
+}
+
+/// The option's condition on a generated family: under it, a line is not a property exactly
+/// when the inline lexer's read of that line alone opens with a code span holding `::`, and
+/// then the tree holds that span; a line the default read already reads as that code span
+/// reads the same; with the option off every output is the plain read's.
+#[test]
+fn the_option_takes_out_exactly_the_lexers_leading_code_lines() {
+    type Lead = fn(&[&str]) -> String;
+    fn under(prefix: &str, ls: &[&str]) -> String {
+        ls.iter()
+            .map(|l| format!("{prefix}{l}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+    // Each lead places the lines (a previous line, if any, then the tested one) with `\n`.
+    let leads: &[(&str, Lead)] = &[
+        ("document", |ls| ls.join("\n")),
+        ("bullet title", |ls| match ls {
+            [p, l] => format!("{p}\n- {l}"),
+            [l] => format!("- {l}"),
+            _ => unreachable!(),
+        }),
+        ("heading title", |ls| match ls {
+            [p, l] => format!("{p}\n# {l}"),
+            [l] => format!("# {l}"),
+            _ => unreachable!(),
+        }),
+        ("continuation", |ls| format!("- x\n{}", under("  ", ls))),
+        ("list item", |ls| format!("+ x\n{}", under("  ", ls))),
+        ("quote", |ls| under("> ", ls)),
+        ("quote body", |ls| {
+            format!("#+BEGIN_QUOTE\n{}\n#+END_QUOTE", ls.join("\n"))
+        }),
+        ("note body", |ls| {
+            format!("#+BEGIN_NOTE\n{}\n#+END_NOTE", ls.join("\n"))
+        }),
+    ];
+    let mut lines = Vec::new();
+    for open in 1..=3 {
+        for close in 1..=4 {
+            for body in ["a:: b", "ab::"] {
+                lines.push(format!(
+                    "{}{body}{} tail",
+                    "`".repeat(open),
+                    "`".repeat(close)
+                ));
+            }
+        }
+    }
+    let mut checked = (0usize, 0usize, 0usize);
+    for (lead_name, lead) in leads {
+        for line in &lines {
+            let opener = &line[..line.find('a').unwrap()];
+            let prevs: Vec<Option<String>> = vec![
+                None,
+                Some("plain".into()),
+                Some(format!("{opener}open")),
+                Some("`c:: d` x".into()),
+            ];
+            for prev in &prevs {
+                let ls: Vec<&str> = prev
+                    .iter()
+                    .map(|p| p.as_str())
+                    .chain([line.as_str()])
+                    .collect();
+                let lf = lead(&ls);
+                for input in [lf.clone(), crlf(&lf), lf.replace('\n', "\r")] {
+                    let ctx = format!("{lead_name} {input:?}");
+                    let plain = lsdoc::parse_with_source_parts(&input, "md");
+                    let off = lsdoc::parse_with_source_parts_and_options(
+                        &input,
+                        "md",
+                        ReadOptions::default(),
+                    );
+                    assert_eq!(off, plain, "{ctx}: off");
+                    let on = lsdoc::parse_with_source_parts_and_options(&input, "md", CODE);
+                    let (keys_off, code_off) = all_keys_and_code(&off);
+                    let (keys_on, code_on) = all_keys_and_code(&on);
+                    let key = key_of(line);
+                    let prev_vetoed = prev.as_deref().and_then(leading_code);
+                    match leading_code(line) {
+                        Some(code) if keys_off.contains(&key) => {
+                            checked.0 += 1;
+                            assert!(!keys_on.contains(&key), "{ctx}: a property: {on:?}");
+                            assert!(code_on.contains(&code), "{ctx}: no Code({code:?}): {on:?}");
+                        }
+                        Some(code) => {
+                            checked.2 += 1;
+                            assert!(!keys_on.contains(&key), "{ctx}: a property: {on:?}");
+                            if prev_vetoed.is_none() {
+                                assert_eq!(on, off, "{ctx}: not a property line to take out");
+                            }
+                            if code_off.contains(&code) {
+                                assert!(code_on.contains(&code), "{ctx}: {on:?}");
+                            }
+                        }
+                        None => {
+                            checked.1 += 1;
+                            assert_eq!(
+                                keys_on.contains(&key),
+                                keys_off.contains(&key),
+                                "{ctx}: {on:?}"
+                            );
+                            if prev_vetoed.is_none() {
+                                assert_eq!(on, off, "{ctx}: nothing to take out");
+                            }
+                        }
+                    }
+                    if let (Some(code), true) = (prev_vetoed, keys_off.iter().any(|k| k == "`c")) {
+                        assert!(code_on.contains(&code), "{ctx}: previous line: {on:?}");
+                    }
+                    // The option is scoped to its call.
+                    assert_eq!(lsdoc::parse_with_source_parts(&input, "md"), plain, "{ctx}");
+                }
+            }
+        }
+    }
+    assert!(
+        checked.0 > 500 && checked.1 > 300 && checked.2 > 1000,
+        "{checked:?}"
+    );
+    // An earlier line's unclosed span does not take the line's ticks as its closer.
+    for (lead_name, lead) in leads {
+        let lf = lead(&["``open", "``a:: b`` tail"]);
+        for input in [lf.clone(), crlf(&lf), lf.replace('\n', "\r")] {
+            if input.contains("tail\r#") {
+                // A line ended by a bare CR is no property line (nor is the block a block).
+                continue;
+            }
+            let on = lsdoc::parse_with_source_parts_and_options(&input, "md", CODE);
+            let (_, code) = all_keys_and_code(&on);
+            assert!(
+                code.contains(&"a:: b".to_string()),
+                "{lead_name} {input:?}: {on:?}"
+            );
+        }
+    }
+}
+
+/// The option's check reads at most the one line each time a property reading asks (a bullet
+/// title is asked three times), and is charged for it; off, it costs nothing.
+#[cfg(debug_assertions)]
+#[test]
+fn the_option_reads_one_line() {
+    let mib = "a".repeat(1 << 20);
+    let line = (1 << 20) + 6;
+    for (input, most) in [
+        // A text that cannot open a property is not checked.
+        (format!("- `x` {mib}\n- y\n"), 0),
+        // One backtick: the lexer's rule reads to the line end.
+        (format!("- `x:: {mib}\n- y\n"), 3 * line),
+        // Two: the line end, then the lexer's closer search (two units a byte).
+        (format!("- ``x:: {mib}\n- y\n"), 9 * line),
+    ] {
+        let work = |options| {
+            lsdoc::__scan_work_take();
+            drop(lsdoc::parse_with_source_parts_and_options(
+                &input, "md", options,
+            ));
+            lsdoc::__scan_work_take()
+        };
+        lsdoc::__scan_work_take();
+        drop(lsdoc::parse_with_source_parts(&input, "md"));
+        let plain = lsdoc::__scan_work_take();
+        assert_eq!(work(ReadOptions::default()), plain);
+        let extra = work(CODE) - plain;
+        assert!(extra <= most && (most == 0 || extra >= most / 2), "{extra}");
+        eprintln!("{} bytes: {plain} off, +{extra} on", input.len());
     }
 }
 

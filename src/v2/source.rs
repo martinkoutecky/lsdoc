@@ -49,13 +49,11 @@ pub(crate) struct Events {
 impl<'a> Source<'a> {
     /// A body or a text the parser built: it carries no parts.
     pub(crate) fn scan(input: &'a str) -> Source<'a> {
-        Source::scan_at(input, 0, None)
+        Source::scan_at(input, None)
     }
 
-    /// The lines of `input` from byte `from` (a line start: 0, or past front matter) to its
-    /// end; positions stay `input`'s.
-    pub(crate) fn scan_at(input: &'a str, from: usize, origin: Option<Origin>) -> Source<'a> {
-        let (lines, events) = lex_lines(input, from);
+    pub(crate) fn scan_at(input: &'a str, origin: Option<Origin>) -> Source<'a> {
+        let (lines, events) = lex_lines(input);
         Source {
             input,
             lines,
@@ -69,8 +67,8 @@ impl<'a> Source<'a> {
 /// that same monotone byte walk. Keeping this boundary explicit prevents block
 /// parsing from quietly re-splitting or reclassifying lines while retaining v2's
 /// single-pass source/index construction.
-fn lex_lines(input: &str, from: usize) -> (Vec<Line<'_>>, Events) {
-    let mut scanner = SourceScanner::new(input, from);
+fn lex_lines(input: &str) -> (Vec<Line<'_>>, Events) {
+    let mut scanner = SourceScanner::new(input);
     scanner.scan();
     (scanner.lines, scanner.events)
 }
@@ -132,13 +130,13 @@ struct SourceScanner<'a> {
 }
 
 impl<'a> SourceScanner<'a> {
-    fn new(input: &'a str, from: usize) -> SourceScanner<'a> {
+    fn new(input: &'a str) -> SourceScanner<'a> {
         SourceScanner {
             input,
-            lines: Vec::with_capacity(initial_line_capacity(input.len() - from)),
+            lines: Vec::with_capacity(initial_line_capacity(input.len())),
             events: Events::new(),
-            start: from,
-            i: from,
+            start: 0,
+            i: 0,
             hiccup_stack: Vec::new(),
             hiccup_in_string: false,
         }

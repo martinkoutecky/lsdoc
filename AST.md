@@ -73,9 +73,10 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   covers that text. See `src/source_parts.rs` for each part's byte rule.
 - **Reading options.** `ReadOptions` (all off by default: mldoc's reading) is taken by
   `parse_with_source_parts_and_options`. `leading_code_is_not_property`:
-  in Markdown, where `key:: value` would be read, text that opens with a code span of
-  exactly one or two backticks closed by the same run on the same line, with `::` inside,
-  is not a property and reads as text (`Code` then the rest).
+  in Markdown, a line that would be read as a `key:: value` property is not one exactly
+  when the inline lexer, reading that line alone from its first non-blank position, yields
+  a code span that opens there, closes on the line and contains `::`. The line ends the
+  paragraph before it, as the property did, and starts its own (`Code` then the rest).
 
 ---
 

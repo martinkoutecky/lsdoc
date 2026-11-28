@@ -91,3 +91,27 @@ pub(crate) fn inline_with_parts(
         resolver::parse_inline_with_parts(input, base, parts)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::ReadOptions;
+
+    /// A call that unwinds under the option leaves the next parse on its thread unaffected.
+    #[test]
+    fn the_option_does_not_outlive_an_unwinding_call() {
+        let on = ReadOptions {
+            leading_code_is_not_property: true,
+        };
+        let input = "`a:: b` tail\n";
+        let plain = crate::parse_with_source_parts(input, "md");
+        let unwound = std::panic::catch_unwind(|| {
+            super::with_options(on, || {
+                let read = crate::parse_with_source_parts(input, "md");
+                assert_ne!(read, plain, "the option is on inside the call");
+                panic!("unwind out of the option-enabled call");
+            })
+        });
+        assert!(unwound.is_err());
+        assert_eq!(crate::parse_with_source_parts(input, "md"), plain);
+    }
+}

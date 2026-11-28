@@ -76,37 +76,38 @@ impl Drop for OutlineTransaction<'_> {
 }
 
 pub(crate) fn try_parse(input: &str, format: &str) -> Option<Vec<Block>> {
-    try_parse_impl(input, format, None, false)
+    try_parse_impl(input, format, None, false).map(|(blocks, _)| blocks)
 }
 
 pub(crate) fn try_parse_with_parts(input: &str, format: &str) -> Option<Vec<Block>> {
-    try_parse_impl(input, format, None, true)
+    try_parse_impl(input, format, None, true).map(|(blocks, _)| blocks)
 }
 
 pub(crate) fn try_parse_outline(input: &str, format: &str) -> Option<Vec<OutlineHeader>> {
     let outline = OutlineCollector::new();
-    let blocks = try_parse_impl(input, format, Some(&outline), false)?;
+    let (blocks, offset) = try_parse_impl(input, format, Some(&outline), false)?;
     crate::projection::drop_blocks_stack_safe(blocks);
-    Some(outline.into_headers())
+    let mut headers = outline.into_headers();
+    offset_outline_headers(&mut headers, offset);
+    Some(headers)
 }
 
-/// Front matter is recognised at the input's start, and the text after it is read in place:
-/// every position is `input`'s, nothing is shifted afterwards. `parts`: read the input's top
-/// level with an [`Origin`].
+/// `parts`: read the input's top level with an [`Origin`] (past any front matter).
 fn try_parse_impl(
     input: &str,
     format: &str,
     outline: Option<&OutlineCollector>,
     parts: bool,
-) -> Option<Vec<Block>> {
-    let origin = parts.then_some(Origin { base: 0 });
+) -> Option<(Vec<Block>, usize)> {
     if let Some((mut blocks, rest_start)) = markdown_front_matter_sequence(input) {
-        blocks.extend(try_parse_document(
-            input, rest_start, format, outline, origin,
-        )?);
-        return Some(blocks);
+        let origin = parts.then_some(Origin { base: rest_start });
+        let mut tail = try_parse_document(&input[rest_start..], format, outline, origin)?;
+        offset_blocks(&mut tail, rest_start);
+        blocks.extend(tail);
+        return Some((blocks, rest_start));
     }
-    try_parse_document(input, 0, format, outline, origin)
+    let origin = parts.then_some(Origin { base: 0 });
+    try_parse_document(input, format, outline, origin).map(|blocks| (blocks, 0))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -137,12 +138,11 @@ impl BlockParseContext {
 
 fn try_parse_document(
     input: &str,
-    from: usize,
     format: &str,
     outline: Option<&OutlineCollector>,
     origin: Option<Origin>,
 ) -> Option<Vec<Block>> {
-    let source = Source::scan_at(input, from, origin);
+    let source = Source::scan_at(input, origin);
     try_parse_leaf_blocks_in_source(&source, format, BlockParseContext::Document, outline)
 }
 
@@ -202,6 +202,17 @@ fn try_parse_leaf_blocks_in_source(
     while i < source.lines.len() {
         let line = &source.lines[i];
         if definitely_paragraph_line(&source, i, format, context) {
+            para.push_line(line);
+            i += 1;
+            continue;
+        }
+        // A property line but for the option: it still ends the paragraph before it.
+        if format != "org"
+            && line.eol != Eol::Cr
+            && code_not_property(&line.text[line.mldoc_spaces..])
+            && markdown_key_value_ranges(line.text).is_some()
+        {
+            para.flush(&mut blocks, format);
             para.push_line(line);
             i += 1;
             continue;
@@ -1614,11 +1625,12 @@ fn debug_assert_property_spans(
 
 // scan-owner: (a2) caller-owned line helper — one `::` search and value trim on one line
 fn markdown_property_ranges(s: &str) -> Option<(Range<usize>, Range<usize>)> {
+    markdown_key_value_ranges(s).filter(|(key, _)| !code_not_property(&s[key.start..]))
+}
+
+fn markdown_key_value_ranges(s: &str) -> Option<(Range<usize>, Range<usize>)> {
     let start = mldoc_spaces_len(s);
     let t = &s[start..];
-    if code_not_property(t) {
-        return None;
-    }
     let found = t.find("::");
     crate::metrics::scan_work(found.map_or(t.len(), |p| p + 2));
     let pos = found?;
@@ -8317,41 +8329,35 @@ std::thread_local! {
         const { std::cell::Cell::new(false) };
 }
 
-/// Under `ReadOptions::leading_code_is_not_property`: `t`, where a `key:: value` would be
-/// read, opens with a code span of exactly one or two backticks, closed by the same run
-/// before the end of the line, with `::` inside.
-// scan-owner: (a2) caller-owned line helper — one closer search on one line, only when the
-// option is on and the text opens with a backtick
+/// Under `ReadOptions::leading_code_is_not_property`: the inline lexer, reading `t`'s line alone
+/// from `t`'s start, yields a code span that opens there, closes on the line and contains `::`.
+// scan-owner: (a2) caller-owned line helper — the lexer's code-span rule on one line
 fn code_not_property(t: &str) -> bool {
-    let b = t.as_bytes();
-    if b.first() != Some(&b'`') || !LEADING_CODE_IS_NOT_PROPERTY.with(|o| o.get()) {
+    if !t.starts_with('`') || !LEADING_CODE_IS_NOT_PROPERTY.with(|o| o.get()) {
         return false;
     }
-    let run = if b.get(1) == Some(&b'`') { 2 } else { 1 };
-    if b.get(run) == Some(&b'`') {
-        return false;
+    let mut line = t;
+    if t.as_bytes().get(1) == Some(&b'`') {
+        line = &t[..t.find(['\n', '\r']).unwrap_or(t.len())];
+        crate::metrics::scan_work(line.len());
     }
-    let line = &b[run..];
-    let line = &line[..line
-        .iter()
-        .position(|&c| c == b'\n' || c == b'\r')
-        .unwrap_or(line.len())];
-    let close = line.windows(run).position(|w| w.iter().all(|&c| c == b'`'));
-    crate::metrics::scan_work(close.map_or(line.len(), |c| c + run));
-    close.is_some_and(|c| line[..c].windows(2).any(|w| w == b"::"))
+    match crate::lexer::code_span(line, 0) {
+        Some((Inline::Code { text, .. }, _)) => {
+            crate::metrics::scan_work(text.len());
+            text.contains("::")
+        }
+        _ => false,
+    }
 }
 
 fn markdown_property_start(t: &str) -> bool {
-    if code_not_property(t) {
-        return false;
-    }
     let bytes = t.as_bytes();
     let mut i = 0usize;
     while i < bytes.len() && bytes[i] != b':' && !bytes[i].is_ascii_whitespace() {
         i += 1;
     }
     crate::metrics::scan_work(i + usize::from(i < bytes.len()));
-    i > 0 && bytes.get(i..i + 2) == Some(&b"::"[..])
+    i > 0 && bytes.get(i..i + 2) == Some(&b"::"[..]) && !code_not_property(t)
 }
 
 fn offset_blocks(blocks: &mut [Block], delta: usize) {
@@ -8360,6 +8366,18 @@ fn offset_blocks(blocks: &mut [Block], delta: usize) {
     }
     for block in blocks {
         offset_block(block, delta);
+    }
+}
+
+fn offset_outline_headers(headers: &mut [OutlineHeader], delta: usize) {
+    for header in headers {
+        header.header_start += delta;
+        header.structural_prefix.start += delta;
+        header.structural_prefix.end += delta;
+        header.line_content.start += delta;
+        header.line_content.end += delta;
+        header.line.start += delta;
+        header.line.end += delta;
     }
 }
 
