@@ -4,6 +4,8 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 
 ## [Unreleased]
 
+## [0.5.14]
+
 ### Added
 - `blocks_to_json_mapped(blocks, map)`: the JSON of `blocks_to_json` with every position
   written as `map(position)` — both ends of each `span` and the source offset of each
