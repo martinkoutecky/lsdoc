@@ -53,21 +53,6 @@ pub(crate) fn try_parse_outline(input: &str, format: &str) -> Option<Vec<Outline
     block::try_parse_outline(input, format)
 }
 
-/// Run one parse under `options`; the previous options are back when it returns or unwinds.
-pub(crate) fn with_options<T>(options: crate::ReadOptions, parse: impl FnOnce() -> T) -> T {
-    struct Restore(bool);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            block::LEADING_CODE_IS_NOT_PROPERTY.with(|o| o.set(self.0));
-        }
-    }
-    let _restore = Restore(
-        block::LEADING_CODE_IS_NOT_PROPERTY
-            .with(|o| o.replace(options.leading_code_is_not_property)),
-    );
-    parse()
-}
-
 pub(crate) fn inline(input: &str, format: &str) -> Vec<ast::Inline> {
     inline_at(input, format, 0)
 }
@@ -89,29 +74,5 @@ pub(crate) fn inline_with_parts(
         org_resolver::parse_inline_org_with_parts(input, base, parts)
     } else {
         resolver::parse_inline_with_parts(input, base, parts)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::ReadOptions;
-
-    /// A call that unwinds under the option leaves the next parse on its thread unaffected.
-    #[test]
-    fn the_option_does_not_outlive_an_unwinding_call() {
-        let on = ReadOptions {
-            leading_code_is_not_property: true,
-        };
-        let input = "`a:: b` tail\n";
-        let plain = crate::parse_with_source_parts(input, "md");
-        let unwound = std::panic::catch_unwind(|| {
-            super::with_options(on, || {
-                let read = crate::parse_with_source_parts(input, "md");
-                assert_ne!(read, plain, "the option is on inside the call");
-                panic!("unwind out of the option-enabled call");
-            })
-        });
-        assert!(unwound.is_err());
-        assert_eq!(crate::parse_with_source_parts(input, "md"), plain);
     }
 }

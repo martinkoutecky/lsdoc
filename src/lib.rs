@@ -115,27 +115,6 @@ pub fn parse_outline(input: &str, format: &str) -> Result<DocumentOutline, Outli
         .ok_or(OutlineParseError::ParserOwnership)
 }
 
-/// Named readings that differ from mldoc's. Each is off by default; with all of them off
-/// every entry reads as mldoc does.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ReadOptions {
-    /// Markdown only. A line the parser would read as a `key:: value` property is not one
-    /// exactly when the inline lexer, reading that line alone from its first non-blank
-    /// position, yields a code span that opens there, closes on the line and contains `::`.
-    /// The line then ends the paragraph before it, as the property did, and starts its own:
-    /// `` `a:: b` tail `` is `Code("a:: b")` then `" tail"`.
-    pub leading_code_is_not_property: bool,
-}
-
-/// [`parse_with_source_parts`] under `options`.
-pub fn parse_with_source_parts_and_options(
-    input: &str,
-    format: &str,
-    options: ReadOptions,
-) -> Vec<ast::Block> {
-    v2::with_options(options, || parse_with_source_parts(input, format))
-}
-
 /// Parse `input` into the OG-faithful inline ref set (the index path). Equivalent to
 /// [`parse_format`]`(…).refs`.
 pub fn refs(input: &str, format: &str) -> ast::Refs {

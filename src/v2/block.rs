@@ -206,17 +206,6 @@ fn try_parse_leaf_blocks_in_source(
             i += 1;
             continue;
         }
-        // A property line but for the option: it still ends the paragraph before it.
-        if format != "org"
-            && line.eol != Eol::Cr
-            && code_not_property(&line.text[line.mldoc_spaces..])
-            && markdown_key_value_ranges(line.text).is_some()
-        {
-            para.flush(&mut blocks, format);
-            para.push_line(line);
-            i += 1;
-            continue;
-        }
         if context.list_content_mode() == Some(ListContentMode::Document) {
             if let Some(prefix_end) = results_prefix_end(line.text) {
                 para.flush(&mut blocks, format);
@@ -1625,10 +1614,6 @@ fn debug_assert_property_spans(
 
 // scan-owner: (a2) caller-owned line helper — one `::` search and value trim on one line
 fn markdown_property_ranges(s: &str) -> Option<(Range<usize>, Range<usize>)> {
-    markdown_key_value_ranges(s).filter(|(key, _)| !code_not_property(&s[key.start..]))
-}
-
-fn markdown_key_value_ranges(s: &str) -> Option<(Range<usize>, Range<usize>)> {
     let start = mldoc_spaces_len(s);
     let t = &s[start..];
     let found = t.find("::");
@@ -8322,34 +8307,6 @@ fn ordered_list_start(t: &str) -> bool {
         && bytes.get(digits + 1).is_some_and(|&b| mldoc_is_space(b))
 }
 
-std::thread_local! {
-    /// `ReadOptions::leading_code_is_not_property` of the parse running on this thread
-    /// (set for one entry call by `v2::with_options`).
-    pub(crate) static LEADING_CODE_IS_NOT_PROPERTY: std::cell::Cell<bool> =
-        const { std::cell::Cell::new(false) };
-}
-
-/// Under `ReadOptions::leading_code_is_not_property`: the inline lexer, reading `t`'s line alone
-/// from `t`'s start, yields a code span that opens there, closes on the line and contains `::`.
-// scan-owner: (a2) caller-owned line helper — the lexer's code-span rule on one line
-fn code_not_property(t: &str) -> bool {
-    if !t.starts_with('`') || !LEADING_CODE_IS_NOT_PROPERTY.with(|o| o.get()) {
-        return false;
-    }
-    let mut line = t;
-    if t.as_bytes().get(1) == Some(&b'`') {
-        line = &t[..t.find(['\n', '\r']).unwrap_or(t.len())];
-        crate::metrics::scan_work(line.len());
-    }
-    match crate::lexer::code_span(line, 0) {
-        Some((Inline::Code { text, .. }, _)) => {
-            crate::metrics::scan_work(text.len());
-            text.contains("::")
-        }
-        _ => false,
-    }
-}
-
 fn markdown_property_start(t: &str) -> bool {
     let bytes = t.as_bytes();
     let mut i = 0usize;
@@ -8357,7 +8314,7 @@ fn markdown_property_start(t: &str) -> bool {
         i += 1;
     }
     crate::metrics::scan_work(i + usize::from(i < bytes.len()));
-    i > 0 && bytes.get(i..i + 2) == Some(&b"::"[..]) && !code_not_property(t)
+    i > 0 && bytes.get(i..i + 2) == Some(&b"::"[..])
 }
 
 fn offset_blocks(blocks: &mut [Block], delta: usize) {

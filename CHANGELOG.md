@@ -33,13 +33,6 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
   - a planning line directly under a root head or in a root paragraph: exactly when the
     span of the paragraph it is read in contains no CR byte;
   - a planning stamp in a root heading title: with any of the four.
-- `ReadOptions { leading_code_is_not_property }`, off by default, on
-  `parse_with_source_parts_and_options`. With it on, in Markdown, a line that would be read
-  as a `key:: value` property is not one exactly when the inline lexer, reading that line
-  alone from its first non-blank position, yields a code span that opens there, closes on
-  the line and contains `::`; the line ends the paragraph before it and starts its own.
-  `` - `a:: b` tail `` reads `Code("a:: b")` then `" tail"`. Org is unaffected. With the
-  option off every output is unchanged.
 - Breaking for Rust consumers: the new fields are required in struct expressions and in
   patterns that name every field (add `..` or the field):
   - `Block::Heading` and `Block::Bullet`: `head`;
