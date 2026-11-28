@@ -14,7 +14,7 @@ use crate::block_common::{
     ocaml_trim, ocaml_trim_byte, parse_raw_html_at_cached, raw_html_capture_text, split_checkbox,
     RawHtmlScan, StripCtx, StripSeqTree, MARKERS,
 };
-use crate::outline::{LineBreak, LineBreakKind, OutlineHeader, OutlineHeaderKind, SourceRange};
+use crate::outline::{OutlineHeader, OutlineHeaderKind, SourceRange};
 use crate::projection::{
     Align, Block, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem, Property, Span,
     SpanMapSegment,
@@ -29,9 +29,6 @@ use super::source::{Eol, Line, Source};
 // stay behind the `Some` branch at each accepted-heading site.
 struct OutlineCollector {
     headers: RefCell<Vec<OutlineHeader>>,
-    /// Absolute physical line breaks, filled once: by the front-matter close walk and the
-    /// root lexer (never from nested bodies).
-    breaks: RefCell<Vec<LineBreak>>,
 }
 
 struct OutlineTransaction<'collector> {
@@ -42,7 +39,6 @@ impl OutlineCollector {
     fn new() -> Self {
         Self {
             headers: RefCell::new(Vec::new()),
-            breaks: RefCell::new(Vec::new()),
         }
     }
 
@@ -51,8 +47,8 @@ impl OutlineCollector {
         self.headers.borrow_mut().push(header);
     }
 
-    fn into_parts(self) -> (Vec<OutlineHeader>, Vec<LineBreak>) {
-        (self.headers.into_inner(), self.breaks.into_inner())
+    fn into_headers(self) -> Vec<OutlineHeader> {
+        self.headers.into_inner()
     }
 }
 
@@ -87,55 +83,31 @@ pub(crate) fn try_parse_with_parts(input: &str, format: &str) -> Option<Vec<Bloc
     try_parse_impl(input, format, None, true).map(|(blocks, _)| blocks)
 }
 
-pub(crate) fn try_parse_outline(
-    input: &str,
-    format: &str,
-) -> Option<(Vec<OutlineHeader>, Vec<LineBreak>)> {
+pub(crate) fn try_parse_outline(input: &str, format: &str) -> Option<Vec<OutlineHeader>> {
     let outline = OutlineCollector::new();
     let (blocks, offset) = try_parse_impl(input, format, Some(&outline), false)?;
     crate::projection::drop_blocks_stack_safe(blocks);
-    let (mut headers, breaks) = outline.into_parts();
+    let mut headers = outline.into_headers();
     offset_outline_headers(&mut headers, offset);
-    Some((headers, breaks))
+    Some(headers)
 }
 
-// Outline mode fills the break table from the walks that already read each line: the
-// front-matter close search for the prefix it consumes (all of the input when no closer
-// exists), the root lexer for the rest. Each break is read at most twice (the close
-// search, then the lexer) and recorded once.
+/// `parts`: read the input's top level with an [`Origin`] (past any front matter).
 fn try_parse_impl(
     input: &str,
     format: &str,
     outline: Option<&OutlineCollector>,
     parts: bool,
 ) -> Option<(Vec<Block>, usize)> {
-    let mut breaks = outline.map(|collector| std::mem::take(&mut *collector.breaks.borrow_mut()));
-    let (front, rest_start, lexer_breaks) =
-        match markdown_front_matter_sequence(input, breaks.as_mut()) {
-            FrontMatter::Accepted(blocks, rest_start) => (Some(blocks), rest_start, breaks.take()),
-            // The close search walked, and recorded, the whole input.
-            FrontMatter::Unclosed => (None, 0, None),
-            FrontMatter::Absent => (None, 0, breaks.take()),
-        };
-    let origin = parts.then(|| Origin { base: rest_start });
-    let (tail, lexer_breaks) = try_parse_document(
-        &input[rest_start..],
-        rest_start,
-        format,
-        outline,
-        origin,
-        lexer_breaks,
-    );
-    if let Some(collector) = outline {
-        *collector.breaks.borrow_mut() = lexer_breaks.or(breaks).unwrap_or_default();
+    if let Some((mut blocks, rest_start)) = markdown_front_matter_sequence(input) {
+        let origin = parts.then_some(Origin { base: rest_start });
+        let mut tail = try_parse_document(&input[rest_start..], format, outline, origin)?;
+        offset_blocks(&mut tail, rest_start);
+        blocks.extend(tail);
+        return Some((blocks, rest_start));
     }
-    let mut tail = tail?;
-    let Some(mut blocks) = front else {
-        return Some((tail, 0));
-    };
-    offset_blocks(&mut tail, rest_start);
-    blocks.extend(tail);
-    Some((blocks, rest_start))
+    let origin = parts.then_some(Origin { base: 0 });
+    try_parse_document(input, format, outline, origin).map(|blocks| (blocks, 0))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -164,26 +136,14 @@ impl BlockParseContext {
     }
 }
 
-/// `base` is `input`'s offset in the full parse input; `breaks`, when given, receives the
-/// lexer's breaks and is returned.
-fn try_parse_document<'a>(
-    input: &'a str,
-    base: usize,
+fn try_parse_document(
+    input: &str,
     format: &str,
     outline: Option<&OutlineCollector>,
     origin: Option<Origin>,
-    breaks: Option<Vec<LineBreak>>,
-) -> (Option<Vec<Block>>, Option<Vec<LineBreak>>) {
-    let (source, breaks) = match breaks {
-        Some(breaks) => {
-            let (source, breaks) = Source::scan_recording_breaks(input, origin, breaks, base);
-            (source, Some(breaks))
-        }
-        None => (Source::scan_at(input, origin), None),
-    };
-    let blocks =
-        try_parse_leaf_blocks_in_source(&source, format, BlockParseContext::Document, outline);
-    (blocks, breaks)
+) -> Option<Vec<Block>> {
+    let source = Source::scan_at(input, origin);
+    try_parse_leaf_blocks_in_source(&source, format, BlockParseContext::Document, outline)
 }
 
 // mldoc source distinction:
@@ -765,97 +725,29 @@ fn definitely_paragraph_line(
 // scan-owner: (a) input-prefix front matter — opener check is constant, the
 // close search scans the prefix once, body directive parsing walks the consumed
 // body once, and suffix offsetting walks only emitted suffix AST nodes.
-//
-// With `breaks` (outline mode only) the close search is a byte walk that also records the
-// physical line breaks it passes: the prefix when the front matter is accepted, the whole
-// input when no closer exists (the root lexer then records none). The AST-only path keeps
-// the `find`.
-enum FrontMatter {
-    Accepted(Vec<Block>, usize),
-    /// A `---` opener with no closer; outline mode's close search recorded every break.
-    Unclosed,
-    Absent,
-}
-
-fn markdown_front_matter_sequence(input: &str, breaks: Option<&mut Vec<LineBreak>>) -> FrontMatter {
+fn markdown_front_matter_sequence(input: &str) -> Option<(Vec<Block>, usize)> {
     let bytes = input.as_bytes();
     if !input.starts_with("---") {
-        return FrontMatter::Absent;
+        return None;
     }
     let body_start = match bytes.get(3) {
         Some(b'\n') => 4,
         Some(b'\r') if bytes.get(4) == Some(&b'\n') => 5,
-        _ => return FrontMatter::Absent,
+        _ => return None,
     };
     let search = &input[body_start..];
-    let found = match breaks {
-        None => search.find("---"),
-        Some(breaks) => {
-            crate::metrics::scan_work(1);
-            breaks.push(LineBreak {
-                start: 3,
-                kind: if body_start == 5 {
-                    LineBreakKind::CrLf
-                } else {
-                    LineBreakKind::Lf
-                },
-            });
-            front_matter_close_recording_breaks(search, body_start, breaks)
-        }
-    };
-    let close = match found {
+    let close = match search.find("---") {
         Some(close) => {
             crate::metrics::scan_work(close + 3);
             close
         }
         None => {
             crate::metrics::scan_work(search.len());
-            return FrontMatter::Unclosed;
+            return None;
         }
     };
     let body = &search[..close];
-    FrontMatter::Accepted(markdown_front_matter_body(body), body_start + close + 3)
-}
-
-/// `search.find("---")`, also pushing every line break before the match (positions offset by
-/// `base`). A break's bytes all lie before the `---`, so a `\r` right before it is bare.
-fn front_matter_close_recording_breaks(
-    search: &str,
-    base: usize,
-    breaks: &mut Vec<LineBreak>,
-) -> Option<usize> {
-    let bytes = search.as_bytes();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'-' if bytes[i..].starts_with(b"---") => return Some(i),
-            b'\n' => {
-                crate::metrics::scan_work(1);
-                breaks.push(LineBreak {
-                    start: base + i,
-                    kind: LineBreakKind::Lf,
-                })
-            }
-            b'\r' if bytes.get(i + 1) == Some(&b'\n') => {
-                crate::metrics::scan_work(1);
-                breaks.push(LineBreak {
-                    start: base + i,
-                    kind: LineBreakKind::CrLf,
-                });
-                i += 1;
-            }
-            b'\r' => {
-                crate::metrics::scan_work(1);
-                breaks.push(LineBreak {
-                    start: base + i,
-                    kind: LineBreakKind::Cr,
-                })
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    None
+    Some((markdown_front_matter_body(body), body_start + close + 3))
 }
 
 fn markdown_front_matter_body(body: &str) -> Vec<Block> {

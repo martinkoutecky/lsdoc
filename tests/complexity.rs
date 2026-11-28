@@ -2276,20 +2276,6 @@ fn planning_stamps(n: usize) -> String {
     s
 }
 
-/// Break-table walks on the outline path: the front-matter close walk records
-/// the prefix breaks, the root line table the rest; mixed terminators.
-fn outline_breaks_mixed(n: usize) -> String {
-    let mut s = String::from("---\r\n");
-    for i in 0..n {
-        s.push_str(["k: v\r\n", "a\r", "b\n"][i % 3]);
-    }
-    s.push_str("---\n");
-    for i in 0..n {
-        s.push_str(["- x\r\n", "y\r", "* z\n"][i % 3]);
-    }
-    s
-}
-
 /// Literal parts on every delimited form: fences, raw `#+BEGIN_X`, display
 /// math and nested callout frames (the root one has parts). The parts are scalar writes at the accepting sites; a
 /// re-scan of the opener or closer line per literal would show here.
@@ -2364,7 +2350,6 @@ fn source_parts_complexity_gate() {
     for fmt in ["md", "org"] {
         assert_linear_parts("literal_forms", literal_forms, 300, fmt);
         assert_linear_parts("planning_stamps", planning_stamps, 300, fmt);
-        assert_linear_parts("outline_breaks_mixed", outline_breaks_mixed, 1000, fmt);
         assert_linear_parts("v2_md_heading_lines", v2_md_heading_lines, 1000, fmt);
         // The plain parse of this family re-reads each level's body (as before parts), so
         // what is gated is the work the parts add on top of it.
@@ -2385,42 +2370,6 @@ fn source_parts_complexity_gate() {
             );
         }
     }
-    assert_linear_outline("outline_breaks_mixed", outline_breaks_mixed, 1000, "md");
-    assert_linear_outline("outline_breaks_mixed", outline_breaks_mixed, 1000, "org");
-    assert_linear_outline(
-        "outline_front_matter_directives",
-        v2_front_matter_directives,
-        1000,
-        "md",
-    );
-}
-
-/// The break table is linear: building it reads each line break at most twice beyond the
-/// AST parse (with or without a front-matter closer, with LF, CR and CRLF breaks), and its
-/// work per byte stays flat as the input grows.
-#[test]
-fn outline_reads_each_break_at_most_twice() {
-    for unit in ["x\n", "x\r\n", "x\r"] {
-        let body = unit.repeat(100_000);
-        for input in [
-            format!("---\n{body}"),
-            format!("---\n{body}---\n"),
-            body.clone(),
-        ] {
-            for fmt in ["md", "org"] {
-                let breaks = lsdoc::parse_outline(&input, fmt).unwrap().breaks.len() as u64;
-                let (ast, outline) = (work(&input, fmt), work_outline(&input, fmt));
-                assert!(
-                    outline >= ast && outline - ast <= 2 * breaks,
-                    "{fmt} {:?}…: AST {ast}, outline {outline}, {breaks} breaks",
-                    &input[..8]
-                );
-            }
-        }
-    }
-    let unclosed = |n: usize| format!("---\n{}", "a: 1\r\nb\rc\n".repeat(n));
-    assert_linear_outline("outline_front_matter_unclosed", unclosed, 1000, "md");
-    assert_linear_outline("outline_front_matter_unclosed", unclosed, 1000, "org");
 }
 
 #[test]

@@ -18,11 +18,28 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
     `CommentBlock`, `DisplayedMath`, `Custom` and the `#+BEGIN_QUOTE` form of `Quote`.
   Parts exist only at the top level of the input: nothing inside a container, a `>`
   quote, list-item content or text the parser rebuilt carries one. Absent means unknown;
-  a consumer must handle absence. Adding the fields changes the Rust shape of these
-  variants: a pattern that names every field needs `..`.
-- `DocumentOutline.breaks`: every physical line break (`LineBreak { start, kind }`,
-  `LineBreakKind::{Lf, CrLf, Cr}`), including the front-matter prefix. Building it is
-  linear: each break is read at most twice.
+  a consumer must handle absence. A part is promised only for these shapes, in Markdown
+  and Org unless named:
+  - a root head (Markdown heading or bullet, Org headline): with LF, CRLF, bare CR or the
+    end of input after it;
+  - a fence, a `#+BEGIN_SRC` / `EXAMPLE` / `EXPORT` / `COMMENT` block or a `#+BEGIN_X`
+    container, as a root block or after a root `- ` or `## ` (Markdown) or `* ` (Org): with
+    LF, CRLF or the end of input ending its lines (a bare CR ends no such line);
+  - display math, as a root block or after those prefixes: with any of the four;
+  - the checkbox of a top-level item of a root list: LF, CRLF or the end of input (a bare
+    CR ends no list item);
+  - a planning line directly under a root head or in a root paragraph: when the head
+    and the lines before it end in LF and the line itself in LF or at the end of input;
+    with CRLF or bare CR line endings it has no part;
+  - a planning stamp in a root heading title: with any of the four.
+- Breaking for Rust consumers: the new fields are required in struct expressions and in
+  patterns that name every field (add `..` or the field):
+  - `Block::Heading` and `Block::Bullet`: `head`;
+  - `Block::Src`, `Block::Example`, `Block::Export`, `Block::CommentBlock` and
+    `Block::DisplayedMath`: `literal`;
+  - `Block::Quote` and `Block::Custom`: `literal`;
+  - `ListItem`: `checkbox_span`;
+  - `Inline::Timestamp`: `planning`.
 
 ## [0.5.13]
 

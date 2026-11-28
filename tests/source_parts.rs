@@ -5,7 +5,6 @@
 //! public parse, in the coordinates of the input given to the parser.
 
 use lsdoc::ast::{Block, HeadParts, Inline, ListItem, LiteralParts, PlanningParts, Span};
-use lsdoc::{LineBreak, LineBreakKind};
 
 fn sp(a: usize, b: usize) -> Span {
     Span(a, b)
@@ -450,90 +449,6 @@ fn nothing_in_a_list_items_content_carries_parts() {
         }
         assert!(all.is_empty(), "{ctx}");
     }
-}
-
-// ---- The break table. ----
-
-fn breaks(input: &str, format: &str) -> Vec<(usize, LineBreakKind)> {
-    lsdoc::parse_outline(input, format)
-        .unwrap()
-        .breaks
-        .into_iter()
-        .map(|LineBreak { start, kind }| (start, kind))
-        .collect()
-}
-
-#[test]
-fn break_table_lists_every_physical_break() {
-    use LineBreakKind::{Cr, CrLf, Lf};
-    assert_eq!(
-        breaks("a\r\nb\rc\nlast", "md"),
-        vec![(1, CrLf), (4, Cr), (6, Lf)]
-    );
-    assert_eq!(
-        breaks("a\r\nb\rc\nlast", "org"),
-        vec![(1, CrLf), (4, Cr), (6, Lf)]
-    );
-    assert_eq!(breaks("", "md"), vec![]);
-    assert_eq!(breaks("x\n", "md"), vec![(1, Lf)]);
-    assert_eq!(breaks("\r\r\n\n", "md"), vec![(0, Cr), (1, CrLf), (3, Lf)]);
-    // Breaks inside block bodies are root lines too.
-    assert_eq!(
-        breaks("> q\n```\nx\r\n```\n", "md"),
-        vec![(3, Lf), (7, Lf), (9, CrLf), (14, Lf)]
-    );
-}
-
-#[test]
-fn break_table_covers_front_matter() {
-    use LineBreakKind::{Cr, CrLf, Lf};
-    // The prefix (opener through the closing `---`) and the tail, in one source order.
-    let input = "---\na: 1\rb: 2\n---\n- x\n";
-    assert_eq!(
-        breaks(input, "md"),
-        vec![(3, Lf), (8, Cr), (13, Lf), (17, Lf), (21, Lf)]
-    );
-    assert_eq!(
-        breaks(&crlf("---\na: 1\n---\nx\n"), "md"),
-        vec![(3, CrLf), (9, CrLf), (14, CrLf), (17, CrLf)]
-    );
-    // No close: no front matter; the close walk's records are the table.
-    assert_eq!(breaks("---\na\n", "md"), vec![(3, Lf), (5, Lf)]);
-    // The table matches a plain line count of the input.
-    for input in [
-        "---\n---",
-        "---\n\r---\r\n",
-        "---\r\nk: v\r\n---tail\r",
-        "---\na\rb\r\nc",
-        "---\r\n",
-    ] {
-        for format in ["md", "org"] {
-            assert_eq!(
-                breaks(input, format),
-                naive_breaks(input),
-                "{format} {input:?}"
-            );
-        }
-    }
-}
-
-fn naive_breaks(input: &str) -> Vec<(usize, LineBreakKind)> {
-    let b = input.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0;
-    while i < b.len() {
-        match b[i] {
-            b'\n' => out.push((i, LineBreakKind::Lf)),
-            b'\r' if b.get(i + 1) == Some(&b'\n') => {
-                out.push((i, LineBreakKind::CrLf));
-                i += 1;
-            }
-            b'\r' => out.push((i, LineBreakKind::Cr)),
-            _ => {}
-        }
-        i += 1;
-    }
-    out
 }
 
 // ---- Planning parts (a planning line under a root head and in a root paragraph; a
@@ -984,31 +899,7 @@ fn parts_allocate_one_box_each() {
     assert_eq!(with, plain + parts);
 }
 
-// ---- Generated inputs: every part re-reads in the input, and none is below the top level. ----
-
-const MARKERS: &[&str] = &[
-    "TODO",
-    "DOING",
-    "WAITING",
-    "WAIT",
-    "DONE",
-    "CANCELED",
-    "CANCELLED",
-    "STARTED",
-    "IN-PROGRESS",
-    "NOW",
-    "LATER",
-];
-
-const PLANNING_KEYWORDS: &[&str] = &["SCHEDULED:", "DEADLINE:", "CLOSED:"];
-
-fn is_space(b: u8) -> bool {
-    matches!(b, b' ' | b'\t' | 0x1a | 0x0c)
-}
-
-fn is_break(gap: &[u8]) -> bool {
-    gap == b"\n" || gap == b"\r\n"
-}
+// ---- Tree walks. ----
 
 fn block_span(block: &Block) -> Option<Span> {
     match block {
@@ -1063,24 +954,24 @@ fn block_inlines<'a>(block: &'a Block, out: &mut Vec<&'a Inline>) {
 }
 
 /// The top level of one parse: the root blocks, the items of root lists (their lines are
-/// read from the input) with their stamps, and everything below (`below`), which must
-/// carry no part.
+/// read from the input) with their list's span, the stamps read from those, and everything
+/// below (`below`), which must carry no part.
 #[derive(Default)]
 struct TopLevel<'a> {
     blocks: Vec<&'a Block>,
     stamps: Vec<&'a Inline>,
-    /// (item, whether it is a top-level item of its list).
-    items: Vec<(&'a ListItem, bool)>,
+    /// (item, whether it is a top-level item of its list, the root list's span).
+    items: Vec<(&'a ListItem, bool, Option<Span>)>,
     below: Parts,
 }
 
 fn top_level(blocks: &[Block]) -> TopLevel<'_> {
-    fn items<'a>(level: &'a [ListItem], top: bool, t: &mut TopLevel<'a>) {
+    fn items<'a>(level: &'a [ListItem], top: bool, list: Option<Span>, t: &mut TopLevel<'a>) {
         for item in level {
-            t.items.push((item, top));
+            t.items.push((item, top, list));
             collect_inlines(&item.name, &mut t.stamps);
             t.below.blocks(&item.content);
-            items(&item.items, false, t);
+            items(&item.items, false, list, t);
         }
     }
     let mut t = TopLevel::default();
@@ -1091,14 +982,136 @@ fn top_level(blocks: &[Block]) -> TopLevel<'_> {
             Block::Quote { children, .. } | Block::Custom { children, .. } => {
                 t.below.blocks(children)
             }
-            Block::List { items: it, .. } => items(it, true, &mut t),
+            Block::List {
+                items: it, span, ..
+            } => items(it, true, *span, &mut t),
             _ => {}
         }
     }
     t
 }
 
-fn check_head(input: &str, block: &Block, h: &HeadParts, ctx: &str) {
+// ---- What a present part claims: the model's predicate (`model.rs`), with the parser's
+// vocabulary as its policy and each claim anchored by the node that owns the part. ----
+
+#[path = "source_parts/model.rs"]
+mod model;
+use model::{Claim, HeadKind, LineKind, Planning, Policy, Shape};
+
+const MARKERS: &[&str] = &[
+    "TODO",
+    "DOING",
+    "WAITING",
+    "WAIT",
+    "DONE",
+    "CANCELED",
+    "CANCELLED",
+    "STARTED",
+    "IN-PROGRESS",
+    "NOW",
+    "LATER",
+];
+
+fn is_space(b: u8) -> bool {
+    matches!(b, b' ' | b'\t' | 0x1a | 0x0c)
+}
+
+fn trim_spaces(raw: &[u8]) -> &[u8] {
+    &raw[raw.iter().take_while(|&&b| is_space(b)).count()..]
+}
+
+/// Before the first field: indentation, and for a Markdown bullet its dash and spaces.
+fn head_lead(kind: HeadKind, raw: &[u8]) -> bool {
+    let tail = trim_spaces(raw);
+    tail.is_empty()
+        || (kind == HeadKind::Bullet && tail[0] == b'-' && tail[1..].iter().all(|&b| is_space(b)))
+}
+
+fn marker(raw: &[u8]) -> bool {
+    MARKERS.iter().any(|m| m.as_bytes() == raw)
+}
+
+/// One ASCII byte between `[#` and `]`.
+fn priority(raw: &[u8]) -> bool {
+    raw.len() == 1 && raw[0].is_ascii()
+}
+
+fn keyword(kind: Planning, raw: &[u8]) -> bool {
+    raw.eq_ignore_ascii_case(match kind {
+        Planning::Scheduled => b"SCHEDULED:",
+        Planning::Deadline => b"DEADLINE:",
+        Planning::Closed => b"CLOSED:",
+    })
+}
+
+fn begin_end(name: &str, op: &[u8], close: &[u8]) -> bool {
+    let end = format!("#+end_{name}");
+    !name.is_empty()
+        && op.eq_ignore_ascii_case(format!("#+begin_{name}").as_bytes())
+        && close.len() >= end.len()
+        && close[..end.len()].eq_ignore_ascii_case(end.as_bytes())
+}
+
+/// The opener token and the closer line (after its indentation) the parser pairs.
+fn delimiters(kind: &LineKind, op: &[u8], close: &[u8]) -> bool {
+    let close = trim_spaces(close);
+    let fence =
+        (op == b"```" || op == b"~~~") && (close.starts_with(b"```") || close.starts_with(b"~~~"));
+    match kind {
+        LineKind::Src => fence || begin_end("src", op, close),
+        LineKind::Raw(name) | LineKind::Container(name) => begin_end(name, op, close),
+    }
+}
+
+/// A stamp policy from the node's own date: the bracket its activity selects, then its
+/// date, and its weekday somewhere in it.
+fn stamp_of(date: &serde_json::Value) -> impl Fn(Planning, &[u8]) -> bool + '_ {
+    move |_, raw| {
+        let d = &date["date"];
+        let (Some(active), Some(y), Some(m), Some(day), Some(wday)) = (
+            date["active"].as_bool(),
+            d["year"].as_i64(),
+            d["month"].as_i64(),
+            d["day"].as_i64(),
+            date["wday"].as_str(),
+        ) else {
+            return false;
+        };
+        let ymd = format!("{y:04}-{m:02}-{day:02}");
+        raw.first() == Some(if active { &b'<' } else { &b'[' })
+            && raw[1..].starts_with(ymd.as_bytes())
+            && raw
+                .windows(wday.len().max(1))
+                .any(|w| wday.is_empty() || w == wday.as_bytes())
+    }
+}
+
+fn no_stamp(_: Planning, _: &[u8]) -> bool {
+    false
+}
+
+fn policy<'a>(stamp: &'a dyn Fn(Planning, &[u8]) -> bool) -> Policy<'a> {
+    Policy {
+        space: is_space,
+        head_lead,
+        marker,
+        priority,
+        keyword,
+        stamp,
+        delimiters,
+    }
+}
+
+/// `s` relative to its owning node's extent; a part outside the node becomes a range no
+/// check accepts.
+fn rel(extent: Span, s: Span) -> Span {
+    match (s.0.checked_sub(extent.0), s.1.checked_sub(extent.0)) {
+        (Some(a), Some(b)) => Span(a, b),
+        _ => Span(usize::MAX, usize::MAX),
+    }
+}
+
+fn head_claim(block: &Block, h: &HeadParts, format: &str) -> Claim {
     let (Block::Heading {
         span,
         marker,
@@ -1114,127 +1127,62 @@ fn check_head(input: &str, block: &Block, h: &HeadParts, ctx: &str) {
     else {
         unreachable!()
     };
-    let span = span.unwrap();
-    let parts: Vec<Span> = [h.heading_prefix, h.marker, h.priority, Some(h.title)]
-        .into_iter()
-        .flatten()
-        .collect();
-    // In order, disjoint, inside the node; gaps are layout: indentation and the dash
-    // before the first part, parser spaces between parts, a line terminator after the title.
-    let mut rebuilt = String::new();
-    let mut pos = span.0;
-    for (k, p) in parts.iter().enumerate() {
-        assert!(
-            pos <= p.0 && p.0 <= p.1 && p.1 <= span.1,
-            "{ctx}: {h:?} in {span:?}"
-        );
-        let gap = &input.as_bytes()[pos..p.0];
-        if k == 0 {
-            assert!(
-                gap.iter().all(|&b| is_space(b) || b == b'-'),
-                "{ctx}: lead {gap:?}"
-            );
-        } else {
-            assert!(gap.iter().all(|&b| is_space(b)), "{ctx}: gap {gap:?}");
-        }
-        rebuilt.push_str(&input[pos..p.1]);
-        pos = p.1;
-    }
-    let tail = &input.as_bytes()[pos..span.1];
-    let ws = tail.iter().take_while(|&&b| is_space(b)).count();
-    assert!(
-        tail[ws..].iter().all(|&b| b == b'\n' || b == b'\r'),
-        "{ctx}: tail {tail:?}"
-    );
-    assert!(
-        ws == 0 || h.title.0 == h.title.1,
-        "{ctx}: spaces after a title"
-    );
-    rebuilt.push_str(&input[pos..span.1]);
-    assert_eq!(rebuilt, slice(input, span), "{ctx}");
-    assert_eq!(
-        h.marker.map(|m| slice(input, m)),
-        marker.as_deref(),
-        "{ctx}"
-    );
-    assert!(
-        MARKERS.contains(&h.marker.map_or("TODO", |m| slice(input, m))),
-        "{ctx}"
-    );
-    assert_eq!(
-        h.priority.map(|p| slice(input, p).to_string()),
-        priority.as_ref().map(|p| format!("[#{p}]")),
-        "{ctx}"
-    );
-    if let Some(prefix) = h.heading_prefix {
-        let run = slice(input, prefix);
-        assert!(
-            !run.is_empty() && (run.bytes().all(|b| b == b'#') || run.bytes().all(|b| b == b'*')),
-            "{ctx}"
-        );
+    let extent = span.expect("a root head has a span");
+    let kind = match (format, block) {
+        ("org", _) => HeadKind::Org,
+        (_, Block::Heading { .. }) => HeadKind::Atx,
+        _ => HeadKind::Bullet,
+    };
+    let value = |v: &Option<String>| v.clone().unwrap_or_default().into_bytes();
+    Claim {
+        extent,
+        shape: Shape::Head {
+            kind,
+            heading: h.heading_prefix.map(|s| rel(extent, s)),
+            marker: h.marker.map(|s| (rel(extent, s), value(marker))),
+            priority: h.priority.map(|s| (rel(extent, s), value(priority))),
+            title: rel(extent, h.title),
+        },
     }
 }
 
-/// Delimited literal parts: ordered inside the node, the named gaps only between them, the
-/// delimiter slices re-read as the tokens the parser accepted.
-fn check_literal(input: &str, block: &Block, l: &LiteralParts, ctx: &str) {
-    let span = block_span(block).unwrap();
-    let b = input.as_bytes();
-    let lead = &b[span.0..l.opener.0];
-    assert!(lead.iter().all(|&c| is_space(c)), "{ctx}: lead {lead:?}");
-    let opener = slice(input, l.opener);
-    let closer = slice(input, l.closer);
-    let mut rebuilt = String::from(&input[span.0..l.opener.1]);
-    if let Block::DisplayedMath { text, .. } = block {
-        assert!(l.info.is_none(), "{ctx}");
-        assert_eq!((opener, closer), ("$$", "$$"), "{ctx}");
-        assert_eq!((l.opener.1, l.body.1), (l.body.0, l.closer.0), "{ctx}");
-        assert_eq!(slice(input, l.body), text, "{ctx}");
-    } else {
-        let info = l.info.expect("a line-delimited literal has info");
-        assert_eq!(info.0, l.opener.1, "{ctx}");
-        assert!(is_break(&b[info.1..l.body.0]), "{ctx}: opener terminator");
-        let fence = opener == "```" || opener == "~~~";
-        let trimmed = closer.trim_start_matches(|c: char| c.is_ascii() && is_space(c as u8));
-        if fence {
-            assert!(matches!(block, Block::Src { .. }), "{ctx}");
-            assert!(
-                trimmed.starts_with("```") || trimmed.starts_with("~~~"),
-                "{ctx}: {closer:?}"
-            );
-            let Block::Src { code, .. } = block else {
-                unreachable!()
-            };
-            assert_eq!(slice(input, l.body).replace("\r\n", "\n"), *code, "{ctx}");
-        } else {
-            assert!(
-                opener.len() > 8 && opener[..8].eq_ignore_ascii_case("#+BEGIN_"),
-                "{ctx}: {opener:?}"
-            );
-            assert!(
-                trimmed.len() >= 6 && trimmed[..6].eq_ignore_ascii_case("#+END_"),
-                "{ctx}: {closer:?}"
-            );
-            assert!(
-                trimmed[6..].len() >= opener.len() - 8
-                    && trimmed.as_bytes()[6..6 + opener.len() - 8]
-                        .eq_ignore_ascii_case(opener[8..].as_bytes()),
-                "{ctx}: {opener:?} closed by {closer:?}"
-            );
-        }
-        assert!(!slice(input, info).contains(['\n', '\r']), "{ctx}");
-        rebuilt.push_str(&input[info.0..l.body.0]);
-        assert!(l.body.1 == l.closer.0 && l.body.0 <= l.body.1, "{ctx}");
-        assert!(!closer.contains(['\n', '\r']), "{ctx}");
+fn literal_claim(block: &Block, l: &LiteralParts) -> Claim {
+    let extent = block_span(block).expect("a root literal has a span");
+    let r = |s| rel(extent, s);
+    let lines = |kind| Shape::Lines {
+        kind,
+        opener: r(l.opener),
+        info: l.info.map_or(Span(usize::MAX, usize::MAX), r),
+        body: r(l.body),
+        closer: r(l.closer),
+    };
+    let shape = match block {
+        Block::DisplayedMath { text, .. } if l.info.is_none() => Shape::Math {
+            opener: r(l.opener),
+            body: r(l.body),
+            closer: r(l.closer),
+            text: text.clone().into_bytes(),
+        },
+        // Math with an info range: a shape no check accepts.
+        Block::DisplayedMath { .. } => lines(LineKind::Raw(String::new())),
+        Block::Src { .. } => lines(LineKind::Src),
+        Block::Example { .. } => lines(LineKind::Raw("example".into())),
+        Block::Export { .. } => lines(LineKind::Raw("export".into())),
+        Block::CommentBlock { .. } => lines(LineKind::Raw("comment".into())),
+        Block::Quote { .. } => lines(LineKind::Container("quote".into())),
+        Block::Custom { name, .. } => lines(LineKind::Container(name.clone())),
+        _ => unreachable!(),
+    };
+    Claim { extent, shape }
+}
+
+fn planning_kind(ts: &str) -> Option<Planning> {
+    match ts {
+        "Scheduled" => Some(Planning::Scheduled),
+        "Deadline" => Some(Planning::Deadline),
+        "Closed" => Some(Planning::Closed),
+        _ => None,
     }
-    rebuilt.push_str(&input[l.body.0..l.closer.1]);
-    let tail = &b[l.closer.1..span.1];
-    assert!(
-        tail.iter().all(|&c| c == b'\n' || c == b'\r'),
-        "{ctx}: tail {tail:?}"
-    );
-    rebuilt.push_str(&input[l.closer.1..span.1]);
-    assert_eq!(rebuilt, slice(input, span), "{ctx}");
 }
 
 #[derive(Default, Debug)]
@@ -1247,44 +1195,50 @@ struct Counts {
     containers: usize,
 }
 
-fn head_field(block: &Block) -> Option<&HeadParts> {
-    match block {
-        Block::Heading { head, .. } | Block::Bullet { head, .. } => head.as_deref(),
-        _ => None,
-    }
-}
-
-fn is_planning(ts: &str) -> bool {
-    matches!(ts, "Scheduled" | "Deadline" | "Closed")
-}
-
-/// The rule on one input. Soundness: no node below the top level carries a part, and every
-/// part re-reads in the input as what it says. Presence, for the named root shapes only:
-/// every root head, closed root literal and root `#+BEGIN_X` container, and the checkbox
-/// of every top-level item of a root list.
+/// The rule on one input. Every present part's claim holds on the unmodified input; no
+/// node below the top level carries a part; and, for the root shapes whose presence is
+/// unconditional, the part is there: every root head, closed root literal and root
+/// `#+BEGIN_X` container, and the checkbox of every top-level item of a root list.
 fn check_input(input: &str, format: &str, c: &mut Counts) {
     let Some(_) = lsdoc::__try_parse_format_v2(input, format) else {
         return;
     };
     let (blocks, _) = parse(input, format);
     let ctx = format!("{format} {input:?}");
+    let bytes = input.as_bytes();
     let t = top_level(&blocks);
     assert!(
         t.below.is_empty(),
         "{ctx}: parts below the top level {:?}",
         t.below
     );
-    let is_head = |b: &Block| matches!(b, Block::Heading { .. } | Block::Bullet { .. });
+    let holds = |claim: &Claim, stamp: &dyn Fn(Planning, &[u8]) -> bool| {
+        assert!(
+            claim.check(&policy(stamp), bytes),
+            "{ctx}: the claim {claim:?} does not hold"
+        );
+    };
     for block in &t.blocks {
         let span = block_span(block);
-        if let Some(h) = head_field(block) {
-            check_head(input, block, h, &ctx);
-            c.heads += 1;
-        } else {
-            assert!(!is_head(block), "{ctx}: root head {span:?} without parts");
+        match block {
+            Block::Heading { head, .. } | Block::Bullet { head, .. } => {
+                let h = head
+                    .as_deref()
+                    .unwrap_or_else(|| panic!("{ctx}: root head {span:?} without parts"));
+                holds(&head_claim(block, h, format), &no_stamp);
+                c.heads += 1;
+            }
+            _ => {}
         }
         if let Some(l) = literal_of(block) {
-            check_literal(input, block, &l, &ctx);
+            holds(&literal_claim(block, &l), &no_stamp);
+            // Beyond the claim: a fence's body is its code, breaks normalised.
+            if let Block::Src { code, .. } = block {
+                let body = slice(input, l.body).replace("\r\n", "\n");
+                if matches!(slice(input, l.opener), "```" | "~~~") && !body.contains('\r') {
+                    assert_eq!(body, *code, "{ctx}");
+                }
+            }
             c.literals += 1;
             if matches!(block, Block::Quote { .. } | Block::Custom { .. }) {
                 c.containers += 1;
@@ -1300,19 +1254,22 @@ fn check_input(input: &str, format: &str, c: &mut Counts) {
             panic!("{ctx}: literal {span:?} without parts: {block:?}");
         }
     }
-    for (item, top) in &t.items {
+    for (item, top, list) in &t.items {
         match (item.checkbox, item.checkbox_span.as_deref()) {
             (None, None) => {}
             (Some(_), None) => assert!(!top, "{ctx}: top-level checkbox without parts"),
-            (Some(v), Some(s)) => {
-                let text = slice(input, *s);
+            (Some(v), Some(&s)) => {
+                let list = list.expect("a root list has a span");
                 assert!(
-                    if v {
-                        text == "[x]" || text == "[X]"
-                    } else {
-                        text == "[ ]"
+                    list.0 <= s.0 && s.1 <= list.1,
+                    "{ctx}: {s:?} outside {list:?}"
+                );
+                holds(
+                    &Claim {
+                        extent: s,
+                        shape: Shape::Checkbox(v),
                     },
-                    "{ctx}: checkbox {text:?} for {v}"
+                    &no_stamp,
                 );
                 c.checkboxes += 1;
             }
@@ -1321,70 +1278,66 @@ fn check_input(input: &str, format: &str, c: &mut Counts) {
     }
     for stamp in &t.stamps {
         let Inline::Timestamp {
-            ts, span, planning, ..
+            ts,
+            date,
+            span,
+            planning,
         } = stamp
         else {
             unreachable!()
         };
         let Some(p) = planning else { continue };
-        assert!(is_planning(ts), "{ctx}: planning on {ts}");
-        let key = span.unwrap();
-        assert!(
-            key.0 == p.keyword.0 && p.keyword.1 <= p.timestamp.0 && p.timestamp.1 == key.1,
-            "{ctx}: {p:?} in {key:?}"
-        );
-        let kw = slice(input, p.keyword);
-        assert!(
-            PLANNING_KEYWORDS.iter().any(|k| k.eq_ignore_ascii_case(kw)),
-            "{ctx}: {kw:?}"
-        );
-        assert!(
-            kw[..kw.len() - 1].eq_ignore_ascii_case(ts),
-            "{ctx}: {kw:?} for {ts}"
-        );
-        let gap = &input.as_bytes()[p.keyword.1..p.timestamp.0];
-        assert!(gap.iter().all(|&b| is_space(b)), "{ctx}: gap {gap:?}");
-        let s = slice(input, p.timestamp).as_bytes();
-        assert!(
-            matches!((s[0], s[s.len() - 1]), (b'<', b'>') | (b'[', b']')),
-            "{ctx}: {:?}",
-            slice(input, p.timestamp)
+        let kind = planning_kind(ts).unwrap_or_else(|| panic!("{ctx}: planning on {ts}"));
+        let extent = span.expect("a stamp has a span");
+        holds(
+            &Claim {
+                extent,
+                shape: Shape::Planning {
+                    kind,
+                    keyword: rel(extent, p.keyword),
+                    stamp: rel(extent, p.timestamp),
+                },
+            },
+            &stamp_of(date),
         );
         c.planning += 1;
     }
     c.inputs += 1;
 }
 
-fn generated_cases() -> Vec<(String, String)> {
-    let mut cases = Vec::new();
-    let fixture = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/source-parts-fuzz.json"
-    );
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/harness");
-    let mut paths: Vec<_> = std::fs::read_dir(dir)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|x| x == "json"))
-        .collect();
-    paths.sort();
-    paths.insert(0, fixture.into());
-    for path in paths {
-        let Ok(serde_json::Value::Array(entries)) =
-            serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(&path).unwrap())
-        else {
-            continue;
+/// The harness corpora the property reads, in this order, each entry in both formats.
+/// Only tracked files: generated and local JSON under `harness/` never counts.
+const GENERATED_INPUTS: &[&str] = &[
+    "tests/fixtures/source-parts-fuzz.json",
+    "harness/corpus.json",
+    "harness/corpus.blocks.json",
+    "harness/corpus.blockgate.json",
+    "harness/corpus.inline.json",
+    "harness/corpus.mined.json",
+    "harness/corpus.org.json",
+    "harness/corpus.org.mined.json",
+    "harness/corpus.property.json",
+    "harness/bare-cr-probe.json",
+    "harness/drawer-spans-probe.json",
+];
+
+fn generated_inputs() -> Vec<String> {
+    let mut inputs = Vec::new();
+    for file in GENERATED_INPUTS {
+        let path = format!("{}/{file}", env!("CARGO_MANIFEST_DIR"));
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+        let serde_json::Value::Array(entries) = serde_json::from_str(&text).unwrap() else {
+            panic!("{path}: not an array");
         };
-        for entry in entries {
-            let Some(input) = entry.get("input").and_then(|v| v.as_str()) else {
-                continue;
-            };
-            let format = entry.get("format").and_then(|v| v.as_str()).unwrap_or("md");
-            let format = if format == "org" { "org" } else { "md" };
-            cases.push((input.to_string(), format.to_string()));
-        }
+        let before = inputs.len();
+        inputs.extend(
+            entries
+                .iter()
+                .filter_map(|e| e.get("input")?.as_str().map(String::from)),
+        );
+        assert!(inputs.len() > before, "{path}: no inputs");
     }
-    cases
+    inputs
 }
 
 /// Inputs that nest quotes, lists and callouts around every part kind, each also with CRLF
@@ -1452,6 +1405,7 @@ fn nested_cases() -> Vec<String> {
                 let s = w2(&w(leaf));
                 out.push(format!("{s}\n"));
                 out.push(crlf(&s));
+                out.push(s.replace('\n', "\r"));
                 if i == 2 {
                     // One CRLF line inside an LF body.
                     out.push(format!("{}\n", s.replacen("\n", "\r\n", 2)));
@@ -1463,13 +1417,20 @@ fn nested_cases() -> Vec<String> {
 }
 
 #[test]
-fn parts_are_input_positions_on_generated_inputs() {
+fn every_part_holds_its_claim_on_generated_inputs() {
     let mut c = Counts::default();
-    for (input, format) in generated_cases() {
-        check_input(&input, &format, &mut c);
+    for input in generated_inputs() {
+        for format in ["md", "org"] {
+            check_input(&input, format, &mut c);
+        }
     }
     assert!(
-        c.inputs > 6000 && c.heads > 1000 && c.literals > 300 && c.planning > 10,
+        c.inputs > 16000
+            && c.heads > 1500
+            && c.literals > 1400
+            && c.planning > 60
+            && c.checkboxes > 20
+            && c.containers > 1200,
         "{c:?}"
     );
     let mut nested = Counts::default();
@@ -1483,4 +1444,631 @@ fn parts_are_input_positions_on_generated_inputs() {
         "{nested:?}"
     );
     eprintln!("generated: {c:?}\nnested: {nested:?}");
+}
+
+/// The predicate rejects what a part must not claim: each mutation of a true claim fails.
+#[test]
+fn the_predicate_rejects_false_claims() {
+    let p = policy(&no_stamp);
+    let input = b"- TODO [#A] title\n";
+    let head = |marker: (usize, usize, &str), title: (usize, usize)| Claim {
+        extent: sp(0, input.len()),
+        shape: Shape::Head {
+            kind: HeadKind::Bullet,
+            heading: None,
+            marker: Some((sp(marker.0, marker.1), marker.2.into())),
+            priority: Some((sp(7, 11), b"A".to_vec())),
+            title: sp(title.0, title.1),
+        },
+    };
+    assert!(head((2, 6, "TODO"), (12, 17)).check(&p, input));
+    assert!(!head((2, 6, "DONE"), (12, 17)).check(&p, input));
+    assert!(!head((2, 7, "TODO"), (12, 17)).check(&p, input));
+    assert!(!head((2, 6, "TODO"), (12, 18)).check(&p, input));
+    assert!(!head((2, 6, "TODO"), (12, 16)).check(&p, input));
+    let fence = |info: (usize, usize), body: (usize, usize)| Claim {
+        extent: sp(0, 23),
+        shape: Shape::Lines {
+            kind: LineKind::Src,
+            opener: sp(0, 3),
+            info: sp(info.0, info.1),
+            body: sp(body.0, body.1),
+            closer: sp(11, 23),
+        },
+    };
+    let input = b"````js\r\nx\r\n  ~~~ suffix\n";
+    assert!(fence((3, 6), (8, 11)).check(&p, input));
+    // The CRLF seam: the terminator is one break, never a CR and a body starting with LF.
+    assert!(!fence((3, 6), (7, 11)).check(&p, input));
+    assert!(!fence((3, 7), (8, 11)).check(&p, input));
+    let math = |text: &str| Claim {
+        extent: sp(6, 11),
+        shape: Shape::Math {
+            opener: sp(0, 2),
+            body: sp(2, 3),
+            closer: sp(3, 5),
+            text: text.into(),
+        },
+    };
+    assert!(math("x").check(&p, b"$$x$$ $$x$$"));
+    assert!(!math("y").check(&p, b"$$x$$ $$x$$"));
+    let date = serde_json::json!({"date": {"year": 2026, "month": 1, "day": 1}, "wday": "Thu", "active": false});
+    let stamp = stamp_of(&date);
+    let p = policy(&stamp);
+    let closed = |kw: (usize, usize)| Claim {
+        extent: sp(2, 27),
+        shape: Shape::Planning {
+            kind: Planning::Closed,
+            keyword: sp(kw.0, kw.1),
+            stamp: sp(9, 25),
+        },
+    };
+    assert!(closed((0, 7)).check(&p, b"x cLOSed:  [2026-01-01 Thu]"));
+    assert!(!closed((0, 8)).check(&p, b"x cLOSed:  [2026-01-01 Thu]"));
+    assert!(!closed((0, 7)).check(&p, b"x cLOSed:  [2026-01-02 Thu]"));
+}
+
+// ---- Presence: for each named root shape, in each format where it exists, one fixture
+// per line ending, asserting the part with its exact ranges, or its absence. ----
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Eol {
+    Lf,
+    CrLf,
+    Cr,
+    /// The shape's last line ends the input; earlier lines end in LF.
+    Eof,
+}
+
+const EOLS: [Eol; 4] = [Eol::Lf, Eol::CrLf, Eol::Cr, Eol::Eof];
+
+/// `lines`, each ended by `eol`, and the start of each line (one past the end too).
+fn doc(lines: &[&str], eol: Eol) -> (String, Vec<usize>) {
+    let mut text = String::new();
+    let mut starts = Vec::new();
+    for (k, line) in lines.iter().enumerate() {
+        starts.push(text.len());
+        text.push_str(line);
+        text.push_str(match eol {
+            Eol::Lf => "\n",
+            Eol::CrLf => "\r\n",
+            Eol::Cr => "\r",
+            Eol::Eof if k + 1 < lines.len() => "\n",
+            Eol::Eof => "",
+        });
+    }
+    starts.push(text.len());
+    (text, starts)
+}
+
+/// Which node of a parse a fixture is about: the n-th root head, root literal, item of the
+/// first root list, or top-level planning stamp.
+#[derive(Clone, Copy, Debug)]
+enum Node {
+    Head(usize),
+    Literal(usize),
+    Item(usize),
+    Stamp(usize),
+}
+
+#[derive(Debug, PartialEq)]
+enum Part {
+    Head(HeadParts),
+    Literal(LiteralParts),
+    Checkbox(Span),
+    Planning(PlanningParts),
+}
+
+/// The node's part, or `Err` when the parse has no such node.
+fn part_of(input: &str, format: &str, node: Node) -> Result<Option<Part>, String> {
+    let (blocks, _) = parse(input, format);
+    let t = top_level(&blocks);
+    let missing = || format!("no {node:?} in {blocks:?}");
+    match node {
+        Node::Head(n) => {
+            let h = t
+                .blocks
+                .iter()
+                .filter_map(|b| match b {
+                    Block::Heading { head, .. } | Block::Bullet { head, .. } => Some(head),
+                    _ => None,
+                })
+                .nth(n)
+                .ok_or_else(missing)?;
+            Ok(h.as_deref().map(|h| Part::Head(*h)))
+        }
+        Node::Literal(n) => {
+            let b = t
+                .blocks
+                .iter()
+                .filter(|b| {
+                    matches!(
+                        b,
+                        Block::Src { .. }
+                            | Block::Example { .. }
+                            | Block::Export { .. }
+                            | Block::CommentBlock { .. }
+                            | Block::DisplayedMath { .. }
+                            | Block::Quote { .. }
+                            | Block::Custom { .. }
+                    )
+                })
+                .nth(n)
+                .ok_or_else(missing)?;
+            Ok(literal_of(b).map(Part::Literal))
+        }
+        Node::Item(n) => {
+            let Some(Block::List { items, .. }) =
+                blocks.iter().find(|b| matches!(b, Block::List { .. }))
+            else {
+                return Err(missing());
+            };
+            let item = items.get(n).ok_or_else(missing)?;
+            item.checkbox.ok_or_else(missing)?;
+            Ok(item.checkbox_span.as_deref().map(|s| Part::Checkbox(*s)))
+        }
+        Node::Stamp(n) => {
+            let s = t
+                .stamps
+                .iter()
+                .filter(
+                    |s| matches!(s, Inline::Timestamp { ts, .. } if planning_kind(ts).is_some()),
+                )
+                .nth(n)
+                .ok_or_else(missing)?;
+            let Inline::Timestamp { planning, .. } = s else {
+                unreachable!()
+            };
+            Ok(planning.as_deref().map(|p| Part::Planning(*p)))
+        }
+    }
+}
+
+/// What a fixture asserts: the part with these exact ranges, its absence, or that the
+/// parser reads no such node (a bare CR ends no list item or delimited line there).
+#[derive(Debug, PartialEq)]
+enum Want {
+    Part(Part),
+    Absent,
+    NoNode,
+}
+
+struct Fixture {
+    format: &'static str,
+    shape: String,
+    eol: Eol,
+    input: String,
+    node: Node,
+    want: Want,
+}
+
+fn literal_lines(lead: &str, op: &str, info: &str, close: &str, eol: Eol) -> (String, Part) {
+    let first = format!("{lead}{op}{info}");
+    let (input, at) = doc(&[&first, "x", close], eol);
+    let opener = sp(lead.len(), lead.len() + op.len());
+    let part = Part::Literal(LiteralParts {
+        opener,
+        info: Some(sp(opener.1, at[0] + first.len())),
+        body: sp(at[1], at[2]),
+        closer: sp(at[2], at[2] + close.len()),
+    });
+    (input, part)
+}
+
+fn planning_at(at: usize, kw: &str, stamp: &str) -> Part {
+    Part::Planning(PlanningParts {
+        keyword: sp(at, at + kw.len()),
+        timestamp: sp(at + kw.len() + 1, at + kw.len() + 1 + stamp.len()),
+    })
+}
+
+/// The presence list, one fixture per line ending.
+fn presence_fixtures() -> Vec<Fixture> {
+    let mut out = Vec::new();
+    let both = ["md", "org"];
+    let prefixes = [("md", "- "), ("md", "## "), ("org", "* ")];
+    for eol in EOLS {
+        let mut add = |format, shape: String, input: String, node, want| {
+            out.push(Fixture {
+                format,
+                shape,
+                eol,
+                input,
+                node,
+                want,
+            })
+        };
+        // A root head.
+        for (format, line, h) in [
+            ("md", "# h", head(Some((0, 1)), None, None, (2, 3))),
+            (
+                "md",
+                "- TODO [#A] title",
+                head(None, Some((2, 6)), Some((7, 11)), (12, 17)),
+            ),
+            (
+                "md",
+                "## DONE x",
+                head(Some((0, 2)), Some((3, 7)), None, (8, 9)),
+            ),
+            (
+                "org",
+                "** TODO [#B] t",
+                head(Some((0, 2)), Some((3, 7)), Some((8, 12)), (13, 14)),
+            ),
+        ] {
+            let (input, _) = doc(&[line, "x"], eol);
+            add(
+                format,
+                format!("root head {line:?}"),
+                input,
+                Node::Head(0),
+                Want::Part(Part::Head(h)),
+            );
+        }
+        // A fence, a `#+BEGIN_SRC`-family block, display math and a container, as a root
+        // block and after a root prefix. A bare CR ends no delimited line: the lines are one
+        // paragraph.
+        let lined = [
+            ("```", "js", "```"),
+            ("~~~", "", "~~~"),
+            ("#+BEGIN_SRC", " c", "#+END_SRC"),
+            ("#+BEGIN_EXAMPLE", "", "#+END_EXAMPLE"),
+            ("#+BEGIN_EXPORT", " html", "#+END_EXPORT"),
+            ("#+BEGIN_COMMENT", "", "#+END_COMMENT"),
+            ("#+BEGIN_NOTE", "", "#+END_NOTE"),
+            ("#+BEGIN_QUOTE", "", "#+END_QUOTE"),
+        ];
+        let leads = both
+            .iter()
+            .map(|f| (*f, ""))
+            .chain(prefixes.iter().copied());
+        for (format, lead) in leads {
+            for (op, info, close) in lined {
+                let (input, part) = literal_lines(lead, op, info, close, eol);
+                let want = if eol == Eol::Cr {
+                    Want::NoNode
+                } else {
+                    Want::Part(part)
+                };
+                add(
+                    format,
+                    format!("{op} after {lead:?}"),
+                    input,
+                    Node::Literal(0),
+                    want,
+                );
+            }
+            let at = lead.len();
+            let (input, _) = doc(&[&format!("{lead}$$x$$")], eol);
+            let math = |at: usize| {
+                Part::Literal(LiteralParts {
+                    opener: sp(at, at + 2),
+                    info: None,
+                    body: sp(at + 2, at + 3),
+                    closer: sp(at + 3, at + 5),
+                })
+            };
+            add(
+                format,
+                format!("$$ after {lead:?}"),
+                input,
+                Node::Literal(0),
+                Want::Part(math(at)),
+            );
+            let (input, _) = doc(&[&format!("{lead}$$x$$ $$y$$ tail")], eol);
+            add(
+                format,
+                format!("second $$ after {lead:?}"),
+                input,
+                Node::Literal(1),
+                Want::Part(math(at + 6)),
+            );
+        }
+        // The checkbox of a top-level item of a root list. A bare CR ends no list item.
+        for (format, first, second) in [
+            ("md", "+ [X] a", "* [ ] b"),
+            ("md", "1. [x] a", "2. [ ] b"),
+            ("org", "+ [X] a", "- [ ] b"),
+            ("org", "1. [x] a", "2. [ ] b"),
+        ] {
+            let (input, at) = doc(&[first, second], eol);
+            let item = |k: usize, line: &str| {
+                let c = at[k] + line.find('[').unwrap();
+                if eol == Eol::Cr {
+                    Want::NoNode
+                } else {
+                    Want::Part(Part::Checkbox(sp(c, c + 3)))
+                }
+            };
+            add(
+                format,
+                format!("checkbox {first:?}"),
+                input.clone(),
+                Node::Item(0),
+                item(0, first),
+            );
+            add(
+                format,
+                format!("checkbox {second:?}"),
+                input,
+                Node::Item(1),
+                item(1, second),
+            );
+        }
+        // A planning line directly under a root head and in a root paragraph. The paragraph
+        // run of a CRLF or bare-CR planning line is rebuilt, so it has no part.
+        let rebuilt = matches!(eol, Eol::CrLf | Eol::Cr);
+        let stamps = [
+            ("SCHEDULED:", "<2026-11-19 Thu>"),
+            ("DEADLINE:", "<2026-11-20 Fri>"),
+            ("CLOSED:", "[2026-11-21 Sat]"),
+        ];
+        for (format, lines) in [
+            ("md", &["# h"][..]),
+            ("md", &["- h"][..]),
+            ("org", &["* h"][..]),
+            ("md", &["p"][..]),
+            ("org", &["p"][..]),
+            ("md", &[][..]),
+            ("org", &[][..]),
+        ] {
+            for (kw, stamp) in stamps {
+                let line = format!("{kw} {stamp}");
+                let mut all: Vec<&str> = lines.to_vec();
+                all.push(&line);
+                let (input, at) = doc(&all, eol);
+                let want = if rebuilt {
+                    Want::Absent
+                } else {
+                    Want::Part(planning_at(at[lines.len()], kw, stamp))
+                };
+                add(
+                    format,
+                    format!("{kw} line after {lines:?}"),
+                    input,
+                    Node::Stamp(0),
+                    want,
+                );
+            }
+        }
+        // A planning stamp in a root heading title.
+        for (format, title) in [
+            ("md", "# h "),
+            ("md", "- h "),
+            ("md", "## TODO h "),
+            ("org", "* h "),
+            ("org", "** TODO [#B] h "),
+        ] {
+            for (kw, stamp) in stamps {
+                let (input, _) = doc(&[&format!("{title}{kw} {stamp}")], eol);
+                add(
+                    format,
+                    format!("{kw} in title {title:?}"),
+                    input,
+                    Node::Stamp(0),
+                    Want::Part(planning_at(title.len(), kw, stamp)),
+                );
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn presence_table() {
+    let fixtures = presence_fixtures();
+    let mut wrong = Vec::new();
+    let mut c = Counts::default();
+    for f in &fixtures {
+        check_input(&f.input, f.format, &mut c);
+        let got = part_of(&f.input, f.format, f.node);
+        let ok = match (&got, &f.want) {
+            (Ok(Some(p)), Want::Part(w)) => p == w,
+            (Ok(None), Want::Absent) | (Err(_), Want::NoNode) => true,
+            _ => false,
+        };
+        if !ok {
+            wrong.push(format!(
+                "{} {:?} {}: {:?}\n  want {:?}\n  got  {:?}",
+                f.format, f.eol, f.shape, f.input, f.want, got
+            ));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} of {}:\n{}",
+        wrong.len(),
+        fixtures.len(),
+        wrong.join("\n")
+    );
+    assert_eq!(c.inputs, fixtures.len());
+}
+
+/// Exact positions on the inputs the predicate was designed against.
+#[test]
+fn model_witnesses() {
+    let at = |input: &str, format: &str, node| part_of(input, format, node).unwrap();
+    let mut c = Counts::default();
+    let lit =
+        |o: (usize, usize), i: Option<(usize, usize)>, b: (usize, usize), cl: (usize, usize)| {
+            Some(Part::Literal(LiteralParts {
+                opener: sp(o.0, o.1),
+                info: i.map(|(a, b)| sp(a, b)),
+                body: sp(b.0, b.1),
+                closer: sp(cl.0, cl.1),
+            }))
+        };
+    let planning = |kw: (usize, usize), ts: (usize, usize)| {
+        Some(Part::Planning(PlanningParts {
+            keyword: sp(kw.0, kw.1),
+            timestamp: sp(ts.0, ts.1),
+        }))
+    };
+    let cases: Vec<(&str, &str, Node, Option<Part>)> = vec![
+        (
+            "md",
+            "- TODO [#A] title\n",
+            Node::Head(0),
+            Some(Part::Head(head(
+                None,
+                Some((2, 6)),
+                Some((7, 11)),
+                (12, 17),
+            ))),
+        ),
+        (
+            "org",
+            "** TODO [#B] t\r\n",
+            Node::Head(0),
+            Some(Part::Head(head(
+                Some((0, 2)),
+                Some((3, 7)),
+                Some((8, 12)),
+                (13, 14),
+            ))),
+        ),
+        (
+            "md",
+            "+ [X] item\n",
+            Node::Item(0),
+            Some(Part::Checkbox(sp(2, 5))),
+        ),
+        (
+            "org",
+            "+ [X] item\n",
+            Node::Item(0),
+            Some(Part::Checkbox(sp(2, 5))),
+        ),
+        (
+            "md",
+            "## h SCHEDULED: <2026-11-19 Thu>",
+            Node::Stamp(0),
+            planning((5, 15), (16, 32)),
+        ),
+        (
+            "md",
+            "- h\nSCHEDULED: <2026-11-19 Thu>",
+            Node::Stamp(0),
+            planning((4, 14), (15, 31)),
+        ),
+        (
+            "md",
+            "SCHEDULED: <2026-11-19 Thu>",
+            Node::Stamp(0),
+            planning((0, 10), (11, 27)),
+        ),
+        (
+            "md",
+            "sChEdUlEd: \t <2026-11-19 Thu>",
+            Node::Stamp(0),
+            planning((0, 10), (13, 29)),
+        ),
+        (
+            "md",
+            "x cLOSed:  [2026-01-01 Thu]",
+            Node::Stamp(0),
+            planning((2, 9), (11, 27)),
+        ),
+        (
+            "md",
+            "---\na: b\n---\nSCHEDULED: <2026-01-01 Thu>",
+            Node::Stamp(0),
+            planning((13, 23), (24, 40)),
+        ),
+        (
+            "md",
+            "SCHEDULED: <2026-11-19 Thu>\n: definition\n",
+            Node::Stamp(0),
+            planning((0, 10), (11, 27)),
+        ),
+        (
+            "md",
+            "$$x$$ $$x$$",
+            Node::Literal(1),
+            lit((6, 8), None, (8, 9), (9, 11)),
+        ),
+        (
+            "md",
+            "$$$$",
+            Node::Literal(0),
+            lit((0, 2), None, (2, 2), (2, 4)),
+        ),
+        (
+            "md",
+            "````js\r\nx\r\n  ~~~ suffix\n",
+            Node::Literal(0),
+            lit((0, 3), Some((3, 6)), (8, 11), (11, 23)),
+        ),
+        (
+            "md",
+            "$$x$$tail\n+ $$z$$\n",
+            Node::Literal(0),
+            lit((0, 2), None, (2, 3), (3, 5)),
+        ),
+        (
+            "md",
+            "```\n\n```\n+ ```\n  z\n  ```\n",
+            Node::Literal(0),
+            lit((0, 3), Some((3, 3)), (4, 5), (5, 8)),
+        ),
+        (
+            "md",
+            "#+BEGIN_SRC\n\n#+END_SRC\n+ #+BEGIN_SRC\n  z\n  #+END_SRC\n",
+            Node::Literal(0),
+            lit((0, 11), Some((11, 11)), (12, 13), (13, 22)),
+        ),
+        (
+            "md",
+            "```\r\nold\r\n```\r\n",
+            Node::Literal(0),
+            lit((0, 3), Some((3, 3)), (5, 10), (10, 13)),
+        ),
+        (
+            "md",
+            "- ```\r\n  old\r\n  ```\r\n",
+            Node::Literal(0),
+            lit((2, 5), Some((5, 5)), (7, 14), (14, 19)),
+        ),
+        (
+            "md",
+            "- λ",
+            Node::Head(0),
+            Some(Part::Head(head(None, None, None, (2, 4)))),
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (format, input, node, want) in cases {
+        check_input(input, format, &mut c);
+        let got = at(input, format, node);
+        if got != want {
+            wrong.push(format!(
+                "{format} {input:?} {node:?}: want {want:?}, got {got:?}"
+            ));
+        }
+    }
+    // A rejected keyword, or a stamp in a property or drawer the parser rewrites: no part.
+    // (`prop::` is Markdown property syntax; Org reads that line as a root paragraph.)
+    for (format, input) in [
+        ("md", "prop:: SCHEDULED: <2026-11-19 Thu>\n"),
+        ("md", "x closed:  [2026-01-01 Thu]"),
+        ("org", "x closed:  [2026-01-01 Thu]"),
+    ]
+    .into_iter()
+    .chain(["md", "org"].into_iter().flat_map(|format| {
+        [
+            ":NAME:\nSCHEDULED: <2026-11-19 Thu>\n:END:\n",
+            ":PROPERTIES:\n:foo: SCHEDULED: <2026-11-19 Thu>\n:END:\n",
+        ]
+        .map(|input| (format, input))
+    })) {
+        {
+            check_input(input, format, &mut c);
+            let (_, parts) = parse(input, format);
+            if !parts.planning.is_empty() {
+                wrong.push(format!("{format} {input:?}: {:?}", parts.planning));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

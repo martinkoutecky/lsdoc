@@ -52,8 +52,20 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   item lines of a root list) and the inline content read from them. Nothing inside a
   container, a `>` quote, list-item content, or text the parser rebuilt (drawer and
   property rewrites, de-indented or CRLF-rewritten text) carries a part. Absent means
-  unknown; a consumer must handle absence. See `src/source_parts.rs` for each part's byte
-  rule.
+  unknown; a consumer must handle absence. A part is promised only for these shapes (both
+  formats unless named), with these line endings:
+
+  | Shape | LF | CRLF | bare CR | end of input |
+  |---|---|---|---|---|
+  | root head (Markdown heading or bullet, Org headline) | yes | yes | yes | yes |
+  | fence, `#+BEGIN_SRC` / `EXAMPLE` / `EXPORT` / `COMMENT`, `#+BEGIN_X` container: root, or after a root `- ` / `## ` (Markdown) or `* ` (Org) | yes | yes | no such block | yes |
+  | display math: root, or after those prefixes | yes | yes | yes | yes |
+  | checkbox of a top-level item of a root list | yes | yes | no such list | yes |
+  | planning line directly under a root head or in a root paragraph | yes | absent | absent | yes |
+  | planning stamp in a root heading title | yes | yes | yes | yes |
+
+  A planning line has its part only when the head and the lines before it end in LF. See
+  `src/source_parts.rs` for each part's byte rule.
 
 ---
 
