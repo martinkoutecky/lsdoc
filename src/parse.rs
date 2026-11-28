@@ -194,7 +194,7 @@ fn offset_block(block: &mut Block, delta: usize) {
         | Block::Hr { span }
         | Block::Hiccup { span, .. }
         | Block::Results { span } => offset_span(span, delta),
-        Block::Quote { children, span } | Block::Custom { children, span, .. } => {
+        Block::Quote { children, span, .. } | Block::Custom { children, span, .. } => {
             offset_blocks(children, delta);
             offset_span(span, delta);
         }
@@ -1134,6 +1134,7 @@ fn dispatch_md_line<'a>(
                     lang,
                     code,
                     span: Some(Span(line_start, end)),
+                    literal: None,
                 });
                 return Step::Next(ni);
             }
@@ -1417,6 +1418,7 @@ fn dispatch_md_line<'a>(
                 priority,
                 htags: vec![],
                 span: Some(Span(line_start, title_off)),
+                head: None,
             });
             lines[i] = Line {
                 start: title_off,
@@ -1447,6 +1449,7 @@ fn dispatch_md_line<'a>(
                 priority,
                 htags: vec![],
                 span: Some(Span(line_start, line_start + trail)),
+                head: None,
             });
             *para = Some((line_start + trail, line_end));
             *ws_drop = Some(line_end); // F4/M3: marker line-end boundary; droppable before a block.
@@ -1460,6 +1463,7 @@ fn dispatch_md_line<'a>(
             priority,
             htags: vec![],
             span: Some(Span(line_start, line_end)),
+            head: None,
         });
         return Step::Next(i + 1);
     }
@@ -1510,6 +1514,7 @@ fn dispatch_md_line<'a>(
                     priority: priority.clone(),
                     htags: vec![],
                     span: Some(Span(line_start, content_off)),
+                    head: None,
                 });
             };
         }
@@ -1550,6 +1555,7 @@ fn dispatch_md_line<'a>(
                         lang,
                         code,
                         span: Some(Span(content_off, end)),
+                        literal: None,
                     });
                     return Step::Next(ni);
                 }
@@ -1963,6 +1969,7 @@ fn dispatch_md_line<'a>(
                 priority,
                 htags: vec![],
                 span: Some(Span(line_start, line_start + trail)),
+                head: None,
             });
             *para = Some((line_start + trail, line_end));
             *ws_drop = Some(line_end); // F4/M3: marker line-end boundary; droppable before a block.
@@ -1976,6 +1983,7 @@ fn dispatch_md_line<'a>(
             priority,
             htags: vec![],
             span: Some(Span(line_start, line_end)),
+            head: None,
         });
         return Step::Next(i + 1);
     }
@@ -2298,6 +2306,7 @@ fn dispatch_md_line<'a>(
             out.push(Block::DisplayedMath {
                 text: cap.text,
                 span: Some(Span(cap.span_start, cap.span_end)),
+                literal: None,
             });
             captured = true;
             if let Some((ri, start, content_end)) = cap.rewrite {
@@ -3581,6 +3590,7 @@ fn collect_list_md(
             items: vec![],
             name,
             checkbox: marker.checkbox,
+            checkbox_span: None,
         });
         flat_boundaries.push(boundary_before);
         *origin_cursor = item_origin_cursor;
@@ -4193,6 +4203,7 @@ fn build_def_list(
             items: vec![],
             name,
             checkbox: None,
+            checkbox_span: None,
         });
 
         // absorb true-empty lines only (mldoc `definition_parse <* optional eols`).
@@ -4285,9 +4296,14 @@ fn raw_callout_block(
             lang: crate::org::begin_lang(name_src),
             code,
             span,
+            literal: None,
         }
     } else if name.eq_ignore_ascii_case("EXAMPLE") {
-        Block::Example { code, span }
+        Block::Example {
+            code,
+            span,
+            literal: None,
+        }
     } else if name.eq_ignore_ascii_case("EXPORT") {
         let (name, options) = begin_export_fields(name_src);
         Block::Export {
@@ -4295,12 +4311,14 @@ fn raw_callout_block(
             options,
             content: code,
             span,
+            literal: None,
         }
     } else {
         debug_assert!(name.eq_ignore_ascii_case("COMMENT"));
         Block::CommentBlock {
             content: code,
             span,
+            literal: None,
         }
     };
     (block, ni)

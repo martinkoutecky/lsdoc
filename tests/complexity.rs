@@ -2260,6 +2260,118 @@ fn complexity_gate() {
         .unwrap();
 }
 
+/// Planning stamps in paragraph lines (some across a line break), callout bodies (no parts
+/// there), table cells, and paragraphs ended by a table.
+fn planning_stamps(n: usize) -> String {
+    let mut s = String::new();
+    for i in 0..n {
+        s.push_str(
+            [
+                "SCHEDULED: <2026-06-20\n Sat> DEADLINE: [2026-06-21 Sun]\n\n",
+                "#+BEGIN_NOTE\nx CLOSED: <2026-06-20 Sat 10:00 +1w> tail\n#+END_NOTE\n",
+                "p SCHEDULED: <2026-06-20 Sat>\n| DEADLINE: <2026-06-21 Sun> | b |\n\n",
+            ][i % 3],
+        );
+    }
+    s
+}
+
+/// Literal parts on every delimited form: fences, raw `#+BEGIN_X`, display
+/// math and nested callout frames (the root one has parts). The parts are scalar writes at the accepting sites; a
+/// re-scan of the opener or closer line per literal would show here.
+fn literal_forms(n: usize) -> String {
+    let mut s = String::new();
+    for i in 0..n {
+        s.push_str(
+            [
+                "```js\nx\n```\n",
+                "#+BEGIN_SRC c\ny\n#+END_SRC\n",
+                "$$a$$ $$b$$\n",
+                "#+BEGIN_A\n#+BEGIN_B\nz\n#+END_B\n#+END_A\n",
+            ][i % 4],
+        );
+    }
+    s
+}
+
+/// `d` nested callouts with distinct names, a planning stamp before each child, a closed
+/// fence at the bottom (the fence sends every level's body through the fallback).
+fn nested_callouts_stamps_fence(d: usize) -> String {
+    let mut s = String::new();
+    for k in 0..d {
+        s.push_str(&format!("#+BEGIN_N{k:04}\nSCHEDULED: <2026-01-01 Thu>\n"));
+    }
+    s.push_str("```\nx\n```\n");
+    for k in (0..d).rev() {
+        s.push_str(&format!("#+END_N{k:04}\n"));
+    }
+    s
+}
+
+/// Scan work of the parse that fills the part fields.
+fn work_parts(input: &str, fmt: &str) -> u64 {
+    lsdoc::__scan_work_take(); // reset
+    std::mem::forget(lsdoc::parse_with_source_parts(input, fmt));
+    lsdoc::__scan_work_take()
+}
+
+fn assert_linear_parts(label: &str, f: impl Fn(usize) -> String, base: usize, fmt: &str) {
+    const CAP: f64 = 1.6;
+    let q = |n: usize| -> f64 {
+        let s = f(n);
+        work_parts(&s, fmt).max(1) as f64 / s.len().max(1) as f64
+    };
+    let (q1, q2, q4) = (q(base), q(2 * base), q(4 * base));
+    let (r1, r2) = (q2 / q1, q4 / q2);
+    assert!(
+        r1 < CAP && r2 < CAP,
+        "{label} [{fmt} parts]: scan-work/byte {q1:.3} → {q2:.3} → {q4:.3} (base={base}), \
+         growth {r1:.2}×/{r2:.2}× — >{CAP}× means a super-linear part publication"
+    );
+}
+
+/// The scan work `parse_with_source_parts` adds over `parse`, per byte, stays flat.
+fn assert_linear_parts_overhead(label: &str, f: impl Fn(usize) -> String, base: usize, fmt: &str) {
+    let q = |n: usize| -> f64 {
+        let s = f(n);
+        let (plain, parts) = (work(&s, fmt), work_parts(&s, fmt));
+        assert!(parts >= plain, "{label} [{fmt}]: {plain} → {parts}");
+        (parts - plain) as f64 / s.len().max(1) as f64
+    };
+    let (q1, q2, q4) = (q(base), q(2 * base), q(4 * base));
+    assert!(
+        q2 <= 1.6 * q1 + 0.01 && q4 <= 1.6 * q2 + 0.01 && q4 <= 4.0,
+        "{label} [{fmt} parts overhead]: per byte {q1:.3} → {q2:.3} → {q4:.3} (base={base})"
+    );
+}
+
+#[test]
+fn source_parts_complexity_gate() {
+    for fmt in ["md", "org"] {
+        assert_linear_parts("literal_forms", literal_forms, 300, fmt);
+        assert_linear_parts("planning_stamps", planning_stamps, 300, fmt);
+        assert_linear_parts("v2_md_heading_lines", v2_md_heading_lines, 1000, fmt);
+        // The plain parse of this family re-reads each level's body (as before parts), so
+        // what is gated is the work the parts add on top of it.
+        assert_linear_parts_overhead(
+            "nested_callouts_stamps_fence",
+            nested_callouts_stamps_fence,
+            25,
+            fmt,
+        );
+    }
+    // Parts cost a constant per node over the plain parse.
+    for fmt in ["md", "org"] {
+        for s in [literal_forms(1200), nested_callouts_stamps_fence(100)] {
+            let (plain, parts) = (work(&s, fmt), work_parts(&s, fmt));
+            assert!(
+                parts >= plain && parts - plain <= 4 * s.len() as u64,
+                "{fmt}: {plain} → {parts}"
+            );
+        }
+    }
+}
+
 #[test]
 fn v2_leaf_complexity_gate() {
     assert_linear_outline("outline_md_heading_lines", v2_md_heading_lines, 1000, "md");
@@ -2465,10 +2577,21 @@ fn v2_leaf_complexity_gate() {
 /// - Markdown property drawers chained through directives in a quote body: the fold takes
 ///   the whole chain as one node, and the suppressed rewrite re-parses the rest of the node
 ///   once per drawer (quadratic work, and stack depth linear in the drawer count).
+/// - Nested `#+BEGIN_X` containers with a fence in the innermost body: the fence sends
+///   each level's body through the fallback, which parses the rest of the nest again
+///   (quadratic work, and stack depth linear in the nesting depth), with or without stamps.
 #[test]
 #[ignore = "known O(n^2) families awaiting a single-pass fix"]
 fn complexity_gate_targets() {
     for (label, wrap) in QUOTED_PROPERTY_DRAWERS {
         assert_linear_v2(label, v2_quoted_property_drawers(wrap), 64, "md");
+    }
+    for fmt in ["md", "org"] {
+        assert_linear(
+            "nested_callouts_stamps_fence",
+            nested_callouts_stamps_fence,
+            25,
+            fmt,
+        );
     }
 }

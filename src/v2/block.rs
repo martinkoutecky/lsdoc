@@ -20,6 +20,7 @@ use crate::projection::{
     SpanMapSegment,
 };
 use crate::source_map::{OriginCursor, OriginMap};
+use crate::source_parts::{HeadParts, LiteralParts, Origin};
 
 use super::source::{Eol, Line, Source};
 
@@ -75,30 +76,38 @@ impl Drop for OutlineTransaction<'_> {
 }
 
 pub(crate) fn try_parse(input: &str, format: &str) -> Option<Vec<Block>> {
-    try_parse_impl(input, format, None).map(|(blocks, _)| blocks)
+    try_parse_impl(input, format, None, false).map(|(blocks, _)| blocks)
+}
+
+pub(crate) fn try_parse_with_parts(input: &str, format: &str) -> Option<Vec<Block>> {
+    try_parse_impl(input, format, None, true).map(|(blocks, _)| blocks)
 }
 
 pub(crate) fn try_parse_outline(input: &str, format: &str) -> Option<Vec<OutlineHeader>> {
     let outline = OutlineCollector::new();
-    let (blocks, offset) = try_parse_impl(input, format, Some(&outline))?;
+    let (blocks, offset) = try_parse_impl(input, format, Some(&outline), false)?;
     crate::projection::drop_blocks_stack_safe(blocks);
     let mut headers = outline.into_headers();
     offset_outline_headers(&mut headers, offset);
     Some(headers)
 }
 
+/// `parts`: read the input's top level with an [`Origin`] (past any front matter).
 fn try_parse_impl(
     input: &str,
     format: &str,
     outline: Option<&OutlineCollector>,
+    parts: bool,
 ) -> Option<(Vec<Block>, usize)> {
     if let Some((mut blocks, rest_start)) = markdown_front_matter_sequence(input) {
-        let mut tail = try_parse_document(&input[rest_start..], format, outline)?;
+        let origin = parts.then_some(Origin { base: rest_start });
+        let mut tail = try_parse_document(&input[rest_start..], format, outline, origin)?;
         offset_blocks(&mut tail, rest_start);
         blocks.extend(tail);
         return Some((blocks, rest_start));
     }
-    try_parse_document(input, format, outline).map(|blocks| (blocks, 0))
+    let origin = parts.then_some(Origin { base: 0 });
+    try_parse_document(input, format, outline, origin).map(|blocks| (blocks, 0))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -131,8 +140,9 @@ fn try_parse_document(
     input: &str,
     format: &str,
     outline: Option<&OutlineCollector>,
+    origin: Option<Origin>,
 ) -> Option<Vec<Block>> {
-    let source = Source::scan(input);
+    let source = Source::scan_at(input, origin);
     try_parse_leaf_blocks_in_source(&source, format, BlockParseContext::Document, outline)
 }
 
@@ -175,7 +185,7 @@ fn try_parse_leaf_blocks_in_source(
 ) -> Option<Vec<Block>> {
     let source = source;
     let mut blocks = Vec::with_capacity(source.lines.len());
-    let mut para = ParagraphRun::new(source.input);
+    let mut para = ParagraphRun::new(source.input, source.origin);
     let mut i = 0usize;
     let mut drawer_end_cursor = 0usize;
     // mldoc's block-content and list-content parser groups carry no Drawer parser, so in
@@ -263,16 +273,14 @@ fn try_parse_leaf_blocks_in_source(
                 }
                 let drop_tail = heading.tail_start.is_some()
                     && empty_marker_tail_drops(&source, i, format, &mut raw_html_scan);
-                let mut block = heading.block(format);
+                let mut block = heading.block(format, source.origin);
                 if drop_tail {
-                    set_block_span_end(
-                        &mut block,
-                        if line.eol == Eol::Cr {
-                            line_text_end(line)
-                        } else {
-                            line.end
-                        },
-                    );
+                    let end = if line.eol == Eol::Cr {
+                        line_text_end(line)
+                    } else {
+                        line.end
+                    };
+                    heading.drop_tail(&mut block, end);
                 }
                 blocks.push(block);
                 if let Some(tail_start) = heading.tail_start.filter(|_| !drop_tail) {
@@ -327,7 +335,7 @@ fn try_parse_leaf_blocks_in_source(
                             line.end
                         };
                         para.flush(&mut blocks, format);
-                        blocks.push(heading.block(format));
+                        blocks.push(heading.block(format, source.origin));
                         outline_transaction.commit();
                         if line.eol == Eol::Cr {
                             para.push_eol(line);
@@ -347,7 +355,7 @@ fn try_parse_leaf_blocks_in_source(
                             line.end
                         };
                         para.flush(&mut blocks, format);
-                        blocks.push(heading.block(format));
+                        blocks.push(heading.block(format, source.origin));
                         outline_transaction.commit();
                         if line.eol == Eol::Cr {
                             para.push_eol(line);
@@ -358,7 +366,7 @@ fn try_parse_leaf_blocks_in_source(
                     return None;
                 };
                 para.flush(&mut blocks, format);
-                blocks.push(heading.block(format));
+                blocks.push(heading.block(format, source.origin));
                 blocks.extend(split.blocks);
                 outline_transaction.commit();
                 if let Some((tail_line, tail_start)) = split.tail_start {
@@ -803,6 +811,7 @@ fn results_prefix_end(s: &str) -> Option<usize> {
 
 struct ParagraphRun<'a> {
     source: &'a str,
+    origin: Option<Origin>,
     start: Option<usize>,
     end: usize,
     direct: bool,
@@ -810,9 +819,10 @@ struct ParagraphRun<'a> {
 }
 
 impl<'a> ParagraphRun<'a> {
-    fn new(source: &'a str) -> ParagraphRun<'a> {
+    fn new(source: &'a str, origin: Option<Origin>) -> ParagraphRun<'a> {
         ParagraphRun {
             source,
+            origin,
             start: None,
             end: 0,
             direct: true,
@@ -899,10 +909,10 @@ impl<'a> ParagraphRun<'a> {
             {
                 end -= 1;
             }
-            (
-                super::inline_at(&self.source[start..end], format, start),
-                end,
-            )
+            // Borrowed text: its positions are the source's.
+            let inline =
+                super::inline_with_parts(&self.source[start..end], format, start, self.origin);
+            (inline, end)
         } else {
             if !keep_final_eol && self.text.ends_with('\n') {
                 self.text.pop();
@@ -1957,7 +1967,7 @@ fn table_sequence_at(
     }
 
     Some((
-        build_table_block(groups, aligns, start_abs, span_end, format),
+        build_table_block(groups, aligns, start_abs, span_end, format, source.origin),
         cur,
         tail_start,
     ))
@@ -2062,13 +2072,14 @@ fn build_table_block(
     start: usize,
     end: usize,
     format: &str,
+    origin: Option<Origin>,
 ) -> Block {
     let mut parsed_groups: Vec<Vec<Vec<Vec<Inline>>>> = groups
         .iter()
         .map(|group| {
             group
                 .iter()
-                .map(|row| parse_table_row(row, format))
+                .map(|row| parse_table_row(row, format, origin))
                 .collect()
         })
         .collect();
@@ -2102,10 +2113,11 @@ fn build_table_block(
     }
 }
 
-fn parse_table_row(row: &TableRow<'_>, format: &str) -> Vec<Vec<Inline>> {
+/// A cell is a verbatim slice of the text being read.
+fn parse_table_row(row: &TableRow<'_>, format: &str, origin: Option<Origin>) -> Vec<Vec<Inline>> {
     row.cells
         .iter()
-        .map(|cell| super::inline_at(cell.text, format, cell.start))
+        .map(|cell| super::inline_with_parts(cell.text, format, cell.start, origin))
         .collect()
 }
 
@@ -2215,11 +2227,13 @@ fn fence_sequence(source: &Source<'_>, i: usize, cursor: &mut usize) -> FenceDec
         span_end = source.lines[next].end;
         next += 1;
     }
+    let opener = Span(line.start + info_start - 3, line.start + info_start);
     FenceDecision::Emit {
         block: Block::Src {
             lang: fence_lang(&line.text[info_start..]),
             code,
             span: Some(Span(line.start, span_end)),
+            literal: line_delimited_literal(source, opener, line, &source.lines[close]),
         },
         next,
     }
@@ -2284,7 +2298,7 @@ enum CalloutContainerDecision {
 // accepted body interval once, and trailing blank swallow advances once per blank.
 fn raw_src_example_sequence(source: &Source<'_>, i: usize) -> RawSrcExampleDecision {
     let line = &source.lines[i];
-    let Some(name) = block_begin_name(line.text) else {
+    let Some((name, token)) = block_begin_token(line.text) else {
         return RawSrcExampleDecision::No;
     };
     if !special_body_block_name(&name) {
@@ -2311,31 +2325,52 @@ fn raw_src_example_sequence(source: &Source<'_>, i: usize) -> RawSrcExampleDecis
         span_end = source.lines[next].end;
         next += 1;
     }
-    let span = Some(Span(line.start, span_end));
-    let block = if name.eq_ignore_ascii_case("SRC") {
+    let opener = Span(line.start + token.start, line.start + token.end);
+    let literal = line_delimited_literal(source, opener, line, &source.lines[close]);
+    let block = special_body_block(&name, line.text, code, Span(line.start, span_end), literal);
+    RawSrcExampleDecision::Emit { block, next }
+}
+
+/// The `Src` / `Example` / `Export` / `CommentBlock` node of an accepted `#+BEGIN_NAME`
+/// block whose opener line text (from the `#+BEGIN_` token's indentation) is `opener`.
+fn special_body_block(
+    name: &str,
+    opener: &str,
+    code: String,
+    span: Span,
+    literal: Option<Box<LiteralParts>>,
+) -> Block {
+    let span = Some(span);
+    if name.eq_ignore_ascii_case("SRC") {
         Block::Src {
-            lang: crate::org::begin_lang(line.text),
+            lang: crate::org::begin_lang(opener),
             code,
             span,
+            literal,
         }
     } else if name.eq_ignore_ascii_case("EXAMPLE") {
-        Block::Example { code, span }
+        Block::Example {
+            code,
+            span,
+            literal,
+        }
     } else if name.eq_ignore_ascii_case("EXPORT") {
-        let (name, options) = begin_export_fields(line.text);
+        let (name, options) = begin_export_fields(opener);
         Block::Export {
             name,
             options,
             content: code,
             span,
+            literal,
         }
     } else {
         debug_assert!(name.eq_ignore_ascii_case("COMMENT"));
         Block::CommentBlock {
             content: code,
             span,
+            literal,
         }
-    };
-    RawSrcExampleDecision::Emit { block, next }
+    }
 }
 
 fn special_body_block_name(name: &str) -> bool {
@@ -2381,7 +2416,7 @@ fn callout_container_sequence_at(
     let Some(text) = line.text.get(rel..) else {
         return CalloutContainerDecision::No;
     };
-    let Some(name) = block_begin_name(text) else {
+    let Some((name, token)) = block_begin_token(text) else {
         return CalloutContainerDecision::No;
     };
     if special_body_block_name(&name) {
@@ -2431,22 +2466,39 @@ fn callout_container_sequence_at(
     };
 
     let mut next = close + 1;
-    let span_end = source.lines[close].end;
     while next < source.lines.len() && source.lines[next].text.is_empty() {
         crate::metrics::scan_work(1);
         next += 1;
     }
-    let span = Some(Span(start_abs, span_end));
-    let block = if name.eq_ignore_ascii_case("QUOTE") {
-        Block::Quote { children, span }
+    let opener = Span(start_abs + token.start, start_abs + token.end);
+    let literal = line_delimited_literal(source, opener, line, &source.lines[close]);
+    let span = Span(start_abs, source.lines[close].end);
+    let block = callout_block(&name, children, span, literal);
+    CalloutContainerDecision::Emit { block, next }
+}
+
+/// The `Quote` (`#+BEGIN_QUOTE`) or `Custom` node of an accepted callout.
+fn callout_block(
+    name: &str,
+    children: Vec<Block>,
+    span: Span,
+    literal: Option<Box<LiteralParts>>,
+) -> Block {
+    let span = Some(span);
+    if name.eq_ignore_ascii_case("QUOTE") {
+        Block::Quote {
+            children,
+            span,
+            literal,
+        }
     } else {
         Block::Custom {
             name: name.to_ascii_lowercase(),
             children,
             span,
+            literal,
         }
-    };
-    CalloutContainerDecision::Emit { block, next }
+    }
 }
 
 struct CalloutFastFrame {
@@ -2544,19 +2596,8 @@ fn close_callout_fast_frame(
     }
     frame.para.flush(&mut frame.children, source_input, format);
     trim_paragraph_breaks_before_blocks_shallow(&mut frame.children, format);
-    let span = Some(Span(frame.start_abs, close_line.end));
-    let block = if frame.name.eq_ignore_ascii_case("QUOTE") {
-        Block::Quote {
-            children: frame.children,
-            span,
-        }
-    } else {
-        Block::Custom {
-            name: frame.name.to_ascii_lowercase(),
-            children: frame.children,
-            span,
-        }
-    };
+    let span = Span(frame.start_abs, close_line.end);
+    let block = callout_block(&frame.name, frame.children, span, None);
     stack.last_mut()?.children.push(block);
     Some(())
 }
@@ -2843,6 +2884,7 @@ fn markdown_blockquote_sequence_at(
         block: Block::Quote {
             children,
             span: Some(Span(start_abs, span_end)),
+            literal: None,
         },
         next,
     }
@@ -3162,6 +3204,7 @@ fn close_quote_fast_frame(stack: &mut Vec<QuoteFastFrame>, body: &str, format: &
     let block = Block::Quote {
         children: frame.children,
         span: Some(Span(frame.span_start, frame.span_end)),
+        literal: None,
     };
     stack.last_mut()?.children.push(block);
     Some(())
@@ -3519,6 +3562,7 @@ fn align_descendant_quote_span_starts(block: &mut Block) {
     let Block::Quote {
         children,
         span: Some(Span(start, _)),
+        ..
     } = block
     else {
         return;
@@ -3531,7 +3575,7 @@ fn align_descendant_quote_span_starts(block: &mut Block) {
 
 fn set_quote_span_start_recursive(block: &mut Block, start: usize) {
     match block {
-        Block::Quote { children, span } => {
+        Block::Quote { children, span, .. } => {
             if let Some(Span(child_start, _)) = span {
                 *child_start = start;
             }
@@ -3660,8 +3704,9 @@ fn merge_adjacent_org_fixed_width_examples(blocks: &mut Vec<Block>, body: &str) 
                 Some(Block::Example {
                     code: prev_code,
                     span: prev_span,
+                    ..
                 }),
-                Block::Example { code, span },
+                Block::Example { code, span, .. },
             ) if org_fixed_width_example_spans_touch(body, *prev_span, *span) => {
                 prev_code.push_str(code);
                 if let (Some(Span(_, prev_end)), Some(Span(_, end))) =
@@ -3850,7 +3895,7 @@ fn restore_transformed_leaf_block_span_starts(blocks: &mut [Block], source_input
             | Block::Heading { span, .. }
             | Block::Bullet { span, .. }
             | Block::Results { span } => restore_span_start_to_line_indent(span, source_input),
-            Block::Quote { children, span } | Block::Custom { children, span, .. } => {
+            Block::Quote { children, span, .. } | Block::Custom { children, span, .. } => {
                 restore_span_start_to_line_indent(span, source_input);
                 restore_transformed_leaf_block_span_starts(children, source_input);
             }
@@ -3899,6 +3944,11 @@ fn source_line_start(input: &str, pos: usize) -> usize {
 }
 
 fn block_begin_name(s: &str) -> Option<String> {
+    block_begin_token(s).map(|(name, _)| name)
+}
+
+/// [`block_begin_name`] plus the `#+BEGIN_NAME` token's byte range within `s`.
+fn block_begin_token(s: &str) -> Option<(String, Range<usize>)> {
     let t = mldoc_trim_spaces_start(s);
     if !t.get(..8)?.eq_ignore_ascii_case("#+BEGIN_") {
         return None;
@@ -3911,7 +3961,30 @@ fn block_begin_name(s: &str) -> Option<String> {
         end += 1;
     }
     crate::metrics::scan_work(usize::from(end < bytes.len()) + end);
-    (end > 0).then(|| rest[..end].to_string())
+    let ws = s.len() - t.len();
+    (end > 0).then(|| (rest[..end].to_string(), ws..ws + 8 + end))
+}
+
+/// The parts of a line-delimited literal: `opener` is the opener token on `opener_line`,
+/// `close` the accepted closer line, all lines of `source`.
+fn line_delimited_parts(opener: Span, opener_line: &Line<'_>, close: &Line<'_>) -> LiteralParts {
+    LiteralParts {
+        opener,
+        info: Some(Span(opener.1, opener_line.start + opener_line.text.len())),
+        body: Span(opener_line.end, close.start),
+        closer: Span(close.start, close.start + close.text.len()),
+    }
+}
+
+/// [`line_delimited_parts`] in input coordinates, when `source` is the top level of the input.
+fn line_delimited_literal(
+    source: &Source<'_>,
+    opener: Span,
+    opener_line: &Line<'_>,
+    close: &Line<'_>,
+) -> Option<Box<LiteralParts>> {
+    let origin = source.origin?;
+    Some(origin.literal(line_delimited_parts(opener, opener_line, close)))
 }
 
 // mldoc source: lib/syntax/block0.ml `verbatim` uses
@@ -3977,6 +4050,7 @@ fn org_verbatim_sequence_at(
             Block::Example {
                 code,
                 span: Some(Span(start_abs, span_end)),
+                literal: None,
             },
             cur,
         )
@@ -4207,7 +4281,7 @@ fn markdown_definition_sequence(
     loop {
         let (term_rel, term_text) = markdown_definition_term(&source.lines[term_idx], false)?;
         let term_start = source.lines[term_idx].start + term_rel;
-        let name = super::inline_at(term_text, "md", term_start);
+        let name = super::inline_with_parts(term_text, "md", term_start, source.origin);
 
         let mut content = Vec::new();
         let mut cur = term_idx + 1;
@@ -4246,6 +4320,7 @@ fn markdown_definition_sequence(
             items: Vec::new(),
             name,
             checkbox: None,
+            checkbox_span: None,
         });
 
         while cur < source.lines.len()
@@ -4317,6 +4392,8 @@ struct RegularListMarker {
     ordered: bool,
     number: Option<u32>,
     checkbox: Option<bool>,
+    /// Offset of the accepted checkbox token in the marker line's text.
+    checkbox_start: Option<usize>,
     indent: u32,
     body_start: usize,
 }
@@ -4502,6 +4579,10 @@ fn regular_list_sequence_at(
             return ListDecision::Delegate;
         };
 
+        let checkbox_span = source
+            .origin
+            .zip(marker.checkbox_start)
+            .map(|(origin, at)| Box::new(origin.span(Span(line.start + at, line.start + at + 3))));
         flat.push(ListItem {
             ordered: marker.ordered,
             number: marker.number,
@@ -4510,6 +4591,7 @@ fn regular_list_sequence_at(
             items: Vec::new(),
             name,
             checkbox: marker.checkbox,
+            checkbox_span,
         });
         boundaries.push(boundary_before);
         scopes[scope_idx].committed += 1;
@@ -4575,6 +4657,9 @@ fn regular_list_marker_at(
     let text = line.text.get(rel..)?;
     let mut marker = regular_list_marker_text(text, format)?;
     marker.body_start += rel;
+    if let Some(start) = &mut marker.checkbox_start {
+        *start += rel;
+    }
     Some(marker)
 }
 
@@ -4598,6 +4683,7 @@ fn markdown_regular_list_marker(text: &str) -> Option<RegularListMarker> {
             ordered,
             number,
             checkbox,
+            checkbox_start: checkbox.map(|_| text.len() - content.len()),
             indent: ws as u32,
             body_start: text.len() - body.len(),
         })
@@ -4636,6 +4722,7 @@ fn org_regular_list_marker(text: &str) -> Option<RegularListMarker> {
             ordered,
             number,
             checkbox,
+            checkbox_start: checkbox.map(|_| text.len() - content.len()),
             indent: ws as u32,
             body_start: text.len() - body.len(),
         })
@@ -5496,6 +5583,24 @@ enum DisplayedMathDecision {
     No,
 }
 
+/// The accepted display math between the `$$`s at `opener` and `close` of `source`, with
+/// its parts (`$$`, the body, `$$`) when `source` is the top level of the input.
+fn displayed_math(source: &Source<'_>, opener: usize, close: usize, span: Span) -> Block {
+    let literal = source.origin.map(|origin| {
+        origin.literal(LiteralParts {
+            opener: Span(opener, opener + 2),
+            info: None,
+            body: Span(opener + 2, close),
+            closer: Span(close, close + 2),
+        })
+    });
+    Block::DisplayedMath {
+        text: source.input[opener + 2..close].to_string(),
+        span: Some(span),
+        literal,
+    }
+}
+
 // mldoc source: lib/syntax/block0.ml `displayed_math`, inside `between_eols`.
 // `end_string "$$"` captures until the first following `$$`. This v2 slice owns
 // raw top-level captures and same-line tails that are themselves v2-owned block
@@ -5557,14 +5662,15 @@ fn displayed_math_sequence(
             return DisplayedMathDecision::Delegate;
         };
         let content_end = line_text_end(&source.lines[close_line]);
-        let math_text = &source.input[opener + 2..close];
-        crate::metrics::scan_work(math_text.len());
+        crate::metrics::scan_work(close - (opener + 2));
 
         if close_end < content_end {
-            blocks.push(Block::DisplayedMath {
-                text: math_text.to_string(),
-                span: Some(Span(start_abs, close_end)),
-            });
+            blocks.push(displayed_math(
+                source,
+                opener,
+                close,
+                Span(start_abs, close_end),
+            ));
             line_idx = close_line;
             start_abs = close_end;
             text = &source.input[start_abs..content_end];
@@ -5578,10 +5684,12 @@ fn displayed_math_sequence(
             span_end = source.lines[next].end;
             next += 1;
         }
-        blocks.push(Block::DisplayedMath {
-            text: math_text.to_string(),
-            span: Some(Span(start_abs, span_end)),
-        });
+        blocks.push(displayed_math(
+            source,
+            opener,
+            close,
+            Span(start_abs, span_end),
+        ));
         return DisplayedMathDecision::Emit {
             blocks,
             next,
@@ -6289,6 +6397,9 @@ struct HeadingEmit<'a> {
     size: Option<u32>,
     marker: Option<String>,
     priority: Option<String>,
+    heading_prefix: Option<Span>,
+    marker_span: Option<Span>,
+    priority_span: Option<Span>,
     title: &'a str,
     title_start: usize,
     span_start: usize,
@@ -6323,14 +6434,16 @@ impl HeadingEmit<'_> {
         }
     }
 
-    fn block(&self, format: &str) -> Block {
-        let mut inline = super::inline_at(self.title, format, self.title_start);
+    /// The node, with its head parts when `origin` is present (the top level of the input).
+    fn block(&self, format: &str, origin: Option<Origin>) -> Block {
+        let mut inline = super::inline_with_parts(self.title, format, self.title_start, origin);
         let htags = if format == "org" {
             extract_org_htags(&mut inline)
         } else {
             Vec::new()
         };
         let span = Some(Span(self.span_start, self.span_end));
+        let head = origin.map(|o| o.head(self.head_parts()));
         match self.kind {
             HeadingKind::Heading => Block::Heading {
                 level: self.level,
@@ -6340,6 +6453,7 @@ impl HeadingEmit<'_> {
                 priority: self.priority.clone(),
                 htags,
                 span,
+                head,
             },
             HeadingKind::Bullet => Block::Bullet {
                 level: self.level,
@@ -6349,6 +6463,32 @@ impl HeadingEmit<'_> {
                 priority: self.priority.clone(),
                 htags,
                 span,
+                head,
+            },
+        }
+    }
+
+    /// `block`'s span grows to `end` over the tail the parser drops. A tail of text (glued
+    /// to the priority) is then inside the span but in no part, so the node has no parts.
+    fn drop_tail(&self, block: &mut Block, end: usize) {
+        if let Block::Heading { span, head, .. } | Block::Bullet { span, head, .. } = block {
+            *span = span.map(|s| Span(s.0, end));
+            if self.tail_start == Some(self.title_start) {
+                *head = None;
+            }
+        }
+    }
+
+    fn head_parts(&self) -> HeadParts {
+        HeadParts {
+            heading_prefix: self.heading_prefix,
+            marker: self.marker_span,
+            priority: self.priority_span,
+            // A tail after the head belongs to the next node: the empty title sits
+            // where the tail starts.
+            title: match self.tail_start {
+                Some(tail) => Span(tail, tail),
+                None => Span(self.title_start, self.title_start + self.title.len()),
             },
         }
     }
@@ -6381,6 +6521,7 @@ fn markdown_heading_or_bullet<'a>(line: &Line<'a>) -> HeadingDecision<'a> {
             HeadingKind::Heading,
             level,
             Some(size),
+            Some(marker_end - size as usize),
             marker_end,
             0,
             "md",
@@ -6397,6 +6538,7 @@ fn markdown_heading_or_bullet<'a>(line: &Line<'a>) -> HeadingDecision<'a> {
             HeadingKind::Bullet,
             level,
             size,
+            size.map(|hashes| content_start - hashes as usize),
             content_start,
             structural_content_start,
             "md",
@@ -6414,6 +6556,7 @@ fn org_headline<'a>(line: &Line<'a>) -> HeadingDecision<'a> {
         HeadingKind::Bullet,
         level,
         None,
+        Some(0),
         level as usize,
         level as usize + usize::from(line.text.as_bytes().get(level as usize) == Some(&b' ')),
         "org",
@@ -6425,11 +6568,16 @@ fn heading_emit<'a>(
     kind: HeadingKind,
     level: u32,
     size: Option<u32>,
+    prefix_start: Option<usize>,
     content_start: usize,
     structural_content_start: usize,
     format: &str,
 ) -> HeadingDecision<'a> {
     let fields = split_heading_markers(line.text, content_start, line.eol == Eol::Eof);
+    let abs = |r: (usize, usize)| Span(line.start + r.0, line.start + r.1);
+    let heading_prefix = prefix_start.map(|start| abs((start, content_start)));
+    let marker_span = fields.marker_span.map(abs);
+    let priority_span = fields.priority_span.map(abs);
     let title_start = line.start + fields.title_start;
     let title = fields.title;
     let outline_content_end = line_text_end(line);
@@ -6442,6 +6590,9 @@ fn heading_emit<'a>(
                 size,
                 marker: fields.marker,
                 priority: fields.priority,
+                heading_prefix,
+                marker_span,
+                priority_span,
                 title: "",
                 title_start,
                 span_start: line.start,
@@ -6469,6 +6620,9 @@ fn heading_emit<'a>(
         size,
         marker: fields.marker,
         priority: fields.priority,
+        heading_prefix,
+        marker_span,
+        priority_span,
         title,
         title_start,
         span_start: line.start,
@@ -6539,6 +6693,8 @@ fn dash_bullet_size_start(s: &str, after_dash: usize) -> (Option<u32>, usize) {
 struct HeadingMarkerFields<'a> {
     marker: Option<String>,
     priority: Option<String>,
+    marker_span: Option<(usize, usize)>,
+    priority_span: Option<(usize, usize)>,
     title: &'a str,
     title_start: usize,
     tail_start: Option<usize>,
@@ -6551,6 +6707,8 @@ fn split_heading_markers(
 ) -> HeadingMarkerFields<'_> {
     let mut marker = None;
     let mut priority = None;
+    let mut marker_span = None;
+    let mut priority_span = None;
     let mut cur = content_start;
     let content_ws = mldoc_spaces_len(&line_text[cur..]);
     let field_start = cur + content_ws;
@@ -6563,6 +6721,7 @@ fn split_heading_markers(
         if rest.as_bytes().first() == Some(&b' ') || (rest.is_empty() && marker_eof) {
             crate::metrics::scan_work(m.len());
             marker = Some((*m).to_string());
+            marker_span = Some((field_start, after_marker));
             cur = after_marker;
             break;
         }
@@ -6575,6 +6734,7 @@ fn split_heading_markers(
         if b.len() >= 4 && b[0] == b'[' && b[1] == b'#' && b[2] < 0x80 && b[3] == b']' {
             crate::metrics::scan_work(1);
             priority = Some((b[2] as char).to_string());
+            priority_span = Some((p, p + 4));
             cur = p + 4;
         }
     }
@@ -6586,6 +6746,8 @@ fn split_heading_markers(
             return HeadingMarkerFields {
                 marker,
                 priority,
+                marker_span,
+                priority_span,
                 title: &line_text[title_start..],
                 title_start,
                 tail_start: None,
@@ -6594,6 +6756,8 @@ fn split_heading_markers(
         return HeadingMarkerFields {
             marker,
             priority,
+            marker_span,
+            priority_span,
             title: "",
             title_start,
             tail_start: Some(cur),
@@ -6604,6 +6768,8 @@ fn split_heading_markers(
         return HeadingMarkerFields {
             marker,
             priority,
+            marker_span,
+            priority_span,
             title: "",
             title_start: cur,
             tail_start: Some(cur),
@@ -6613,6 +6779,8 @@ fn split_heading_markers(
     HeadingMarkerFields {
         marker,
         priority,
+        marker_span,
+        priority_span,
         title: if cur < line_text.len() {
             &line_text[field_start..]
         } else {
@@ -6792,9 +6960,9 @@ fn bounded_split_suffix_blocks(
                 }
                 let drop_tail = heading.tail_start.is_some()
                     && empty_marker_tail_drops(source, line_idx, format, raw_html_scan);
-                let mut block = heading.block(format);
+                let mut block = heading.block(format, source.origin);
                 if drop_tail {
-                    set_block_span_end(&mut block, line.end);
+                    heading.drop_tail(&mut block, line.end);
                 }
                 return Some(BoundedSplit {
                     blocks: vec![block],
@@ -6824,7 +6992,7 @@ fn bounded_split_suffix_blocks(
                     raw_html_scan,
                     outline,
                 ) {
-                    let mut blocks = vec![heading.block(format)];
+                    let mut blocks = vec![heading.block(format, source.origin)];
                     blocks.extend(split.blocks);
                     outline_transaction.commit();
                     return Some(BoundedSplit {
@@ -6850,7 +7018,7 @@ fn bounded_split_suffix_blocks(
                     };
                     outline_transaction.commit();
                     return Some(BoundedSplit {
-                        blocks: vec![heading.block(format)],
+                        blocks: vec![heading.block(format, source.origin)],
                         next: line_idx + 1,
                         tail_start: None,
                     });
@@ -7032,13 +7200,14 @@ fn bounded_split_suffix_blocks(
                 return None;
             };
             let content_end = line_text_end(&source.lines[close_line]);
-            let math_text = &source.input[opener + 2..close];
-            crate::metrics::scan_work(math_text.len());
+            crate::metrics::scan_work(close - (opener + 2));
             if close_end < content_end {
-                math_blocks.push(Block::DisplayedMath {
-                    text: math_text.to_string(),
-                    span: Some(Span(cur_start, close_end)),
-                });
+                math_blocks.push(displayed_math(
+                    source,
+                    opener,
+                    close,
+                    Span(cur_start, close_end),
+                ));
                 cur_line = close_line;
                 cur_start = close_end;
                 continue;
@@ -7051,10 +7220,12 @@ fn bounded_split_suffix_blocks(
                 span_end = source.lines[next].end;
                 next += 1;
             }
-            math_blocks.push(Block::DisplayedMath {
-                text: math_text.to_string(),
-                span: Some(Span(cur_start, span_end)),
-            });
+            math_blocks.push(displayed_math(
+                source,
+                opener,
+                close,
+                Span(cur_start, span_end),
+            ));
             return Some(BoundedSplit {
                 blocks: math_blocks,
                 next,
@@ -7129,11 +7300,13 @@ fn bounded_split_suffix_blocks(
             span_end = source.lines[next].end;
             next += 1;
         }
+        let opener = Span(title_start + info_start - 3, title_start + info_start);
         return Some(BoundedSplit {
             blocks: vec![Block::Src {
                 lang: fence_lang(&title[info_start..]),
                 code,
                 span: Some(Span(title_start, span_end)),
+                literal: line_delimited_literal(source, opener, line, &source.lines[close]),
             }],
             next,
             tail_start: None,
@@ -7173,7 +7346,7 @@ fn bounded_split_suffix_blocks(
         });
     }
 
-    let name = block_begin_name(title)?;
+    let (name, token) = block_begin_token(title)?;
     if !special_body_block_name(&name) || line.eol == Eol::Cr {
         return None;
     }
@@ -7193,30 +7366,9 @@ fn bounded_split_suffix_blocks(
         span_end = source.lines[next].end;
         next += 1;
     }
-    let span = Some(Span(title_start, span_end));
-    let block = if name.eq_ignore_ascii_case("SRC") {
-        Block::Src {
-            lang: crate::org::begin_lang(title),
-            code,
-            span,
-        }
-    } else if name.eq_ignore_ascii_case("EXAMPLE") {
-        Block::Example { code, span }
-    } else if name.eq_ignore_ascii_case("EXPORT") {
-        let (name, options) = begin_export_fields(title);
-        Block::Export {
-            name,
-            options,
-            content: code,
-            span,
-        }
-    } else {
-        debug_assert!(name.eq_ignore_ascii_case("COMMENT"));
-        Block::CommentBlock {
-            content: code,
-            span,
-        }
-    };
+    let opener = Span(title_start + token.start, title_start + token.end);
+    let literal = line_delimited_literal(source, opener, line, &source.lines[close]);
+    let block = special_body_block(&name, title, code, Span(title_start, span_end), literal);
     Some(BoundedSplit {
         blocks: vec![block],
         next,
@@ -8218,7 +8370,7 @@ fn offset_block(block: &mut Block, delta: usize) {
         | Block::Hr { span }
         | Block::Hiccup { span, .. }
         | Block::Results { span } => offset_span(span, delta),
-        Block::Quote { children, span } | Block::Custom { children, span, .. } => {
+        Block::Quote { children, span, .. } | Block::Custom { children, span, .. } => {
             offset_blocks(children, delta);
             offset_span(span, delta);
         }
@@ -8400,7 +8552,7 @@ fn remap_block_from_origin(
         | Block::Hr { span }
         | Block::Hiccup { span, .. }
         | Block::Results { span } => remap_block_span(span, origin),
-        Block::Quote { children, span } | Block::Custom { children, span, .. } => {
+        Block::Quote { children, span, .. } | Block::Custom { children, span, .. } => {
             for child in children {
                 remap_block_from_origin(child, current_input, source_input, origin, inline_cursor);
             }
@@ -8600,17 +8752,6 @@ fn origin_segment_src_subrange(
     }
 }
 
-fn set_block_span_end(block: &mut Block, new_end: usize) {
-    match block {
-        Block::Heading { span, .. } | Block::Bullet { span, .. } => {
-            if let Some(Span(_, end)) = span {
-                *end = new_end;
-            }
-        }
-        _ => {}
-    }
-}
-
 fn offset_inlines(inline: &mut [Inline], delta: usize) {
     if delta == 0 {
         return;
@@ -8733,6 +8874,7 @@ mod tests {
             priority: None,
             htags: Vec::new(),
             span: Some(Span(start, end)),
+            head: None,
         }
     }
 
@@ -8745,6 +8887,7 @@ mod tests {
             priority: None,
             htags: Vec::new(),
             span: Some(Span(start, end)),
+            head: None,
         }
     }
 
@@ -8767,6 +8910,7 @@ mod tests {
             priority: None,
             htags: Vec::new(),
             span: Some(Span(start, end)),
+            head: None,
         }
     }
 
@@ -8788,6 +8932,7 @@ mod tests {
             priority: None,
             htags: Vec::new(),
             span: Some(Span(start, end)),
+            head: None,
         }
     }
 
@@ -8813,6 +8958,7 @@ mod tests {
         Block::Example {
             code: code.into(),
             span: Some(Span(start, end)),
+            literal: None,
         }
     }
 
@@ -8828,6 +8974,7 @@ mod tests {
             options: options.map(|items| items.into_iter().map(str::to_string).collect()),
             content: content.into(),
             span: Some(Span(start, end)),
+            literal: None,
         }
     }
 
@@ -8835,6 +8982,7 @@ mod tests {
         Block::CommentBlock {
             content: content.into(),
             span: Some(Span(start, end)),
+            literal: None,
         }
     }
 
@@ -8856,6 +9004,7 @@ mod tests {
         Block::Quote {
             children,
             span: Some(Span(start, end)),
+            literal: None,
         }
     }
 
@@ -8881,6 +9030,7 @@ mod tests {
                 span: None,
             }],
             span: Some(Span(quote_start, quote_end)),
+            literal: None,
         }
     }
 
@@ -8889,6 +9039,7 @@ mod tests {
             name: name.into(),
             children,
             span: Some(Span(start, end)),
+            literal: None,
         }
     }
 
@@ -9097,6 +9248,7 @@ mod tests {
                     lang: String::new(),
                     code: "x\n".into(),
                     span: Some(Span(24, 47)),
+                    literal: None,
                 },
             ])
         );
@@ -9136,6 +9288,7 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(24, 29)),
+                    literal: None,
                 },
             ])
         );
@@ -9202,6 +9355,7 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(30, 35)),
+                    literal: None,
                 },
             ])
         );
@@ -9500,6 +9654,7 @@ mod tests {
                     priority: None,
                     htags: Vec::new(),
                     span: Some(Span(24, 27)),
+                    head: None,
                 },
             ])
         );
@@ -9524,6 +9679,7 @@ mod tests {
                     priority: None,
                     htags: Vec::new(),
                     span: Some(Span(24, 27)),
+                    head: None,
                 },
             ])
         );
@@ -9560,6 +9716,7 @@ mod tests {
                     priority: None,
                     htags: Vec::new(),
                     span: Some(Span(24, 27)),
+                    head: None,
                 },
             ])
         );
@@ -9667,6 +9824,7 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(0, 5)),
+                    literal: None,
                 },
                 custom("note", Vec::new(), 5, 28),
             ])
@@ -9827,6 +9985,7 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(2, 8)),
+                    literal: None,
                 },
                 paragraph("y", "md", 8, 9),
             ])
@@ -9838,6 +9997,7 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(2, 8)),
+                    literal: None,
                 },
                 paragraph("y", "org", 8, 9),
             ])
@@ -9853,6 +10013,7 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(3, 8)),
+                    literal: None,
                 },
             ])
         );
@@ -9868,6 +10029,7 @@ mod tests {
                     lang: String::new(),
                     code: "x\n".into(),
                     span: Some(Span(3, 12)),
+                    literal: None,
                 },
             ])
         );
@@ -10284,7 +10446,8 @@ mod tests {
             blocks.as_slice(),
             [Block::Quote {
                 children,
-                span: Some(Span(0, 5))
+                span: Some(Span(0, 5)),
+                ..
             }] if matches!(children.as_slice(), [Block::List { items, .. }] if items.len() == 1)
         ));
 
@@ -10566,6 +10729,7 @@ mod tests {
                     lang: String::new(),
                     code: "x\n".into(),
                     span: Some(Span(6, 29)),
+                    literal: None,
                 },
             ])
         );
@@ -10584,6 +10748,7 @@ mod tests {
                     lang: String::new(),
                     code: "x\n".into(),
                     span: Some(Span(6, 15)),
+                    literal: None,
                 },
             ])
         );
@@ -10594,6 +10759,7 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(6, 11)),
+                    literal: None,
                 },
             ])
         );
@@ -10604,6 +10770,7 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(6, 11)),
+                    literal: None,
                 },
                 paragraph("tail", "md", 11, 15),
             ])
@@ -10745,6 +10912,7 @@ mod tests {
                 lang: String::new(),
                 code: "x\n".into(),
                 span: Some(Span(0, 11)),
+                literal: None,
             }])
         );
         assert_eq!(
@@ -10764,6 +10932,7 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(0, 5)),
+                    literal: None,
                 },
                 paragraph("```\ny\n```", "md", 5, 14),
             ])
@@ -10774,11 +10943,13 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(0, 5)),
+                    literal: None,
                 },
                 Block::Src {
                     lang: String::new(),
                     code: "y\n".into(),
                     span: Some(Span(5, 16)),
+                    literal: None,
                 },
             ])
         );
@@ -10864,6 +11035,7 @@ mod tests {
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(0, 5)),
+                    literal: None,
                 },
                 paragraph("#+BEGIN_SRC\ny\n#+END_SRC", "md", 5, 28),
             ])
@@ -11771,6 +11943,7 @@ y=2
                     lang: String::new(),
                     code: "x\n".into(),
                     span: Some(Span(3, 12)),
+                    literal: None,
                 },
             ])
         );
@@ -11792,6 +11965,7 @@ y=2
                     priority: Some("A".into()),
                     htags: Vec::new(),
                     span: Some(Span(0, 11)),
+                    head: None,
                 },
                 paragraph("[[Page]] high-priority task\n", "org", 11, 39),
             ])
@@ -11871,6 +12045,7 @@ y=2
                     lang: String::new(),
                     code: "x\n".into(),
                     span: Some(Span(2, 25)),
+                    literal: None,
                 },
             ])
         );
@@ -11881,6 +12056,7 @@ y=2
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(2, 7)),
+                    literal: None,
                 },
             ])
         );
@@ -11891,6 +12067,7 @@ y=2
                 Block::DisplayedMath {
                     text: "x".into(),
                     span: Some(Span(2, 7)),
+                    literal: None,
                 },
                 paragraph("tail", "md", 7, 11),
             ])
@@ -11902,6 +12079,7 @@ y=2
                 Block::DisplayedMath {
                     text: "a\nb".into(),
                     span: Some(Span(2, 9)),
+                    literal: None,
                 },
             ])
         );
@@ -11981,6 +12159,7 @@ y=2
                     lang: String::new(),
                     code: "x\n".into(),
                     span: Some(Span(2, 11)),
+                    literal: None,
                 },
             ])
         );
@@ -11992,6 +12171,7 @@ y=2
                     lang: "rust".into(),
                     code: "x\n".into(),
                     span: Some(Span(2, 15)),
+                    literal: None,
                 },
             ])
         );
@@ -12003,6 +12183,7 @@ y=2
                     lang: String::new(),
                     code: "x\n".into(),
                     span: Some(Span(2, 11)),
+                    literal: None,
                 },
             ])
         );

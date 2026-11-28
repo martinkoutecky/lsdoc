@@ -27,6 +27,7 @@ pub(crate) mod block_common;
 pub(crate) mod entities;
 pub(crate) mod inline;
 pub(crate) mod inline_driver;
+pub(crate) mod json;
 pub(crate) mod lexer;
 pub(crate) mod metrics;
 /// Debug-only complexity probe: read+reset the "scan work" counter (bytes examined by
@@ -42,6 +43,7 @@ pub(crate) mod refs;
 pub mod render;
 pub(crate) mod resolver;
 pub(crate) mod source_map;
+pub(crate) mod source_parts;
 pub(crate) mod v2;
 
 /// The render contract: the stable, `serde`-serializable AST. **This IS lsdoc's AST**
@@ -70,12 +72,13 @@ pub mod ast {
         Align, Block, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem, Projection, Refs, Span,
         Url,
     };
+    pub use crate::source_parts::{HeadParts, LiteralParts, PlanningParts};
 }
 
+pub use json::{blocks_to_json, blocks_to_json_mapped, projection_to_json};
 pub use outline::{
     DocumentOutline, OutlineHeader, OutlineHeaderKind, OutlineParseError, SourceRange,
 };
-pub use projection::{blocks_to_json, projection_to_json};
 pub use render::{render_html, Format, RenderOpts};
 
 use projection::Projection;
@@ -84,6 +87,15 @@ use projection::Projection;
 /// anything else is Markdown. Equivalent to [`parse_format`]`(…).blocks`.
 pub fn parse(input: &str, format: &str) -> Vec<ast::Block> {
     v2::parse_blocks(input, if format == "org" { "org" } else { "md" })
+}
+
+/// [`parse`], with the nodes' source parts filled: where each recognised part is in
+/// `input` (head parts, list-item checkboxes, planning stamps, delimited-literal parts).
+/// Only nodes read from the top level of `input` carry parts; nothing inside a container,
+/// a list item's content or text the parser rebuilt does (see `src/source_parts.rs`). An
+/// absent part means unknown. Without the part fields, the blocks equal [`parse`]'s.
+pub fn parse_with_source_parts(input: &str, format: &str) -> Vec<ast::Block> {
+    v2::parse_blocks_with_parts(input, if format == "org" { "org" } else { "md" })
 }
 
 /// Parse the document once and return its parser-accepted document-root outline

@@ -23,6 +23,9 @@ use crate::source_map::OriginSegment;
 /// are read as each construct family lands in later M6 sub-steps.
 #[derive(Clone, Copy)]
 pub(crate) struct Ctx {
+    /// The input offset of the coordinates spans are in, when planning stamps carry their
+    /// parts (`parse_with_source_parts` at the top level of the input).
+    pub parts: Option<usize>,
     /// Backward emphasis gate active (top level only). Off in every re-parse.
     pub use_state: bool,
     pub tags: bool,
@@ -47,6 +50,7 @@ pub(crate) struct Ctx {
 impl Ctx {
     pub(crate) fn top() -> Ctx {
         Ctx {
+            parts: None,
             use_state: true,
             tags: true,
             block_refs: true,
@@ -71,6 +75,7 @@ impl Ctx {
     /// NO verbatim, nested-emphasis repair, nested links, or tags.
     fn label() -> Ctx {
         Ctx {
+            parts: None,
             use_state: false,
             latex: true,
             code: true,
@@ -319,10 +324,22 @@ pub(crate) fn org_lex(s: &str) -> Vec<Token> {
 /// Parse an Org inline run at top level. `base` is the absolute byte offset of `text[0]` in
 /// the block body — every emitted node's `span` is absolute (S2).
 pub(crate) fn parse_inline_org(text: &str, base: usize) -> Vec<Inline> {
-    if let Some(nodes) = crate::inline::plain_fast_path_org(text, base) {
+    parse_inline_org_with_parts(text, base, None)
+}
+
+/// [`parse_inline_org`]; with `parts` (the input offset of `base`'s coordinates) planning
+/// stamps carry their parts.
+pub(crate) fn parse_inline_org_with_parts(
+    text: &str,
+    base: usize,
+    parts: Option<usize>,
+) -> Vec<Inline> {
+    if let Some(nodes) = crate::inline::plain_fast_path_org_with_parts(text, base, parts) {
         return nodes;
     }
-    parse_ctx(text, Ctx::top(), base)
+    let mut ctx = Ctx::top();
+    ctx.parts = parts;
+    parse_ctx(text, ctx, base)
 }
 
 /// mldoc `footnote_inline_definition` parser subset (lib/syntax/inline.ml): image,
@@ -1303,7 +1320,12 @@ fn resolve(s: &str, toks: &mut [Token], ctx: Ctx, base: usize) -> Vec<Inline> {
             let is_ws = txt.bytes().all(crate::inline::is_ws);
             if fresh && !is_ws {
                 let leaf = (if $keyword_ts && ctx.timestamps {
-                    crate::inline::parse_keyword_timestamp_with_scan(s, $off, &mut timestamp_scan)
+                    crate::inline::parse_keyword_timestamp_with_scan(
+                        s,
+                        $off,
+                        &mut timestamp_scan,
+                        ctx.parts.map(|p| p + base),
+                    )
                 } else {
                     None
                 })
@@ -2066,7 +2088,8 @@ fn resync_straddle(
         };
         let leads = (ctx.timestamps
             && matches!(s.as_bytes()[end], b'S' | b'C' | b'D' | b's' | b'c' | b'd')
-            && crate::inline::parse_keyword_timestamp_with_scan(s, end, timestamp_scan).is_some())
+            && crate::inline::parse_keyword_timestamp_with_scan(s, end, timestamp_scan, None)
+                .is_some())
             || (ctx.urls
                 && crate::inline::parse_bare_url_with_scan(s, end, bare_url_scan, base).is_some());
         if leads {

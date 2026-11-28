@@ -8,6 +8,8 @@
 
 use std::cell::Cell;
 
+use crate::source_parts::Origin;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Eol {
     Lf,
@@ -31,6 +33,9 @@ pub(crate) struct Source<'a> {
     pub(crate) input: &'a str,
     pub(crate) lines: Vec<Line<'a>>,
     pub(crate) events: Events,
+    /// Present only on the root source, the top level of the parser's input (see
+    /// [`Origin`]); `None` for every body and every text the parser built.
+    pub(crate) origin: Option<Origin>,
 }
 
 pub(crate) struct Events {
@@ -42,12 +47,18 @@ pub(crate) struct Events {
 }
 
 impl<'a> Source<'a> {
+    /// A body or a text the parser built: it carries no parts.
     pub(crate) fn scan(input: &'a str) -> Source<'a> {
+        Source::scan_at(input, None)
+    }
+
+    pub(crate) fn scan_at(input: &'a str, origin: Option<Origin>) -> Source<'a> {
         let (lines, events) = lex_lines(input);
         Source {
             input,
             lines,
             events,
+            origin,
         }
     }
 }

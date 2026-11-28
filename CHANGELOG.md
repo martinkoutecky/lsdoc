@@ -4,6 +4,47 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 
 ## [Unreleased]
 
+### Added
+- `blocks_to_json_mapped(blocks, map)`: the JSON of `blocks_to_json` with every position
+  written as `map(position)` — both ends of each `span` and the source offset of each
+  `span_map` segment. `blocks_to_json` is its identity case; its bytes are unchanged.
+- `parse_with_source_parts(input, format)`: the blocks of `parse` with their source parts
+  filled, each a `#[serde(skip)]` field of the node it describes; `parse` leaves them
+  `None`. The JSON projection and the differential gate are unchanged.
+  - `Heading.head` / `Bullet.head` (`HeadParts`): the heading prefix (`#` run or `*` run),
+    the accepted task marker and priority tokens, and the title extent (empty at the tail
+    start when a same-line tail follows) of a heading or bullet.
+  - `ListItem.checkbox_span`: the `[ ]` / `[x]` / `[X]` token.
+  - `Inline::Timestamp.planning` (`PlanningParts`): keyword and timestamp of an accepted
+    `SCHEDULED:` / `DEADLINE:` / `CLOSED:` stamp; never on a range or clock.
+  - `literal` (`LiteralParts`: opener, info, body, closer) on `Src`, `Example`, `Export`,
+    `CommentBlock`, `DisplayedMath`, `Custom` and the `#+BEGIN_QUOTE` form of `Quote`.
+  Parts exist only at the top level of the input: nothing inside a container, a `>`
+  quote, list-item content or text the parser rebuilt carries one. Absent means unknown;
+  a consumer must handle absence. A part is promised only for these shapes, in Markdown
+  and Org unless named:
+  - a root head (Markdown heading or bullet, Org headline): with LF, CRLF, bare CR or the
+    end of input after it, except a head whose priority token is directly followed by
+    text that the parser drops because the next line starts a block (`# [#A]x` before
+    `---` or `#+TITLE:`): its span covers that text, so it has no part;
+  - a fence, a `#+BEGIN_SRC` / `EXAMPLE` / `EXPORT` / `COMMENT` block or a `#+BEGIN_X`
+    container, as a root block or after a root `- ` or `## ` (Markdown) or `* ` (Org): with
+    LF, CRLF or the end of input ending its lines (a bare CR ends no such line);
+  - display math, as a root block or after those prefixes: with any of the four;
+  - the checkbox of a top-level item of a root list: LF, CRLF or the end of input (a bare
+    CR ends no list item);
+  - a planning line directly under a root head or in a root paragraph: exactly when the
+    span of the paragraph it is read in contains no CR byte;
+  - a planning stamp in a root heading title: with any of the four.
+- Breaking for Rust consumers: the new fields are required in struct expressions and in
+  patterns that name every field (add `..` or the field):
+  - `Block::Heading` and `Block::Bullet`: `head`;
+  - `Block::Src`, `Block::Example`, `Block::Export`, `Block::CommentBlock` and
+    `Block::DisplayedMath`: `literal`;
+  - `Block::Quote` and `Block::Custom`: `literal`;
+  - `ListItem`: `checkbox_span`;
+  - `Inline::Timestamp`: `planning`.
+
 ## [0.5.13]
 
 ### Added

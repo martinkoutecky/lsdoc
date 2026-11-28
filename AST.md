@@ -29,6 +29,10 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   (excluded from the oracle diff; Tine renders read-only). Inline nodes carry `span` too
   (total, since v0.3.0 — see **Inline spans** in Notes); block and inline spans are both
   oracle-excluded.
+- `blocks_to_json_mapped(blocks, map)` writes this JSON with every position it carries
+  replaced by `map(position)`: both ends of each `span` and the source offset (the middle
+  number) of each `span_map` segment. Nothing else differs; `blocks_to_json` is the
+  identity map.
 - **Delimiter parts are Rust-only.** `Block::Properties.drawers` / `.entries`,
   `Block::Directive.line` / `.key` / `.value_span` and `Block::Drawer.open` / `.close` are
   `#[serde(skip)]`: they never appear in this JSON. See `projection.rs` for the byte rules.
@@ -39,6 +43,38 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   Org `>` quote whose body holds a drawer: those children keep spans local to the quote
   body. Parts are also empty on the legacy
   fallback path and on front-matter directives. Read empty parts as "unknown".
+- **Source parts (v0.5.14, Rust-only).** `lsdoc::parse_with_source_parts` returns the same
+  blocks as `parse` with their source parts filled; `parse` leaves them `None`. Each is a
+  `#[serde(skip)]` field of the node it describes, behind one pointer: `head`
+  (`HeadParts`: `heading_prefix`, `marker`, `priority`, `title`) on `heading` / `bullet`;
+  `checkbox_span` on a list item; `planning` (`PlanningParts`: `keyword`, `timestamp`) on
+  accepted `SCHEDULED:` / `DEADLINE:` / `CLOSED:` timestamps; `literal` (`LiteralParts`:
+  `opener`, `info`, `body`, `closer`) on `src`, `example`, `export`, `comment_block`,
+  `displayed_math`, `custom` and the `#+BEGIN_QUOTE` form of `quote`. Every position is a
+  byte range of the input given to the parser. Parts exist only at the top level of the
+  input: root blocks, the lines of root blocks (a root container's opener and closer, the
+  item lines of a root list) and the inline content read from them. Nothing inside a
+  container, a `>` quote, list-item content, or text the parser rebuilt (drawer and
+  property rewrites, de-indented or CRLF-rewritten text) carries a part. Absent means
+  unknown; a consumer must handle absence. A part is promised only for these shapes (both
+  formats unless named), with these line endings:
+
+  | Shape | LF | CRLF | bare CR | end of input |
+  |---|---|---|---|---|
+  | root head (Markdown heading or bullet, Org headline), unless it drops text (below) | yes | yes | yes | yes |
+  | fence, `#+BEGIN_SRC` / `EXAMPLE` / `EXPORT` / `COMMENT`, `#+BEGIN_X` container: root, or after a root `- ` / `## ` (Markdown) or `* ` (Org) | yes | yes | no such block | yes |
+  | display math: root, or after those prefixes | yes | yes | yes | yes |
+  | checkbox of a top-level item of a root list | yes | yes | no such list | yes |
+  | planning line directly under a root head or in a root paragraph, all of whose lines end this way (rule below) | yes | absent | absent | yes |
+  | planning stamp in a root heading title | yes | yes | yes | yes |
+
+  For a planning line the line endings in this table are not the whole rule. The rule is:
+  the stamp has its part exactly when the span of the paragraph it is read in contains no
+  CR byte. Which lines the parser puts into that paragraph (a later line, the break after
+  the head above) is the parser's reading; look at the paragraph's span. A root head whose
+  priority token is directly followed by text that the parser drops, because the next
+  line starts a block (`# [#A]x` before `---` or `#+TITLE:`), has no part: its span
+  covers that text. See `src/source_parts.rs` for each part's byte rule.
 
 ---
 

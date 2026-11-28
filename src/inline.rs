@@ -21,6 +21,7 @@
 
 use crate::projection::{Inline, Span, Url};
 use crate::source_map::OriginSegment;
+use crate::source_parts::PlanningParts;
 use std::ops::Range;
 
 /// Byte offset of `sub` within `parent` (both must share the same backing buffer — `sub`
@@ -54,24 +55,44 @@ pub(crate) fn is_ws_or_nl(c: u8) -> bool {
 #[cfg(test)]
 pub(crate) fn plain_fast_path_markdown(s: &str, base: usize) -> Option<Vec<Inline>> {
     let dollar_index = crate::resolver::NestedDollarIndex::build(s, base);
-    plain_fast_path_markdown_with_nested(s, base, dollar_index.context())
+    plain_fast_path_markdown_with_nested(s, base, dollar_index.context(), None)
 }
 
+/// `parts`, when given, is the input offset of the coordinates `base` is in: planning
+/// stamps then carry their parts (see [`parse_keyword_timestamp_with_scan`]).
 pub(crate) fn plain_fast_path_markdown_with_nested(
     s: &str,
     base: usize,
     nested_dollars: crate::resolver::NestedDollarContext<'_>,
+    parts: Option<usize>,
 ) -> Option<Vec<Inline>> {
-    plain_fast_path(s, base, PlainFastFormat::Markdown, true, nested_dollars)
+    plain_fast_path(
+        s,
+        base,
+        PlainFastFormat::Markdown,
+        true,
+        nested_dollars,
+        parts,
+    )
 }
 
+#[cfg(test)]
 pub(crate) fn plain_fast_path_org(s: &str, base: usize) -> Option<Vec<Inline>> {
+    plain_fast_path_org_with_parts(s, base, None)
+}
+
+pub(crate) fn plain_fast_path_org_with_parts(
+    s: &str,
+    base: usize,
+    parts: Option<usize>,
+) -> Option<Vec<Inline>> {
     plain_fast_path(
         s,
         base,
         PlainFastFormat::Org,
         true,
         crate::resolver::NestedDollarContext::disabled(),
+        parts,
     )
 }
 
@@ -87,6 +108,7 @@ fn plain_fast_path(
     format: PlainFastFormat,
     allow_tags: bool,
     nested_dollars: crate::resolver::NestedDollarContext<'_>,
+    parts: Option<usize>,
 ) -> Option<Vec<Inline>> {
     let bb = s.as_bytes();
     if let Some(out) = plain_break_only_fast_path(s, base, format) {
@@ -127,9 +149,12 @@ fn plain_fast_path(
         crate::metrics::scan_work(1);
         let c = bb[i];
         if allow_tags && fresh && matches!(c, b'S' | b'C' | b'D' | b's' | b'c' | b'd') {
-            if let Some((end, mut node)) =
-                parse_keyword_timestamp_with_scan(s, i, &mut timestamp_scan)
-            {
+            if let Some((end, mut node)) = parse_keyword_timestamp_with_scan(
+                s,
+                i,
+                &mut timestamp_scan,
+                parts.map(|p| p + base),
+            ) {
                 push_plain(&mut out, s, base, plain_start, i);
                 crate::projection::set_inline_span(&mut node, Some(Span(base + i, base + end)));
                 out.push(node);
@@ -1050,6 +1075,7 @@ fn markdown_fast_simple_bold(
                     PlainFastFormat::Markdown,
                     false,
                     nested_dollars,
+                    None,
                 )?;
                 return Some((
                     Inline::Emphasis {
@@ -4853,16 +4879,18 @@ pub(crate) fn parse_angle_timestamp_with_scan(
     if s.as_bytes().get(at) != Some(&b'<') {
         return None;
     }
-    parse_timestamp_at_with_scan(s, at, scan)
+    parse_timestamp_at_with_scan(s, at, scan, None)
 }
 
 /// Text-arm timestamp dispatch for S/C/D/s/c/d. This must try `range` before
 /// keyword forms so `SCHEDULED: <a>--<b>` becomes a plain Range, while a missing
-/// second half backtracks to the first keyword timestamp.
+/// second half backtracks to the first keyword timestamp. With `parts` (the input offset
+/// of `s[0]`), an accepted planning stamp carries where its keyword and stamp are.
 pub(crate) fn parse_keyword_timestamp_with_scan(
     s: &str,
     at: usize,
     scan: &mut TimestampCloseScan,
+    parts: Option<usize>,
 ) -> Option<(usize, Inline)> {
     if !matches!(
         s.as_bytes().get(at),
@@ -4870,7 +4898,7 @@ pub(crate) fn parse_keyword_timestamp_with_scan(
     ) {
         return None;
     }
-    parse_timestamp_at_with_scan(s, at, scan)
+    parse_timestamp_at_with_scan(s, at, scan, parts)
 }
 
 /// `[...]` timestamp dispatch, used by both Markdown and Org bracket arms after
@@ -4883,7 +4911,7 @@ pub(crate) fn parse_bracket_timestamp_with_scan(
     if s.as_bytes().get(at) != Some(&b'[') {
         return None;
     }
-    parse_timestamp_at_with_scan(s, at, scan)
+    parse_timestamp_at_with_scan(s, at, scan, None)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -4911,15 +4939,22 @@ fn parse_timestamp_at_with_scan(
     s: &str,
     at: usize,
     scan: &mut TimestampCloseScan,
+    parts: Option<usize>,
 ) -> Option<(usize, Inline)> {
     if let Some(range) = parse_range_at(s, at, scan) {
         return Some(range);
     }
     let mut general_scan = scan.clone();
     match parse_general_timestamp_at(s, at, &mut general_scan) {
-        Some((end, kind, point)) => {
+        Some((end, kind, point, planning)) => {
             *scan = general_scan;
-            Some((end, timestamp_node(kind, point)))
+            let planning = planning.zip(parts).map(|(p, d)| {
+                Box::new(PlanningParts {
+                    keyword: Span(p.keyword.0 + d, p.keyword.1 + d),
+                    timestamp: Span(p.timestamp.0 + d, p.timestamp.1 + d),
+                })
+            });
+            Some((end, timestamp_node(kind, point, planning)))
         }
         None => {
             scan.merge_absence_from(&general_scan);
@@ -4946,11 +4981,11 @@ fn parse_range_at(s: &str, at: usize, scan: &mut TimestampCloseScan) -> Option<(
     };
     i = skip_mldoc_spaces(b, i);
 
-    let (end1, _kind1, start) = parse_general_timestamp_at(s, i, &mut range_scan)?;
+    let (end1, _kind1, start, _) = parse_general_timestamp_at(s, i, &mut range_scan)?;
     if !s.get(end1..).is_some_and(|rest| rest.starts_with("--")) {
         return None;
     }
-    let (end2, _kind2, stop) = parse_general_timestamp_at(s, end1 + 2, &mut range_scan)?;
+    let (end2, _kind2, stop, _) = parse_general_timestamp_at(s, end1 + 2, &mut range_scan)?;
     *scan = range_scan;
     if clock == Some(true) {
         Some((
@@ -4959,6 +4994,7 @@ fn parse_range_at(s: &str, at: usize, scan: &mut TimestampCloseScan) -> Option<(
                 ts: "Clock".to_string(),
                 date: serde_json::json!(["Stopped", { "start": start, "stop": stop }]),
                 span: None,
+                planning: None,
             },
         ))
     } else {
@@ -4968,32 +5004,42 @@ fn parse_range_at(s: &str, at: usize, scan: &mut TimestampCloseScan) -> Option<(
                 ts: "Range".to_string(),
                 date: serde_json::json!({ "start": start, "stop": stop }),
                 span: None,
+                planning: None,
             },
         ))
     }
 }
 
+/// The stamp's end, kind and point, and for a planning keyword (`SCHEDULED:`, `DEADLINE:`,
+/// `CLOSED:`) where the keyword and the stamp are in `s`.
+type GeneralTimestamp = (
+    usize,
+    TimestampKind,
+    serde_json::Value,
+    Option<PlanningParts>,
+);
+
 fn parse_general_timestamp_at(
     s: &str,
     at: usize,
     scan: &mut TimestampCloseScan,
-) -> Option<(usize, TimestampKind, serde_json::Value)> {
+) -> Option<GeneralTimestamp> {
     let b = s.as_bytes();
     let i = skip_mldoc_spaces(b, at);
     let c = *b.get(i)?;
     match c.to_ascii_uppercase() {
         b'<' => parse_date_time_at(s, i, b'<', b'>', true, scan)
-            .map(|(end, point)| (end, TimestampKind::Date, point)),
+            .map(|(end, point)| (end, TimestampKind::Date, point, None)),
         b'[' => parse_date_time_at(s, i, b'[', b']', false, scan)
-            .map(|(end, point)| (end, TimestampKind::Date, point)),
-        b'S' => parse_keyword_body(s, i + 1, b"CHEDULED:", TimestampKind::Scheduled, scan),
-        b'D' => parse_keyword_body(s, i + 1, b"EADLINE:", TimestampKind::Deadline, scan),
+            .map(|(end, point)| (end, TimestampKind::Date, point, None)),
+        b'S' => parse_keyword_body(s, i, i + 1, b"CHEDULED:", TimestampKind::Scheduled, scan),
+        b'D' => parse_keyword_body(s, i, i + 1, b"EADLINE:", TimestampKind::Deadline, scan),
         b'C' => {
             let rest = i + 1;
             if b.get(rest..rest + 3) == Some(b"LOS") {
-                parse_keyword_body(s, rest + 3, b"ED:", TimestampKind::Closed, scan)
+                parse_keyword_body(s, i, rest + 3, b"ED:", TimestampKind::Closed, scan)
             } else if b.get(rest..rest + 3) == Some(b"LOC") {
-                parse_keyword_body(s, rest + 3, b"K:", TimestampKind::Clock, scan)
+                parse_keyword_body(s, i, rest + 3, b"K:", TimestampKind::Clock, scan)
             } else {
                 None
             }
@@ -5004,24 +5050,28 @@ fn parse_general_timestamp_at(
 
 fn parse_keyword_body(
     s: &str,
+    keyword_at: usize,
     rest_at: usize,
     rest: &[u8],
     kind: TimestampKind,
     scan: &mut TimestampCloseScan,
-) -> Option<(usize, TimestampKind, serde_json::Value)> {
+) -> Option<GeneralTimestamp> {
     let b = s.as_bytes();
     if !ascii_ci_starts_with(b, rest_at, rest) {
         return None;
     }
     let after_keyword = rest_at + rest.len();
     let opener = take_mldoc_ws1(b, after_keyword)?;
-    match b.get(opener).copied()? {
-        b'<' => parse_date_time_at(s, opener, b'<', b'>', true, scan)
-            .map(|(end, point)| (end, kind, point)),
-        b'[' => parse_date_time_at(s, opener, b'[', b']', false, scan)
-            .map(|(end, point)| (end, kind, point)),
-        _ => None,
-    }
+    let (end, point) = match b.get(opener).copied()? {
+        b'<' => parse_date_time_at(s, opener, b'<', b'>', true, scan)?,
+        b'[' => parse_date_time_at(s, opener, b'[', b']', false, scan)?,
+        _ => return None,
+    };
+    let planning = (kind != TimestampKind::Clock).then_some(PlanningParts {
+        keyword: Span(keyword_at, after_keyword),
+        timestamp: Span(opener, end),
+    });
+    Some((end, kind, point, planning))
 }
 
 /// Port of mldoc `date_time close_char ~active typ`
@@ -5112,7 +5162,11 @@ fn timestamp_body_has_close(s: &str, at: usize, close: u8, scan: &mut TimestampC
     boundary < b.len() && b[boundary] == close
 }
 
-fn timestamp_node(kind: TimestampKind, point: serde_json::Value) -> Inline {
+fn timestamp_node(
+    kind: TimestampKind,
+    point: serde_json::Value,
+    planning: Option<Box<PlanningParts>>,
+) -> Inline {
     let date = if kind == TimestampKind::Clock {
         serde_json::json!(["Started", point])
     } else {
@@ -5123,6 +5177,7 @@ fn timestamp_node(kind: TimestampKind, point: serde_json::Value) -> Inline {
         ts: kind.label().to_string(),
         date,
         span: None,
+        planning,
     }
 }
 
@@ -5539,6 +5594,7 @@ mod plain_fast_path_tests {
             ts: kind.to_string(),
             date,
             span: Some(Span(start, end)),
+            planning: None,
         }
     }
 
