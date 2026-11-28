@@ -5,24 +5,26 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 ## [Unreleased]
 
 ### Added
-- Source parts beside the node spans, all `#[serde(skip)]`: the JSON projection and the
-  differential gate are unchanged.
-  - `Block::Heading.head` / `Block::Bullet.head` (`HeadParts`): the heading prefix (`#` run
-    or `*` run), the accepted task marker and priority tokens, and the title extent (empty
-    at the tail start when a same-line tail follows).
-  - `ListItem.checkbox_span`: the `[ ]` / `[x]` / `[X]` token.
-  - `Quote.children_exact_origin` / `Custom.children_exact_origin`: whether the children's
-    spans are input bytes (false for `>` quotes, de-indented or CRLF `#+BEGIN_X` bodies,
-    and every container inside one).
-  - `Inline::Timestamp.planning` (`PlanningParts`): keyword and timestamp of an accepted
-    `SCHEDULED:` / `DEADLINE:` / `CLOSED:` stamp; never on a range or clock.
-  - `literal` (`LiteralParts`: opener, info, body, closer) on fenced code, `#+BEGIN_X`
+- `parse_with_source_parts(input, format)`: the blocks of `parse` plus `ast::SourceParts`,
+  a side table of where recognised parts are in the input. The nodes, the JSON projection
+  and the differential gate are unchanged.
+  - `heads` (`HeadParts`): the heading prefix (`#` run or `*` run), the accepted task marker
+    and priority tokens, and the title extent (empty at the tail start when a same-line
+    tail follows) of each root heading or bullet.
+  - `checkboxes` (`CheckboxPart`): the `[ ]` / `[x]` / `[X]` token, keyed by the list span
+    and the item's pre-order index.
+  - `planning` (`PlanningParts`): keyword and timestamp of an accepted `SCHEDULED:` /
+    `DEADLINE:` / `CLOSED:` stamp; never on a range or clock.
+  - `literals` (`LiteralParts`: opener, info, body, closer) on fenced code, `#+BEGIN_X`
     blocks (`Src`, `Example`, `Export`, `CommentBlock`, `Custom`, `#+BEGIN_QUOTE`) and
-    display math.
-  - `DocumentOutline.breaks`: every physical line break (`LineBreak { start, kind }`,
-    `LineBreakKind::{Lf, CrLf, Cr}`), including the front-matter prefix.
-  Parts are absent wherever they are unproven: list-item content, `>` quotes, transformed
-  `#+BEGIN_X` bodies, bounded same-line splits, the legacy path.
+    display math, also right after a `- `, `## ` or Org `* ` prefix.
+  - `exact_containers`: the `#+BEGIN_X` containers whose body was read byte for byte.
+  Entries exist only where the parser read a verbatim slice of the input: none inside
+  `>` quotes, list-item content, de-indented or CRLF `#+BEGIN_X` bodies, or containers
+  inside those.
+- `DocumentOutline.breaks`: every physical line break (`LineBreak { start, kind }`,
+  `LineBreakKind::{Lf, CrLf, Cr}`), including the front-matter prefix; each break is
+  classified once.
 
 ## [0.5.13]
 

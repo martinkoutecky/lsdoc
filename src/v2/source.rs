@@ -8,6 +8,9 @@
 
 use std::cell::Cell;
 
+use crate::outline::{LineBreak, LineBreakKind};
+use crate::source_parts::Origin;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Eol {
     Lf,
@@ -31,6 +34,9 @@ pub(crate) struct Source<'a> {
     pub(crate) input: &'a str,
     pub(crate) lines: Vec<Line<'a>>,
     pub(crate) events: Events,
+    /// Whether `input` is a verbatim slice of the parser's input, and where (see
+    /// [`Origin`]). `None` for every text the parser built.
+    pub(crate) origin: Option<Origin<'a>>,
 }
 
 pub(crate) struct Events {
@@ -42,13 +48,37 @@ pub(crate) struct Events {
 }
 
 impl<'a> Source<'a> {
+    /// A text the parser built (or reads without publishing parts).
     pub(crate) fn scan(input: &'a str) -> Source<'a> {
-        let (lines, events) = lex_lines(input);
+        Source::scan_at(input, None)
+    }
+
+    pub(crate) fn scan_at(input: &'a str, origin: Option<Origin<'a>>) -> Source<'a> {
+        let (lines, events, _) = lex_lines(input, None);
         Source {
             input,
             lines,
             events,
+            origin,
         }
+    }
+
+    /// [`Self::scan_at`] that also appends every line break, offset by `base`, to `breaks`
+    /// as the lexer classifies it.
+    pub(crate) fn scan_recording_breaks(
+        input: &'a str,
+        origin: Option<Origin<'a>>,
+        breaks: Vec<LineBreak>,
+        base: usize,
+    ) -> (Source<'a>, Vec<LineBreak>) {
+        let (lines, events, breaks) = lex_lines(input, Some((breaks, base)));
+        let source = Source {
+            input,
+            lines,
+            events,
+            origin,
+        };
+        (source, breaks.map_or_else(Vec::new, |(b, _)| b))
     }
 }
 
@@ -56,10 +86,14 @@ impl<'a> Source<'a> {
 /// that same monotone byte walk. Keeping this boundary explicit prevents block
 /// parsing from quietly re-splitting or reclassifying lines while retaining v2's
 /// single-pass source/index construction.
-fn lex_lines(input: &str) -> (Vec<Line<'_>>, Events) {
+fn lex_lines(
+    input: &str,
+    breaks: Option<(Vec<LineBreak>, usize)>,
+) -> (Vec<Line<'_>>, Events, Option<(Vec<LineBreak>, usize)>) {
     let mut scanner = SourceScanner::new(input);
+    scanner.breaks = breaks;
     scanner.scan();
-    (scanner.lines, scanner.events)
+    (scanner.lines, scanner.events, scanner.breaks)
 }
 
 impl Events {
@@ -116,6 +150,8 @@ struct SourceScanner<'a> {
     i: usize,
     hiccup_stack: Vec<usize>,
     hiccup_in_string: bool,
+    /// The break table being filled, and the input offset of this text (outline mode).
+    breaks: Option<(Vec<LineBreak>, usize)>,
 }
 
 impl<'a> SourceScanner<'a> {
@@ -128,6 +164,7 @@ impl<'a> SourceScanner<'a> {
             i: 0,
             hiccup_stack: Vec::new(),
             hiccup_in_string: false,
+            breaks: None,
         }
     }
 
@@ -209,6 +246,21 @@ impl<'a> SourceScanner<'a> {
     }
 
     fn push_line(&mut self, end: usize, text_end: usize, eol: Eol) {
+        if let Some((breaks, base)) = &mut self.breaks {
+            let kind = match eol {
+                Eol::Lf => Some(LineBreakKind::Lf),
+                Eol::CrLf => Some(LineBreakKind::CrLf),
+                Eol::Cr => Some(LineBreakKind::Cr),
+                Eol::Eof => None,
+            };
+            if let Some(kind) = kind {
+                crate::metrics::scan_work(1);
+                breaks.push(LineBreak {
+                    start: *base + text_end,
+                    kind,
+                });
+            }
+        }
         let text = &self.input[self.start..text_end];
         let (mldoc_spaces, ocaml_start) = line_prefixes(text);
         let idx = self.lines.len();

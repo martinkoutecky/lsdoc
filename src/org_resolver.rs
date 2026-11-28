@@ -1303,7 +1303,7 @@ fn resolve(s: &str, toks: &mut [Token], ctx: Ctx, base: usize) -> Vec<Inline> {
             let is_ws = txt.bytes().all(crate::inline::is_ws);
             if fresh && !is_ws {
                 let leaf = (if $keyword_ts && ctx.timestamps {
-                    crate::inline::parse_keyword_timestamp_with_scan(s, $off, base, &mut timestamp_scan)
+                    crate::inline::parse_keyword_timestamp_with_scan(s, $off, &mut timestamp_scan)
                 } else {
                     None
                 })
@@ -2066,7 +2066,7 @@ fn resync_straddle(
         };
         let leads = (ctx.timestamps
             && matches!(s.as_bytes()[end], b'S' | b'C' | b'D' | b's' | b'c' | b'd')
-            && crate::inline::parse_keyword_timestamp_with_scan(s, end, base, timestamp_scan).is_some())
+            && crate::inline::parse_keyword_timestamp_with_scan(s, end, timestamp_scan).is_some())
             || (ctx.urls
                 && crate::inline::parse_bare_url_with_scan(s, end, bare_url_scan, base).is_some());
         if leads {

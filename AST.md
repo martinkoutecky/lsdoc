@@ -39,18 +39,21 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   Org `>` quote whose body holds a drawer: those children keep spans local to the quote
   body. Parts are also empty on the legacy
   fallback path and on front-matter directives. Read empty parts as "unknown".
-- **Source parts (v0.5.14, Rust-only, `#[serde(skip)]`).** `heading.head` / `bullet.head`
-  (`HeadParts`: `heading_prefix`, `marker`, `priority`, `title`), `ListItem.checkbox_span`,
-  `literal` (`LiteralParts`: `opener`, `info`, `body`, `closer`) on `src`, `example`,
-  `export`, `comment_block`, `displayed_math`, `custom` and the `#+BEGIN_QUOTE` form of
-  `quote`, and `Inline::Timestamp.planning` (`PlanningParts`: `keyword`, `timestamp`) on
-  accepted `SCHEDULED:` / `DEADLINE:` / `CLOSED:` stamps. `quote` and `custom` carry
-  `children_exact_origin`: true only when every span inside the children is input bytes.
-  These parts are published only where they are proven input bytes: they are `None` inside
-  list-item content, `>` quotes, de-indented or CRLF-rewritten `#+BEGIN_X` bodies (and
-  every container inside one), bounded same-line splits, and on the legacy path. A planning
-  part inside a `>` quote is kept only when the origin map carries it one byte for one.
-  See `projection.rs` for each part's byte rule.
+- **Source parts (v0.5.14, Rust-only).** `lsdoc::parse_with_source_parts` returns the same
+  blocks as `parse` plus one side table, `ast::SourceParts`; the nodes carry nothing new.
+  Its tables, each in document order and keyed by the span of exactly one returned node:
+  `heads` (`HeadParts`: `heading_prefix`, `marker`, `priority`, `title`) for root
+  `heading` / `bullet`; `checkboxes` (`CheckboxPart`, keyed by the `list` span and the item's
+  pre-order index); `planning` (`PlanningParts`: `keyword`, `timestamp`) for accepted
+  `SCHEDULED:` / `DEADLINE:` / `CLOSED:` timestamps; `literals` (`LiteralParts`: `opener`,
+  `info`, `body`, `closer`) for `src`, `example`, `export`, `comment_block`,
+  `displayed_math`, `custom` and the `#+BEGIN_QUOTE` form of `quote`; and
+  `exact_containers`, the `quote` / `custom` nodes whose body the parser read byte for
+  byte. Lookups (`head`, `checkbox`, `planning`, `literal`, `children_exact`) are binary
+  searches. Every position is a byte range of the input given to the parser. An entry is
+  published only while the parser reads a verbatim slice of that input: nothing inside a
+  `>` quote, list-item content, a de-indented or CRLF `#+BEGIN_X` body, or any container
+  inside one. See `src/source_parts.rs` for each part's byte rule.
 
 ---
 

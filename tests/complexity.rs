@@ -2260,18 +2260,20 @@ fn complexity_gate() {
         .unwrap();
 }
 
-/// Planning stamps on `>`-quote lines, some across a line break: each planning part is carried
-/// through the quote's origin map by `exact_span`, which walks the segments a part covers
-/// from the shared monotone cursor. A per-part re-walk from the body start
-/// would be O(n²).
-fn gt_planning_stamps(n: usize) -> String {
+/// Planning stamps where they are published: paragraph lines (some across a line break),
+/// unindented callout bodies, table cells, and paragraphs ended by a table. A paragraph's
+/// entries go in at its mark, before those of the block that ended it; a per-paragraph shift
+/// of the whole table would be O(n²).
+fn planning_stamps(n: usize) -> String {
     let mut s = String::new();
     for i in 0..n {
-        if i % 3 == 0 {
-            s.push_str("> SCHEDULED: <2026-06-20\n> Sat> DEADLINE: [2026-06-21 Sun]\n");
-        } else {
-            s.push_str("> x CLOSED: <2026-06-20 Sat 10:00 +1w> tail\n");
-        }
+        s.push_str(
+            [
+                "SCHEDULED: <2026-06-20\n Sat> DEADLINE: [2026-06-21 Sun]\n\n",
+                "#+BEGIN_NOTE\nx CLOSED: <2026-06-20 Sat 10:00 +1w> tail\n#+END_NOTE\n",
+                "p SCHEDULED: <2026-06-20 Sat>\n| DEADLINE: <2026-06-21 Sun> | b |\n\n",
+            ][i % 3],
+        );
     }
     s
 }
@@ -2308,12 +2310,42 @@ fn literal_forms(n: usize) -> String {
     s
 }
 
+/// Scan work of the parse that fills the side table.
+fn work_parts(input: &str, fmt: &str) -> u64 {
+    lsdoc::__scan_work_take(); // reset
+    std::mem::forget(lsdoc::parse_with_source_parts(input, fmt));
+    lsdoc::__scan_work_take()
+}
+
+fn assert_linear_parts(label: &str, f: impl Fn(usize) -> String, base: usize, fmt: &str) {
+    const CAP: f64 = 1.6;
+    let q = |n: usize| -> f64 {
+        let s = f(n);
+        work_parts(&s, fmt).max(1) as f64 / s.len().max(1) as f64
+    };
+    let (q1, q2, q4) = (q(base), q(2 * base), q(4 * base));
+    let (r1, r2) = (q2 / q1, q4 / q2);
+    assert!(
+        r1 < CAP && r2 < CAP,
+        "{label} [{fmt} parts]: scan-work/byte {q1:.3} → {q2:.3} → {q4:.3} (base={base}), \
+         growth {r1:.2}×/{r2:.2}× — >{CAP}× means a super-linear part publication"
+    );
+}
+
 #[test]
 fn source_parts_complexity_gate() {
-    assert_linear("literal_forms", literal_forms, 300, "md");
-    assert_linear("literal_forms", literal_forms, 300, "org");
-    assert_linear("gt_planning_stamps", gt_planning_stamps, 300, "md");
-    assert_linear("gt_planning_stamps", gt_planning_stamps, 300, "org");
+    for fmt in ["md", "org"] {
+        assert_linear_parts("literal_forms", literal_forms, 300, fmt);
+        assert_linear_parts("planning_stamps", planning_stamps, 300, fmt);
+        assert_linear_parts("outline_breaks_mixed", outline_breaks_mixed, 1000, fmt);
+        assert_linear_parts("v2_md_heading_lines", v2_md_heading_lines, 1000, fmt);
+    }
+    // The table costs a constant per published entry over the plain parse.
+    for fmt in ["md", "org"] {
+        let s = literal_forms(1200);
+        let (plain, parts) = (work(&s, fmt), work_parts(&s, fmt));
+        assert!(parts >= plain && parts - plain <= 4 * s.len() as u64, "{fmt}: {plain} → {parts}");
+    }
     assert_linear_outline("outline_breaks_mixed", outline_breaks_mixed, 1000, "md");
     assert_linear_outline("outline_breaks_mixed", outline_breaks_mixed, 1000, "org");
     assert_linear_outline(
@@ -2322,6 +2354,27 @@ fn source_parts_complexity_gate() {
         1000,
         "md",
     );
+}
+
+/// Outline mode classifies each line break once: its scan work exceeds the AST parse's by
+/// exactly one unit per recorded break (the record), with or without a front-matter closer.
+/// Before, an unclosed opener's prefix breaks were classified by the close walk, dropped,
+/// and classified again by the root line table.
+#[test]
+fn outline_classifies_each_break_once() {
+    let body = "x\n".repeat(100_000);
+    for input in [format!("---\n{body}"), format!("---\n{body}---\n"), body.clone()] {
+        for fmt in ["md", "org"] {
+            let breaks = lsdoc::parse_outline(&input, fmt).unwrap().breaks.len() as u64;
+            let (ast, outline) = (work(&input, fmt), work_outline(&input, fmt));
+            assert_eq!(
+                outline - ast,
+                breaks,
+                "{fmt} {}…: AST {ast}, outline {outline}, {breaks} breaks",
+                &input[..8]
+            );
+        }
+    }
 }
 
 #[test]

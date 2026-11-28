@@ -1330,8 +1330,6 @@ fn render_html_nested_callout_is_linear_heavy() {
                         span: None,
                     }],
                     span: None,
-                    children_exact_origin: false,
-                    literal: None,
                 };
                 for _ in 1..depth {
                     node = Block::Quote {
@@ -1343,8 +1341,6 @@ fn render_html_nested_callout_is_linear_heavy() {
                             node,
                         ],
                         span: None,
-                        children_exact_origin: false,
-                        literal: None,
                     };
                 }
                 vec![node]

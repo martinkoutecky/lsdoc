@@ -19,7 +19,7 @@
 //! BYTE-SAFETY: all `&str` slicing is at ASCII delimiter / run boundaries or via
 //! `char_indices`, never mid-codepoint.
 
-use crate::projection::{Inline, PlanningParts, Span, Url};
+use crate::projection::{Inline, Span, Url};
 use crate::source_map::OriginSegment;
 use std::ops::Range;
 
@@ -128,7 +128,7 @@ fn plain_fast_path(
         let c = bb[i];
         if allow_tags && fresh && matches!(c, b'S' | b'C' | b'D' | b's' | b'c' | b'd') {
             if let Some((end, mut node)) =
-                parse_keyword_timestamp_with_scan(s, i, base, &mut timestamp_scan)
+                parse_keyword_timestamp_with_scan(s, i, &mut timestamp_scan)
             {
                 push_plain(&mut out, s, base, plain_start, i);
                 crate::projection::set_inline_span(&mut node, Some(Span(base + i, base + end)));
@@ -4858,12 +4858,10 @@ pub(crate) fn parse_angle_timestamp_with_scan(
 
 /// Text-arm timestamp dispatch for S/C/D/s/c/d. This must try `range` before
 /// keyword forms so `SCHEDULED: <a>--<b>` becomes a plain Range, while a missing
-/// second half backtracks to the first keyword timestamp. `base` is the source offset
-/// of `s`, applied to the planning parts.
+/// second half backtracks to the first keyword timestamp.
 pub(crate) fn parse_keyword_timestamp_with_scan(
     s: &str,
     at: usize,
-    base: usize,
     scan: &mut TimestampCloseScan,
 ) -> Option<(usize, Inline)> {
     if !matches!(
@@ -4872,18 +4870,7 @@ pub(crate) fn parse_keyword_timestamp_with_scan(
     ) {
         return None;
     }
-    let (end, mut node) = parse_timestamp_at_with_scan(s, at, scan)?;
-    if let Inline::Timestamp {
-        planning: Some(parts),
-        ..
-    } = &mut node
-    {
-        for part in [&mut parts.keyword, &mut parts.timestamp] {
-            part.0 += base;
-            part.1 += base;
-        }
-    }
-    Some((end, node))
+    parse_timestamp_at_with_scan(s, at, scan)
 }
 
 /// `[...]` timestamp dispatch, used by both Markdown and Org bracket arms after
@@ -4930,9 +4917,9 @@ fn parse_timestamp_at_with_scan(
     }
     let mut general_scan = scan.clone();
     match parse_general_timestamp_at(s, at, &mut general_scan) {
-        Some((end, kind, point, planning)) => {
+        Some((end, kind, point)) => {
             *scan = general_scan;
-            Some((end, timestamp_node(kind, point, planning)))
+            Some((end, timestamp_node(kind, point)))
         }
         None => {
             scan.merge_absence_from(&general_scan);
@@ -4959,11 +4946,11 @@ fn parse_range_at(s: &str, at: usize, scan: &mut TimestampCloseScan) -> Option<(
     };
     i = skip_mldoc_spaces(b, i);
 
-    let (end1, _kind1, start, _) = parse_general_timestamp_at(s, i, &mut range_scan)?;
+    let (end1, _kind1, start) = parse_general_timestamp_at(s, i, &mut range_scan)?;
     if !s.get(end1..).is_some_and(|rest| rest.starts_with("--")) {
         return None;
     }
-    let (end2, _kind2, stop, _) = parse_general_timestamp_at(s, end1 + 2, &mut range_scan)?;
+    let (end2, _kind2, stop) = parse_general_timestamp_at(s, end1 + 2, &mut range_scan)?;
     *scan = range_scan;
     if clock == Some(true) {
         Some((
@@ -4972,7 +4959,6 @@ fn parse_range_at(s: &str, at: usize, scan: &mut TimestampCloseScan) -> Option<(
                 ts: "Clock".to_string(),
                 date: serde_json::json!(["Stopped", { "start": start, "stop": stop }]),
                 span: None,
-                planning: None,
             },
         ))
     } else {
@@ -4982,35 +4968,32 @@ fn parse_range_at(s: &str, at: usize, scan: &mut TimestampCloseScan) -> Option<(
                 ts: "Range".to_string(),
                 date: serde_json::json!({ "start": start, "stop": stop }),
                 span: None,
-                planning: None,
             },
         ))
     }
 }
 
-/// The stamp's end, kind and point, and for a planning keyword (`SCHEDULED:`, `DEADLINE:`,
-/// `CLOSED:`) the keyword and stamp bytes in `s`.
 fn parse_general_timestamp_at(
     s: &str,
     at: usize,
     scan: &mut TimestampCloseScan,
-) -> Option<(usize, TimestampKind, serde_json::Value, Option<PlanningParts>)> {
+) -> Option<(usize, TimestampKind, serde_json::Value)> {
     let b = s.as_bytes();
     let i = skip_mldoc_spaces(b, at);
     let c = *b.get(i)?;
     match c.to_ascii_uppercase() {
         b'<' => parse_date_time_at(s, i, b'<', b'>', true, scan)
-            .map(|(end, point)| (end, TimestampKind::Date, point, None)),
+            .map(|(end, point)| (end, TimestampKind::Date, point)),
         b'[' => parse_date_time_at(s, i, b'[', b']', false, scan)
-            .map(|(end, point)| (end, TimestampKind::Date, point, None)),
-        b'S' => parse_keyword_body(s, i, i + 1, b"CHEDULED:", TimestampKind::Scheduled, scan),
-        b'D' => parse_keyword_body(s, i, i + 1, b"EADLINE:", TimestampKind::Deadline, scan),
+            .map(|(end, point)| (end, TimestampKind::Date, point)),
+        b'S' => parse_keyword_body(s, i + 1, b"CHEDULED:", TimestampKind::Scheduled, scan),
+        b'D' => parse_keyword_body(s, i + 1, b"EADLINE:", TimestampKind::Deadline, scan),
         b'C' => {
             let rest = i + 1;
             if b.get(rest..rest + 3) == Some(b"LOS") {
-                parse_keyword_body(s, i, rest + 3, b"ED:", TimestampKind::Closed, scan)
+                parse_keyword_body(s, rest + 3, b"ED:", TimestampKind::Closed, scan)
             } else if b.get(rest..rest + 3) == Some(b"LOC") {
-                parse_keyword_body(s, i, rest + 3, b"K:", TimestampKind::Clock, scan)
+                parse_keyword_body(s, rest + 3, b"K:", TimestampKind::Clock, scan)
             } else {
                 None
             }
@@ -5021,28 +5004,24 @@ fn parse_general_timestamp_at(
 
 fn parse_keyword_body(
     s: &str,
-    keyword_at: usize,
     rest_at: usize,
     rest: &[u8],
     kind: TimestampKind,
     scan: &mut TimestampCloseScan,
-) -> Option<(usize, TimestampKind, serde_json::Value, Option<PlanningParts>)> {
+) -> Option<(usize, TimestampKind, serde_json::Value)> {
     let b = s.as_bytes();
     if !ascii_ci_starts_with(b, rest_at, rest) {
         return None;
     }
     let after_keyword = rest_at + rest.len();
     let opener = take_mldoc_ws1(b, after_keyword)?;
-    let (end, point) = match b.get(opener).copied()? {
-        b'<' => parse_date_time_at(s, opener, b'<', b'>', true, scan)?,
-        b'[' => parse_date_time_at(s, opener, b'[', b']', false, scan)?,
-        _ => return None,
-    };
-    let planning = (kind != TimestampKind::Clock).then_some(PlanningParts {
-        keyword: Span(keyword_at, after_keyword),
-        timestamp: Span(opener, end),
-    });
-    Some((end, kind, point, planning))
+    match b.get(opener).copied()? {
+        b'<' => parse_date_time_at(s, opener, b'<', b'>', true, scan)
+            .map(|(end, point)| (end, kind, point)),
+        b'[' => parse_date_time_at(s, opener, b'[', b']', false, scan)
+            .map(|(end, point)| (end, kind, point)),
+        _ => None,
+    }
 }
 
 /// Port of mldoc `date_time close_char ~active typ`
@@ -5133,11 +5112,7 @@ fn timestamp_body_has_close(s: &str, at: usize, close: u8, scan: &mut TimestampC
     boundary < b.len() && b[boundary] == close
 }
 
-fn timestamp_node(
-    kind: TimestampKind,
-    point: serde_json::Value,
-    planning: Option<PlanningParts>,
-) -> Inline {
+fn timestamp_node(kind: TimestampKind, point: serde_json::Value) -> Inline {
     let date = if kind == TimestampKind::Clock {
         serde_json::json!(["Started", point])
     } else {
@@ -5148,7 +5123,6 @@ fn timestamp_node(
         ts: kind.label().to_string(),
         date,
         span: None,
-        planning,
     }
 }
 
@@ -5182,7 +5156,7 @@ fn timestamp_point(
 }
 
 #[inline]
-fn is_mldoc_timestamp_space(c: u8) -> bool {
+pub(crate) fn is_mldoc_timestamp_space(c: u8) -> bool {
     matches!(c, b' ' | b'\t' | 0x1a | 0x0c)
 }
 
@@ -5560,28 +5534,11 @@ mod plain_fast_path_tests {
         }
     }
 
-    trait WithPlanning {
-        fn with_planning(self, keyword: Span, stamp: Span) -> Inline;
-    }
-
-    impl WithPlanning for Inline {
-        fn with_planning(mut self, keyword: Span, stamp: Span) -> Inline {
-            if let Inline::Timestamp { planning, .. } = &mut self {
-                *planning = Some(crate::projection::PlanningParts {
-                    keyword,
-                    timestamp: stamp,
-                });
-            }
-            self
-        }
-    }
-
     fn timestamp(kind: &str, date: serde_json::Value, start: usize, end: usize) -> Inline {
         Inline::Timestamp {
             ts: kind.to_string(),
             date,
             span: Some(Span(start, end)),
-            planning: None,
         }
     }
 
@@ -6121,8 +6078,7 @@ mod plain_fast_path_tests {
                     }),
                     2,
                     29,
-                )
-                .with_planning(Span(2, 12), Span(13, 29)),
+                ),
             ])
         );
     }

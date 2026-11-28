@@ -37,6 +37,14 @@ pub(crate) fn parse_blocks(input: &str, format: &str) -> Vec<ast::Block> {
         .unwrap_or_else(|| panic!("lsdoc v2 parser does not yet own {format:?} input"))
 }
 
+pub(crate) fn parse_blocks_with_parts(
+    input: &str,
+    format: &str,
+) -> (Vec<ast::Block>, ast::SourceParts) {
+    block::try_parse_with_parts(input, format)
+        .unwrap_or_else(|| panic!("lsdoc v2 parser does not yet own {format:?} input"))
+}
+
 // Keep every public AST path on the same code-generated entry. Without this
 // boundary, release LTO can place `parse` and `parse_format` on materially
 // different wrapper paths even though both invoke the same parser machine.

@@ -42,6 +42,7 @@ pub(crate) mod refs;
 pub mod render;
 pub(crate) mod resolver;
 pub(crate) mod source_map;
+pub(crate) mod source_parts;
 pub(crate) mod v2;
 
 /// The render contract: the stable, `serde`-serializable AST. **This IS lsdoc's AST**
@@ -67,8 +68,11 @@ pub(crate) mod v2;
 /// - [`Inline::Email`](ast::Inline)`.text` — mldoc's address record.
 pub mod ast {
     pub use crate::projection::{
-        Align, Block, DrawerSpan, EntrySpan, EntrySyntax, HeadParts, Inline, ListItem,
-        LiteralParts, PlanningParts, Projection, Refs, Span, Url,
+        Align, Block, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem, Projection, Refs,
+        Span, Url,
+    };
+    pub use crate::source_parts::{
+        CheckboxPart, HeadParts, LiteralParts, PlanningParts, SourceParts,
     };
 }
 
@@ -85,6 +89,15 @@ use projection::Projection;
 /// anything else is Markdown. Equivalent to [`parse_format`]`(…).blocks`.
 pub fn parse(input: &str, format: &str) -> Vec<ast::Block> {
     v2::parse_blocks(input, if format == "org" { "org" } else { "md" })
+}
+
+/// [`parse`], plus where the parts it recognised are in `input`: head parts, list-item
+/// checkboxes, planning stamps, delimited-literal parts and the containers whose children
+/// keep input coordinates. Every entry is keyed by the span of one node of the returned
+/// blocks, and only text the parser read byte for byte has entries (see
+/// [`ast::SourceParts`]). The blocks equal [`parse`]'s.
+pub fn parse_with_source_parts(input: &str, format: &str) -> (Vec<ast::Block>, ast::SourceParts) {
+    v2::parse_blocks_with_parts(input, if format == "org" { "org" } else { "md" })
 }
 
 /// Parse the document once and return its parser-accepted document-root outline

@@ -1128,7 +1128,6 @@ fn dispatch_org_line<'a>(
                 priority,
                 htags: vec![],
                 span: Some(Span(line_start, content_off)),
-                head: None,
             });
             // markdown ```/~~~ fence → Src (the closer is `< hi`, ensured by the predicate).
             if let Some((_fchar, frun)) = fence_marker(content) {
@@ -1145,7 +1144,6 @@ fn dispatch_org_line<'a>(
                         lang,
                         code,
                         span: Some(Span(content_off, lines[close].end)),
-                        literal: None,
                     });
                     *absorb = true;
                     return Step::Next(close + 1);
@@ -1187,7 +1185,6 @@ fn dispatch_org_line<'a>(
             priority,
             htags,
             span: Some(Span(line_start, line_end)),
-            head: None,
         });
         *absorb = false;
         // mldoc quirk: an empty-title headline with trailing whitespace begins a paragraph
@@ -1344,7 +1341,6 @@ fn dispatch_org_line<'a>(
                     lang,
                     code,
                     span: Some(Span(line_start, lines[close].end)),
-                    literal: None,
                 });
                 *absorb = true;
                 return Step::Next(close + 1);
@@ -1388,7 +1384,6 @@ fn dispatch_org_line<'a>(
                             lang,
                             code: inner,
                             span: Some(Span(line_start, lines[close].end)),
-                            literal: None,
                         });
                         *absorb = true;
                         return Step::Next(close + 1);
@@ -1414,7 +1409,6 @@ fn dispatch_org_line<'a>(
                         out.push(Block::Example {
                             code: inner,
                             span: Some(Span(line_start, lines[close].end)),
-                            literal: None,
                         });
                         *absorb = true;
                         return Step::Next(close + 1);
@@ -1443,7 +1437,6 @@ fn dispatch_org_line<'a>(
                             options,
                             content,
                             span: Some(Span(line_start, lines[close].end)),
-                            literal: None,
                         });
                         *absorb = true;
                         return Step::Next(close + 1);
@@ -1468,7 +1461,6 @@ fn dispatch_org_line<'a>(
                         out.push(Block::CommentBlock {
                             content: block_code_texts(&texts),
                             span: Some(Span(line_start, lines[close].end)),
-                            literal: None,
                         });
                         *absorb = true;
                         return Step::Next(close + 1);
@@ -1547,7 +1539,6 @@ fn dispatch_org_line<'a>(
         out.push(Block::Example {
             code,
             span: Some(Span(lines[start].start, lines[ni - 1].end)),
-            literal: None,
         });
         *absorb = true;
         return Step::Next(ni);
@@ -1608,7 +1599,6 @@ fn dispatch_org_line<'a>(
             out.push(Block::DisplayedMath {
                 text: cap.text,
                 span: Some(Span(cap.span_start, cap.span_end)),
-                literal: None,
             });
             *absorb = false;
             captured = true;
@@ -3421,7 +3411,6 @@ fn collect_list(
             items: vec![],
             name: vec![],
             checkbox: marker.checkbox,
-            checkbox_span: None,
         });
         flat_boundaries.push(boundary_before);
         *origin_cursor = item_origin_cursor;
