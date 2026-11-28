@@ -1,9 +1,9 @@
-//! The side table of source parts (`lsdoc::parse_with_source_parts`): head parts, list-item
-//! checkboxes, planning stamps, delimited-literal parts and the containers whose children
-//! keep input coordinates. Every assertion runs on the unstripped public parse, in the
-//! coordinates of the input given to the parser.
+//! Source parts (`lsdoc::parse_with_source_parts`): head parts, list-item checkboxes,
+//! planning stamps, delimited-literal parts and whether a container's children keep input
+//! positions, each a field of the node it describes. Every assertion runs on the unstripped
+//! public parse, in the coordinates of the input given to the parser.
 
-use lsdoc::ast::{Block, HeadParts, Inline, ListItem, LiteralParts, SourceParts, Span};
+use lsdoc::ast::{Block, ContainerParts, HeadParts, Inline, ListItem, LiteralParts, PlanningParts, Span};
 use lsdoc::{LineBreak, LineBreakKind};
 
 fn sp(a: usize, b: usize) -> Span {
@@ -18,19 +18,150 @@ fn slice(input: &str, s: Span) -> &str {
     &input[s.0..s.1]
 }
 
-fn parse(input: &str, format: &str) -> (Vec<Block>, SourceParts) {
-    let (blocks, parts) = lsdoc::parse_with_source_parts(input, format);
-    assert_eq!(blocks, lsdoc::parse(input, format), "{input:?}: the blocks are parse()'s");
+/// Every part of one tree in document order (a pre-order walk), each with its node's span.
+#[derive(Debug, Default)]
+struct Parts {
+    heads: Vec<(Span, HeadParts)>,
+    checkboxes: Vec<Span>,
+    planning: Vec<(Span, PlanningParts)>,
+    literals: Vec<(Span, LiteralParts)>,
+    exact_containers: Vec<Span>,
+}
+
+fn literal_of(block: &Block) -> Option<LiteralParts> {
+    match block {
+        Block::Src { literal, .. }
+        | Block::Example { literal, .. }
+        | Block::Export { literal, .. }
+        | Block::CommentBlock { literal, .. }
+        | Block::DisplayedMath { literal, .. } => literal.as_deref().copied(),
+        Block::Quote { container, .. } | Block::Custom { container, .. } => container.as_ref().map(|c| c.literal),
+        _ => None,
+    }
+}
+
+fn container_of(block: &Block) -> Option<ContainerParts> {
+    match block {
+        Block::Quote { container, .. } | Block::Custom { container, .. } => container.as_deref().copied(),
+        _ => None,
+    }
+}
+
+impl Parts {
+    fn of(blocks: &[Block]) -> Parts {
+        let mut p = Parts::default();
+        p.blocks(blocks);
+        p
+    }
+
+    fn blocks(&mut self, blocks: &[Block]) {
+        for block in blocks {
+            self.block(block);
+        }
+    }
+
+    fn block(&mut self, block: &Block) {
+        {
+            let span = block_span(block).unwrap_or(Span(usize::MAX, usize::MAX));
+            if let Block::Heading { head: Some(h), .. } | Block::Bullet { head: Some(h), .. } = block {
+                self.heads.push((span, **h));
+            }
+            if let Some(l) = literal_of(block) {
+                self.literals.push((span, l));
+            }
+            if container_of(block).is_some_and(|c| c.children_exact) {
+                self.exact_containers.push(span);
+            }
+            let mut stamps = Vec::new();
+            block_inlines(block, &mut stamps);
+            self.stamps(&stamps);
+            match block {
+                Block::Quote { children, .. } | Block::Custom { children, .. } => self.blocks(children),
+                Block::List { items, .. } => self.items(items),
+                _ => {}
+            }
+        }
+    }
+
+    fn items(&mut self, items: &[ListItem]) {
+        for item in items {
+            if let Some(c) = &item.checkbox_span {
+                self.checkboxes.push(**c);
+            }
+            let mut stamps = Vec::new();
+            collect_inlines(&item.name, &mut stamps);
+            self.stamps(&stamps);
+            self.blocks(&item.content);
+            self.items(&item.items);
+        }
+    }
+
+    fn stamps(&mut self, stamps: &[&Inline]) {
+        for stamp in stamps {
+            if let Inline::Timestamp { span, planning: Some(p), .. } = stamp {
+                self.planning.push((span.unwrap_or(Span(usize::MAX, usize::MAX)), **p));
+            }
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.heads.is_empty()
+            && self.checkboxes.is_empty()
+            && self.planning.is_empty()
+            && self.literals.is_empty()
+            && self.exact_containers.is_empty()
+    }
+
+    fn head(&self, span: Span) -> Option<&HeadParts> {
+        self.heads.iter().find(|(s, _)| *s == span).map(|(_, h)| h)
+    }
+
+    fn children_exact(&self, span: Span) -> bool {
+        self.exact_containers.contains(&span)
+    }
+
+    fn heads(&self) -> &[(Span, HeadParts)] {
+        &self.heads
+    }
+
+    fn plannings(&self) -> &[(Span, PlanningParts)] {
+        &self.planning
+    }
+
+    fn literals(&self) -> &[(Span, LiteralParts)] {
+        &self.literals
+    }
+
+    fn exact_containers(&self) -> &[Span] {
+        &self.exact_containers
+    }
+}
+
+/// The parse with parts; its blocks are `parse()`'s apart from the part fields, and
+/// `parse()` itself carries no part.
+fn parse(input: &str, format: &str) -> (Vec<Block>, Parts) {
+    let blocks = lsdoc::parse_with_source_parts(input, format);
+    let plain = lsdoc::parse(input, format);
+    assert_eq!(
+        lsdoc::blocks_to_json(&blocks).unwrap(),
+        lsdoc::blocks_to_json(&plain).unwrap(),
+        "{input:?}: the blocks are parse()'s"
+    );
+    let none = Parts::of(&plain);
+    assert!(none.is_empty(), "{input:?}: parse() carries parts {none:?}");
+    let parts = Parts::of(&blocks);
     (blocks, parts)
 }
 
-// ---- Node sizes: the parts are not in the nodes. ----
+// ---- Node sizes: a node without parts pays at most one pointer. ----
 
 #[test]
-fn node_sizes_are_masters() {
-    // `master` (0b498d3) on x86_64: Block 144, ListItem 88, Inline 176 bytes.
-    assert_eq!(std::mem::size_of::<Block>(), 144);
-    assert_eq!(std::mem::size_of::<ListItem>(), 88);
+fn node_sizes() {
+    // Before parts (0b498d3) on x86_64: Block 144, ListItem 88, Inline 176 bytes. A heading's
+    // pointer makes `Heading` as large as `Directive`, so the tag no longer hides in a
+    // niche (+8); a timestamp's pointer fits in the space `Inline` already takes.
+    assert_eq!(std::mem::size_of::<Block>(), 152);
+    assert_eq!(std::mem::size_of::<ListItem>(), 96);
     assert_eq!(std::mem::size_of::<Inline>(), 176);
 }
 
@@ -137,29 +268,26 @@ fn head_parts_only_at_the_root() {
 // ---- Checkboxes. ----
 
 /// Every list item reachable through lists and containers (not item content), with its
-/// published checkbox.
+/// checkbox span.
 fn checkboxes(input: &str, format: &str) -> Vec<(Option<bool>, Option<Span>)> {
-    fn items(list: Span, level: &[ListItem], parts: &SourceParts, k: &mut usize, out: &mut Vec<(Option<bool>, Option<Span>)>) {
+    fn items(level: &[ListItem], out: &mut Vec<(Option<bool>, Option<Span>)>) {
         for item in level {
-            out.push((item.checkbox, parts.checkbox(list, *k)));
-            *k += 1;
-            items(list, &item.items, parts, k, out);
+            out.push((item.checkbox, item.checkbox_span.as_deref().copied()));
+            items(&item.items, out);
         }
     }
-    fn walk(blocks: &[Block], parts: &SourceParts, out: &mut Vec<(Option<bool>, Option<Span>)>) {
+    fn walk(blocks: &[Block], out: &mut Vec<(Option<bool>, Option<Span>)>) {
         for block in blocks {
             match block {
-                Block::List { items: it, span } => {
-                    items(span.unwrap_or(Span(usize::MAX, usize::MAX)), it, parts, &mut 0, out)
-                }
-                Block::Quote { children, .. } | Block::Custom { children, .. } => walk(children, parts, out),
+                Block::List { items: it, .. } => items(it, out),
+                Block::Quote { children, .. } | Block::Custom { children, .. } => walk(children, out),
                 _ => {}
             }
         }
     }
-    let (blocks, parts) = parse(input, format);
+    let (blocks, _) = parse(input, format);
     let mut out = Vec::new();
-    walk(&blocks, &parts, &mut out);
+    walk(&blocks, &mut out);
     out
 }
 
@@ -242,14 +370,14 @@ fn exactness_follows_the_text_the_body_parse_reads() {
                 let input = format!("#+BEGIN_{name}\n{list} x\n#+END_{name}\n");
                 let (blocks, parts) = parse(&input, format);
                 let ctx = format!("{format} {input:?}: {blocks:?} {parts:?}");
-                let [Block::Quote { children, span: Some(span) } | Block::Custom { children, span: Some(span), .. }] = &blocks[..] else {
+                let [Block::Quote { children, span: Some(span), .. } | Block::Custom { children, span: Some(span), .. }] = &blocks[..] else {
                     panic!("{ctx}")
                 };
-                let [Block::List { span: Some(list_span), items }] = &children[..] else { panic!("{ctx}") };
+                let [Block::List { items, .. }] = &children[..] else { panic!("{ctx}") };
                 assert!(parts.children_exact(*span), "{ctx}");
-                let c = parts.checkbox(*list_span, 0).expect("checkbox");
+                let c = *items[0].checkbox_span.as_deref().expect("checkbox");
                 assert_eq!(slice(&input, c).to_ascii_lowercase(), list[list.len() - 3..].to_ascii_lowercase(), "{ctx}");
-                // The item's paragraph has a body-local span; no entry is keyed inside.
+                // The item's paragraph has a body-local span; nothing inside carries parts.
                 assert_eq!(parts.plannings().len() + parts.heads().len(), 0, "{ctx}");
                 assert_eq!(parts.literals().len(), 1, "{ctx}");
                 assert!(matches!(items[0].content[..], [Block::Paragraph { .. }]), "{ctx}");
@@ -267,7 +395,7 @@ fn exactness_follows_the_text_the_body_parse_reads() {
     }
 }
 
-// ---- The break table (each break classified once). ----
+// ---- The break table. ----
 
 fn breaks(input: &str, format: &str) -> Vec<(usize, LineBreakKind)> {
     lsdoc::parse_outline(input, format)
@@ -394,8 +522,8 @@ fn literal_at(input: &str, format: &str, path: &[usize]) -> Option<LiteralParts>
             level = children;
         }
     }
-    let span = block_span(block.unwrap()).unwrap_or_else(|| panic!("{input:?}: {blocks:?}"));
-    parts.literal(span).copied()
+    let _ = parts;
+    literal_of(block.unwrap_or_else(|| panic!("{input:?}: {blocks:?}")))
 }
 
 fn lit(opener: (usize, usize), info: Option<(usize, usize)>, body: (usize, usize), closer: (usize, usize)) -> Option<LiteralParts> {
@@ -481,8 +609,8 @@ fn literals_after_a_block_prefix() {
                 let input = format!("{prefix}{body}");
                 let (blocks, parts) = parse(&input, format);
                 let ctx = format!("{format} {input:?}: {blocks:?} {parts:?}");
-                let span = blocks.iter().skip(1).find_map(block_span).expect(&ctx);
-                let l = parts.literal(span).expect(&ctx);
+                let block = blocks.iter().skip(1).find(|b| block_span(b).is_some()).expect(&ctx);
+                let l = literal_of(block).expect(&ctx);
                 assert_eq!(l.opener.0, prefix.len(), "{ctx}");
                 assert_eq!(slice(&input, l.opener), opener, "{ctx}");
                 assert_eq!(slice(&input, l.closer), closer, "{ctx}");
@@ -491,22 +619,148 @@ fn literals_after_a_block_prefix() {
         // Two math nodes then a tail: both have parts.
         let input = format!("{} $$x$$ $$y$$ tail\n", prefixes[0].trim_end());
         let (blocks, parts) = parse(&input, format);
-        let math: Vec<Span> = blocks
-            .iter()
-            .filter_map(|b| match b {
-                Block::DisplayedMath { span: Some(s), .. } => Some(*s),
-                _ => None,
-            })
-            .collect();
+        let math: Vec<&Block> = blocks.iter().filter(|b| matches!(b, Block::DisplayedMath { .. })).collect();
         assert_eq!(math.len(), 2, "{blocks:?}");
-        for s in math {
-            let l = parts.literal(s).unwrap_or_else(|| panic!("{input:?} {blocks:?} {parts:?}"));
+        for b in math {
+            let l = literal_of(b).unwrap_or_else(|| panic!("{input:?} {blocks:?} {parts:?}"));
             assert_eq!((slice(&input, l.opener), slice(&input, l.closer)), ("$$", "$$"));
         }
     }
 }
 
-// ---- Generated inputs: parts are published only in input coordinates. ----
+
+// ---- One exactness rule for the fast frame and the fallback. ----
+
+/// Whether each `#+BEGIN_X` container in the tree, in pre-order, has exact children.
+fn exactness(blocks: &[Block], out: &mut Vec<bool>) {
+    for block in blocks {
+        if let Some(c) = container_of(block) {
+            out.push(c.children_exact);
+        }
+        if let Block::Quote { children, .. } | Block::Custom { children, .. } = block {
+            exactness(children, out);
+        }
+    }
+}
+
+#[test]
+fn an_empty_inner_body_is_exact_on_both_paths() {
+    // The fence sends the outer body through the fallback; without it the frame reads it.
+    for format in ["md", "org"] {
+        for inner in ["QUOTE", "NOTE"] {
+            for indent in ["", "  "] {
+                let fast = format!("#+BEGIN_A
+{indent}#+BEGIN_{inner}
+{indent}#+END_{inner}
+#+END_A
+");
+                let fallback = format!("#+BEGIN_A
+{indent}#+BEGIN_{inner}
+{indent}#+END_{inner}
+```
+x
+```
+#+END_A
+");
+                for input in [&fast, &fallback] {
+                    let (blocks, _) = parse(input, format);
+                    let mut e = Vec::new();
+                    exactness(&blocks, &mut e);
+                    let want = if indent.is_empty() { vec![true, true] } else { vec![false] };
+                    assert_eq!(e, want, "{format} {input:?}: {blocks:?}");
+                }
+            }
+        }
+    }
+}
+
+// ---- Planning wherever the text is read verbatim. ----
+
+#[test]
+fn planning_after_a_block_prefix_in_a_callout_body() {
+    let stamp = "SCHEDULED: <2026-01-01 Thu>";
+    for (format, prefixes) in [("md", &["# ", "## ", "- ", "- TODO "][..]), ("org", &["* ", "** TODO "][..])] {
+        for prefix in prefixes {
+            let input = format!("#+BEGIN_NOTE\n{prefix}{stamp}\n#+END_NOTE\n");
+            let at = input.find("SCHEDULED").unwrap();
+            assert_eq!(
+                plannings(&input, format),
+                vec![(sp(at, at + 10), sp(at + 11, at + 27))],
+                "{format} {input:?}: {:?}",
+                lsdoc::parse_with_source_parts(&input, format)
+            );
+        }
+    }
+}
+
+#[test]
+fn planning_on_a_definition_term() {
+    let stamp = "DEADLINE: <2026-01-02 Fri>";
+    for input in [
+        format!("term {stamp}\n: def\n"),
+        format!("#+BEGIN_NOTE\nterm {stamp}\n: def\n#+END_NOTE\n"),
+    ] {
+        let (blocks, _) = parse(&input, "md");
+        let mut lists = Vec::new();
+        fn find<'a>(blocks: &'a [Block], out: &mut Vec<&'a ListItem>) {
+            for b in blocks {
+                match b {
+                    Block::List { items, .. } => out.extend(items),
+                    Block::Quote { children, .. } | Block::Custom { children, .. } => find(children, out),
+                    _ => {}
+                }
+            }
+        }
+        find(&blocks, &mut lists);
+        assert!(!lists.is_empty() && !lists[0].name.is_empty(), "{input:?}: {blocks:?}");
+        let at = input.find("DEADLINE").unwrap();
+        assert_eq!(plannings(&input, "md"), vec![(sp(at, at + 9), sp(at + 10, at + 26))], "{input:?}: {blocks:?}");
+    }
+}
+
+#[test]
+fn entries_without_parts_carry_none() {
+    let input = "SCHEDULED: <2026-01-01 Thu>\n# h\n+ [x] i\n```\nx\n```\n#+BEGIN_NOTE\nx\n#+END_NOTE\n";
+    for format in ["md", "org"] {
+        let legacy = lsdoc::__parse_format_legacy(input, format).blocks;
+        assert!(Parts::of(&legacy).is_empty(), "{format}: {legacy:?}");
+        let projected = lsdoc::parse_format(input, format).blocks;
+        assert!(Parts::of(&projected).is_empty(), "{format}: {projected:?}");
+        let mut stamps = Vec::new();
+        let inline = lsdoc::inline(input, format);
+        collect_inlines(&inline, &mut stamps);
+        assert!(!stamps.is_empty() && stamps.iter().all(|s| matches!(s, Inline::Timestamp { planning: None, .. })));
+    }
+}
+
+// ---- One node, one set of parts. ----
+
+/// The same literal at the root and in a list item's re-bulleted content: the root one
+/// has parts, the item's has none, and neither takes the other's.
+#[test]
+fn the_same_literal_at_the_root_and_in_an_item() {
+    for (format, input) in [
+        ("md", "$$x$$tail\n+ $$z$$\n"),
+        ("md", "$$x$$\n* $$x$$\n"),
+        ("md", "```\nx\n```\n* i\n  ```\n  x\n  ```\n"),
+        ("org", "#+BEGIN_SRC c\nx\n#+END_SRC\n- i\n  #+BEGIN_SRC c\n  x\n  #+END_SRC\n"),
+        ("org", "$$x$$\n+ $$x$$\n"),
+    ] {
+        let (blocks, parts) = parse(input, format);
+        let ctx = format!("{format} {input:?}: {blocks:?}");
+        let root = blocks.iter().find(|b| literal_of(b).is_some()).expect(&ctx);
+        let l = literal_of(root).unwrap();
+        assert_eq!(l.opener.0, 0, "{ctx}");
+        assert_eq!(parts.literals().len(), 1, "{ctx}");
+        let Some(Block::List { items, .. }) = blocks.iter().find(|b| matches!(b, Block::List { .. })) else { panic!("{ctx}") };
+        let mut all = Parts::default();
+        for item in items {
+            all.blocks(&item.content);
+        }
+        assert!(all.literals().is_empty(), "{ctx}");
+    }
+}
+// ---- Generated inputs: parts are input positions, on every node read verbatim. ----
 
 const MARKERS: &[&str] = &[
     "TODO", "DOING", "WAITING", "WAIT", "DONE", "CANCELED", "CANCELLED", "STARTED", "IN-PROGRESS",
@@ -541,29 +795,18 @@ fn block_span(block: &Block) -> Option<Span> {
     }
 }
 
-fn has_literal_kind(block: &Block) -> bool {
-    matches!(
-        block,
-        Block::Src { .. }
-            | Block::Example { .. }
-            | Block::Export { .. }
-            | Block::CommentBlock { .. }
-            | Block::DisplayedMath { .. }
-            | Block::Quote { .. }
-            | Block::Custom { .. }
-    )
-}
-
-/// The nodes of one parse, split by whether the text the parser read for them is a verbatim
-/// slice of the input according to the table (`exact`) or rebuilt (`rebuilt`).
+/// The nodes of one parse whose text the parser read verbatim (`exact`, walked through
+/// containers whose children are exact), and the rest (`rebuilt`).
 #[derive(Default)]
 struct Nodes<'a> {
     exact_blocks: Vec<(&'a Block, bool)>, // (block, at the root)
     rebuilt_blocks: Vec<&'a Block>,
-    exact_stamps: Vec<&'a Inline>,
+    /// (stamp, whether its text must carry planning: verbatim text the inline parse read
+    /// as one run of input bytes).
+    exact_stamps: Vec<(&'a Inline, bool)>,
     rebuilt_stamps: Vec<&'a Inline>,
-    /// (list span, pre-order items) of exact lists.
-    lists: Vec<(Span, Vec<&'a ListItem>)>,
+    exact_items: Vec<&'a ListItem>,
+    rebuilt_items: Vec<&'a ListItem>,
 }
 
 fn collect_inlines<'a>(inlines: &'a [Inline], out: &mut Vec<&'a Inline>) {
@@ -600,21 +843,26 @@ fn block_inlines<'a>(block: &'a Block, out: &mut Vec<&'a Inline>) {
     }
 }
 
-fn walk<'a>(blocks: &'a [Block], exact: bool, root: bool, parts: &SourceParts, n: &mut Nodes<'a>) {
+fn walk<'a>(input: &str, blocks: &'a [Block], exact: bool, root: bool, n: &mut Nodes<'a>) {
     for block in blocks {
+        let mut stamps = Vec::new();
+        block_inlines(block, &mut stamps);
         if exact {
             n.exact_blocks.push((block, root));
-            block_inlines(block, &mut n.exact_stamps);
+            // A paragraph whose lines end in CR or CRLF is parsed from rebuilt text.
+            let whole = !matches!(block, Block::Paragraph { .. })
+                || block_span(block).is_some_and(|s| !slice(input, s).contains('\r'));
+            n.exact_stamps.extend(stamps.into_iter().map(|s| (s, whole)));
         } else {
             n.rebuilt_blocks.push(block);
-            block_inlines(block, &mut n.rebuilt_stamps);
+            n.rebuilt_stamps.extend(stamps);
         }
         match block {
-            Block::Quote { children, span } | Block::Custom { children, span, .. } => {
-                let inner = exact && span.is_some_and(|s| parts.children_exact(s));
-                walk(children, inner, false, parts, n);
+            Block::Quote { children, container, .. } | Block::Custom { children, container, .. } => {
+                let inner = exact && container.as_ref().is_some_and(|c| c.children_exact);
+                walk(input, children, inner, false, n);
             }
-            Block::List { items, span } => {
+            Block::List { items, .. } => {
                 fn pre<'a>(items: &'a [ListItem], out: &mut Vec<&'a ListItem>) {
                     for item in items {
                         out.push(item);
@@ -623,14 +871,18 @@ fn walk<'a>(blocks: &'a [Block], exact: bool, root: bool, parts: &SourceParts, n
                 }
                 let mut flat = Vec::new();
                 pre(items, &mut flat);
-                for item in &flat {
-                    // Item content and names are a reparse of re-bulleted text.
-                    walk(&item.content, false, false, parts, n);
-                    collect_inlines(&item.name, &mut n.rebuilt_stamps);
-                }
-                if exact {
-                    if let Some(span) = span {
-                        n.lists.push((*span, flat));
+                for item in flat {
+                    // Item content is a reparse of re-bulleted text; a definition term is
+                    // read where it stands.
+                    walk(input, &item.content, false, false, n);
+                    let mut stamps = Vec::new();
+                    collect_inlines(&item.name, &mut stamps);
+                    if exact {
+                        n.exact_items.push(item);
+                        n.exact_stamps.extend(stamps.into_iter().map(|s| (s, true)));
+                    } else {
+                        n.rebuilt_items.push(item);
+                        n.rebuilt_stamps.extend(stamps);
                     }
                 }
             }
@@ -730,71 +982,94 @@ struct Counts {
     planning: usize,
     literals: usize,
     exact: usize,
+    definitions: usize,
 }
 
-/// The publication rule on one input: every entry is keyed by exactly one node of its kind whose text the
-/// parser read verbatim, none by a node in rebuilt text, and every entry's positions re-read
-/// in the input as what the part says. Root heads and closed literals in verbatim text are
-/// all published.
+fn head_field(block: &Block) -> Option<&HeadParts> {
+    match block {
+        Block::Heading { head, .. } | Block::Bullet { head, .. } => head.as_deref(),
+        _ => None,
+    }
+}
+
+fn is_planning(ts: &str) -> bool {
+    matches!(ts, "Scheduled" | "Deadline" | "Closed")
+}
+
+/// The rule on one input: a part is present only on a node whose text the parser read
+/// verbatim (heads only at the root), re-reads in the input as what the part says, and is
+/// present on every root head, closed literal, `#+BEGIN_X` container, checkbox and planning
+/// stamp in verbatim text.
 fn check_input(input: &str, format: &str, c: &mut Counts) {
     let Some(_) = lsdoc::__try_parse_format_v2(input, format) else { return };
-    let (blocks, parts) = lsdoc::parse_with_source_parts(input, format);
+    let (blocks, _) = parse(input, format);
     let ctx = format!("{format} {input:?}");
     let mut n = Nodes::default();
-    walk(&blocks, true, true, &parts, &mut n);
-    let count = |pred: &dyn Fn(&Block) -> bool, key: Span| {
-        let exact = n.exact_blocks.iter().filter(|(b, _)| pred(b) && block_span(b) == Some(key)).count();
-        let rebuilt = n.rebuilt_blocks.iter().filter(|b| pred(b) && block_span(b) == Some(key)).count();
-        (exact, rebuilt)
-    };
+    walk(input, &blocks, true, true, &mut n);
+    // Soundness: nothing in rebuilt text carries parts.
+    let mut none = Parts::default();
+    for block in &n.rebuilt_blocks {
+        none.block(block);
+    }
+    assert!(none.is_empty(), "{ctx}: parts in rebuilt text {none:?}");
+    for item in &n.rebuilt_items {
+        assert!(item.checkbox_span.is_none(), "{ctx}: checkbox in rebuilt text");
+    }
+    for stamp in &n.rebuilt_stamps {
+        assert!(matches!(stamp, Inline::Timestamp { planning: None, .. }), "{ctx}: planning in rebuilt text {stamp:?}");
+    }
     let is_head = |b: &Block| matches!(b, Block::Heading { .. } | Block::Bullet { .. });
-    for (key, h) in parts.heads() {
-        assert_eq!(count(&is_head, *key), (1, 0), "{ctx}: head key {key:?}");
-        let (block, root) = n.exact_blocks.iter().find(|(b, _)| is_head(b) && block_span(b) == Some(*key)).unwrap();
-        assert!(root, "{ctx}: a head entry below the root");
-        check_head(input, block, h, &ctx);
-    }
-    for (key, l) in parts.literals() {
-        assert_eq!(count(&has_literal_kind, *key), (1, 0), "{ctx}: literal key {key:?}");
-        let (block, _) = n.exact_blocks.iter().find(|(b, _)| has_literal_kind(b) && block_span(b) == Some(*key)).unwrap();
-        check_literal(input, block, l, &ctx);
-    }
-    let is_container = |b: &Block| matches!(b, Block::Quote { .. } | Block::Custom { .. });
-    for key in parts.exact_containers() {
-        assert_eq!(count(&is_container, *key), (1, 0), "{ctx}: exact key {key:?}");
-        let l = parts.literal(*key).unwrap_or_else(|| panic!("{ctx}: an exact container without its literal"));
-        let (Block::Quote { children, .. } | Block::Custom { children, .. }) =
-            n.exact_blocks.iter().find(|(b, _)| is_container(b) && block_span(b) == Some(*key)).unwrap().0
-        else {
-            unreachable!()
-        };
-        for child in children {
-            if let Some(s) = block_span(child) {
-                assert!(l.body.0 <= s.0 && s.1 <= l.closer.0, "{ctx}: child {s:?} outside body {:?}", l.body);
+    for (block, root) in &n.exact_blocks {
+        let span = block_span(block);
+        if let Some(h) = head_field(block) {
+            assert!(root, "{ctx}: head parts below the root");
+            check_head(input, block, h, &ctx);
+            c.heads += 1;
+        } else {
+            assert!(!(*root && is_head(block)), "{ctx}: root head {span:?} without parts");
+        }
+        if let Some(l) = literal_of(block) {
+            check_literal(input, block, &l, &ctx);
+            c.literals += 1;
+        } else if matches!(block, Block::Src { .. } | Block::DisplayedMath { .. } | Block::Export { .. } | Block::CommentBlock { .. } | Block::Custom { .. }) {
+            panic!("{ctx}: literal {span:?} without parts: {block:?}");
+        }
+        if let Some(cp) = container_of(block) {
+            if cp.children_exact {
+                c.exact += 1;
+                let (Block::Quote { children, .. } | Block::Custom { children, .. }) = block else { unreachable!() };
+                for child in children {
+                    if let Some(s) = block_span(child) {
+                        let l = cp.literal;
+                        assert!(l.body.0 <= s.0 && s.1 <= l.closer.0, "{ctx}: child {s:?} outside body {:?}", l.body);
+                    }
+                }
             }
         }
     }
-    for cb in parts.checkboxes() {
-        let lists: Vec<_> = n.lists.iter().filter(|(s, _)| *s == cb.list).collect();
-        assert_eq!(lists.len(), 1, "{ctx}: checkbox list key {:?}", cb.list);
-        let item = lists[0].1.get(cb.item).unwrap_or_else(|| panic!("{ctx}: item {}", cb.item));
-        assert!(cb.list.0 <= cb.checkbox.0 && cb.checkbox.1 <= cb.list.1, "{ctx}");
-        let text = slice(input, cb.checkbox);
-        let ok = match item.checkbox {
-            Some(true) => text == "[x]" || text == "[X]",
-            Some(false) => text == "[ ]",
-            None => false,
-        };
-        assert!(ok, "{ctx}: checkbox {text:?} for {:?}", item.checkbox);
+    for item in &n.exact_items {
+        match (item.checkbox, item.checkbox_span.as_deref()) {
+            (None, None) => {}
+            (Some(v), Some(s)) => {
+                let text = slice(input, *s);
+                assert!(if v { text == "[x]" || text == "[X]" } else { text == "[ ]" }, "{ctx}: checkbox {text:?} for {v}");
+                c.checkboxes += 1;
+            }
+            (v, s) => panic!("{ctx}: checkbox {v:?} at {s:?}"),
+        }
+        if !item.name.is_empty() {
+            c.definitions += 1;
+        }
     }
-    for (key, p) in parts.plannings() {
-        let stamp = |i: &&&Inline| matches!(**i, Inline::Timestamp { span: Some(s), .. } if *s == *key);
-        assert_eq!(
-            (n.exact_stamps.iter().filter(stamp).count(), n.rebuilt_stamps.iter().filter(stamp).count()),
-            (1, 0),
-            "{ctx}: planning key {key:?}"
-        );
-        let Inline::Timestamp { ts, .. } = n.exact_stamps.iter().find(stamp).unwrap() else { unreachable!() };
+    for (stamp, whole) in &n.exact_stamps {
+        let Inline::Timestamp { ts, span, planning, .. } = stamp else { unreachable!() };
+        let range = slice(input, span.unwrap()).contains("--");
+        let Some(p) = planning else {
+            assert!(!(*whole && is_planning(ts) && !range), "{ctx}: planning stamp {span:?} without parts");
+            continue;
+        };
+        assert!(is_planning(ts), "{ctx}: planning on {ts}");
+        let key = span.unwrap();
         assert!(key.0 == p.keyword.0 && p.keyword.1 <= p.timestamp.0 && p.timestamp.1 == key.1, "{ctx}: {p:?} in {key:?}");
         let kw = slice(input, p.keyword);
         assert!(PLANNING_KEYWORDS.iter().any(|k| k.eq_ignore_ascii_case(kw)), "{ctx}: {kw:?}");
@@ -803,23 +1078,9 @@ fn check_input(input: &str, format: &str, c: &mut Counts) {
         assert!(gap.iter().all(|&b| is_space(b)), "{ctx}: gap {gap:?}");
         let s = slice(input, p.timestamp).as_bytes();
         assert!(matches!((s[0], s[s.len() - 1]), (b'<', b'>') | (b'[', b']')), "{ctx}: {:?}", slice(input, p.timestamp));
-    }
-    // Completeness where parts are published: root heads, closed literals in verbatim text.
-    for (block, root) in &n.exact_blocks {
-        let Some(span) = block_span(block) else { continue };
-        if *root && is_head(block) {
-            assert!(parts.head(span).is_some(), "{ctx}: root head {span:?} without parts");
-        }
-        if matches!(block, Block::Src { .. } | Block::DisplayedMath { .. } | Block::Export { .. } | Block::CommentBlock { .. }) {
-            assert!(parts.literal(span).is_some(), "{ctx}: literal {span:?} without parts: {block:?}");
-        }
+        c.planning += 1;
     }
     c.inputs += 1;
-    c.heads += parts.heads().len();
-    c.checkboxes += parts.checkboxes().len();
-    c.planning += parts.plannings().len();
-    c.literals += parts.literals().len();
-    c.exact += parts.exact_containers().len();
 }
 
 fn generated_cases() -> Vec<(String, String)> {
@@ -864,8 +1125,12 @@ fn nested_cases() -> Vec<String> {
         "$$a$$ $$b$$ tail",
         "| CLOSED: [2026-01-03 Sat] | c |",
         "p SCHEDULED: <2026-01-04\n Sun>",
+        "# h SCHEDULED: <2026-01-05 Mon>",
+        "term DEADLINE: <2026-01-06 Tue>\n: def",
+        "$$x$$\n+ $$x$$",
+        "```\nx\n```\n* i\n  ```\n  x\n  ```",
     ];
-    let wrap: [fn(&str) -> String; 7] = [
+    let wrap: [fn(&str) -> String; 8] = [
         |s| s.to_string(),
         |s| s.lines().map(|l| format!("> {l}\n")).collect(),
         |s| format!("#+BEGIN_NOTE\n{s}\n#+END_NOTE"),
@@ -873,6 +1138,7 @@ fn nested_cases() -> Vec<String> {
         |s| format!("- x\n{}", s.lines().map(|l| format!("  {l}\n")).collect::<String>()),
         |s| format!("#+BEGIN_A\n#+BEGIN_B\n{s}\n#+END_B\n#+END_A"),
         |s| format!("---\nk: v\n---\n{s}"),
+        |s| format!("#+BEGIN_A\n#+BEGIN_B\nSCHEDULED: <2026-01-07 Wed>\n{s}\n```\nf\n```\n#+END_B\n#+END_A"),
     ];
     let mut out = Vec::new();
     for leaf in leaves {
@@ -904,6 +1170,6 @@ fn parts_are_input_positions_on_generated_inputs() {
             check_input(&input, format, &mut nested);
         }
     }
-    assert!(nested.checkboxes > 10 && nested.planning > 10 && nested.exact > 10, "{nested:?}");
+    assert!(nested.checkboxes > 10 && nested.planning > 10 && nested.exact > 10 && nested.definitions > 10, "{nested:?}");
     eprintln!("generated: {c:?}\nnested: {nested:?}");
 }

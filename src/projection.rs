@@ -11,6 +11,7 @@
 //! read-only renderer, verified by lsdoc's own unit tests. See `DECISIONS.md`.)
 
 use serde::{Deserialize, Serialize};
+use crate::source_parts::{ContainerParts, HeadParts, LiteralParts, PlanningParts};
 
 /// One input's parse result: block tree + OG-faithful ref set.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -134,6 +135,7 @@ fn write_block_json<'a>(
             priority,
             htags,
             span,
+            ..
         }
         | Block::Bullet {
             level,
@@ -143,6 +145,7 @@ fn write_block_json<'a>(
             priority,
             htags,
             span,
+            ..
         } => {
             let kind = if matches!(block, Block::Heading { .. }) {
                 "heading"
@@ -184,7 +187,7 @@ fn write_block_json<'a>(
             tasks.push(JsonTask::Owned(tail));
             tasks.push(JsonTask::ListItems(items));
         }
-        Block::Quote { children, span } => {
+        Block::Quote { children, span, .. } => {
             out.push_str("{\"kind\":\"quote\",\"children\":");
             let mut tail = String::new();
             push_span(&mut tail, span)?;
@@ -196,6 +199,7 @@ fn write_block_json<'a>(
             name,
             children,
             span,
+            ..
         } => {
             out.push_str("{\"kind\":\"custom\",\"name\":");
             out.push_str(&json(name)?);
@@ -536,6 +540,7 @@ mod tests {
                     blocks = vec![Block::Quote {
                         children: blocks,
                         span: None,
+                        container: None,
                     }];
                 }
                 drop_blocks_stack_safe(blocks);
@@ -567,6 +572,7 @@ mod tests {
                     blocks = vec![Block::Quote {
                         children: blocks,
                         span: None,
+                        container: None,
                     }];
                 }
                 let projection = Projection {
@@ -610,6 +616,9 @@ pub enum Block {
         htags: Vec<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the head parts are in the input (`parse_with_source_parts` only).
+        #[serde(skip)]
+        head: Option<Box<HeadParts>>,
     },
     /// Outline bullet (md `-`) / org headline (`*`) — mldoc `Heading{unordered:true}`.
     #[serde(rename = "bullet")]
@@ -629,6 +638,9 @@ pub enum Block {
         htags: Vec<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the head parts are in the input (`parse_with_source_parts` only).
+        #[serde(skip)]
+        head: Option<Box<HeadParts>>,
     },
     #[serde(rename = "list")]
     List {
@@ -642,12 +654,19 @@ pub enum Block {
         code: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the delimiters and the body are in the input (`parse_with_source_parts` only).
+        #[serde(skip)]
+        literal: Option<Box<LiteralParts>>,
     },
     #[serde(rename = "quote")]
     Quote {
         children: Vec<Block>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the delimiters and the body are in the input, and whether the children
+        /// keep input positions (`parse_with_source_parts` only; never on a `>` quote).
+        #[serde(skip)]
+        container: Option<Box<ContainerParts>>,
     },
     /// Callout block `#+BEGIN_X … #+END_X` (X != QUOTE). mldoc emits `Custom`.
     #[serde(rename = "custom")]
@@ -656,6 +675,10 @@ pub enum Block {
         children: Vec<Block>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the delimiters and the body are in the input, and whether the children
+        /// keep input positions (`parse_with_source_parts` only; never on a `>` quote).
+        #[serde(skip)]
+        container: Option<Box<ContainerParts>>,
     },
     /// Org-mode export block `#+BEGIN_EXPORT … #+END_EXPORT` (mldoc `Export`).
     /// Renderers decide whether a backend name is visible; lsdoc's bundled HTML
@@ -668,6 +691,9 @@ pub enum Block {
         content: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the delimiters and the body are in the input (`parse_with_source_parts` only).
+        #[serde(skip)]
+        literal: Option<Box<LiteralParts>>,
     },
     /// Org-mode comment block `#+BEGIN_COMMENT … #+END_COMMENT`
     /// (mldoc `CommentBlock`). The content is opaque and not rendered.
@@ -676,6 +702,9 @@ pub enum Block {
         content: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the delimiters and the body are in the input (`parse_with_source_parts` only).
+        #[serde(skip)]
+        literal: Option<Box<LiteralParts>>,
     },
     #[serde(rename = "raw_html")]
     RawHtml {
@@ -690,6 +719,9 @@ pub enum Block {
         text: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the delimiters and the body are in the input (`parse_with_source_parts` only).
+        #[serde(skip)]
+        literal: Option<Box<LiteralParts>>,
     },
     /// Org-style drawer `:NAME: … :END:` (e.g. `:LOGBOOK:`). Content is opaque —
     /// compared on `name` only (see DECISIONS.md).
@@ -738,6 +770,9 @@ pub enum Block {
         code: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// Where the delimiters and the body are in the input (`parse_with_source_parts` only).
+        #[serde(skip)]
+        literal: Option<Box<LiteralParts>>,
     },
     /// LaTeX environment block `\begin{X} … \end{X}` (mldoc `Latex_Environment`).
     /// mldoc shape: `["Latex_Environment", name, null, content]` (name lowercased).
@@ -823,6 +858,9 @@ pub struct ListItem {
     /// bullets are `Block::Bullet`, never list items, so never carry a checkbox.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub checkbox: Option<bool>,
+    /// Where the checkbox token is in the input (`parse_with_source_parts` only).
+    #[serde(skip)]
+    pub checkbox_span: Option<Box<Span>>,
 }
 
 /// Fold a flat, in-order sequence of list items (each carrying its `indent`, `items`
@@ -1068,6 +1106,10 @@ pub enum Inline {
         date: serde_json::Value,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
+        /// For `Scheduled`, `Deadline` and `Closed`: where the keyword and the stamp are in
+        /// the input (`parse_with_source_parts` only).
+        #[serde(skip)]
+        planning: Option<Box<PlanningParts>>,
     },
     /// Org-mode statistics cookie, parsed from `[n/m]` or `[n%]` with mldoc's
     /// non-anchored Scanf semantics (`[1/2%]` still becomes `Absolute(1,2)`).

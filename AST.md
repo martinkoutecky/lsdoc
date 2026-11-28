@@ -40,20 +40,18 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   body. Parts are also empty on the legacy
   fallback path and on front-matter directives. Read empty parts as "unknown".
 - **Source parts (v0.5.14, Rust-only).** `lsdoc::parse_with_source_parts` returns the same
-  blocks as `parse` plus one side table, `ast::SourceParts`; the nodes carry nothing new.
-  Its tables, each in document order and keyed by the span of exactly one returned node:
-  `heads` (`HeadParts`: `heading_prefix`, `marker`, `priority`, `title`) for root
-  `heading` / `bullet`; `checkboxes` (`CheckboxPart`, keyed by the `list` span and the item's
-  pre-order index); `planning` (`PlanningParts`: `keyword`, `timestamp`) for accepted
-  `SCHEDULED:` / `DEADLINE:` / `CLOSED:` timestamps; `literals` (`LiteralParts`: `opener`,
-  `info`, `body`, `closer`) for `src`, `example`, `export`, `comment_block`,
-  `displayed_math`, `custom` and the `#+BEGIN_QUOTE` form of `quote`; and
-  `exact_containers`, the `quote` / `custom` nodes whose body the parser read byte for
-  byte. Lookups (`head`, `checkbox`, `planning`, `literal`, `children_exact`) are binary
-  searches. Every position is a byte range of the input given to the parser. An entry is
-  published only while the parser reads a verbatim slice of that input: nothing inside a
-  `>` quote, list-item content, a de-indented or CRLF `#+BEGIN_X` body, or any container
-  inside one. See `src/source_parts.rs` for each part's byte rule.
+  blocks as `parse` with their source parts filled; `parse` leaves them `None`. Each is a
+  `#[serde(skip)]` field of the node it describes, behind one pointer: `head`
+  (`HeadParts`: `heading_prefix`, `marker`, `priority`, `title`) on root `heading` /
+  `bullet`; `checkbox_span` on a list item; `planning` (`PlanningParts`: `keyword`,
+  `timestamp`) on accepted `SCHEDULED:` / `DEADLINE:` / `CLOSED:` timestamps; `literal`
+  (`LiteralParts`: `opener`, `info`, `body`, `closer`) on `src`, `example`, `export`,
+  `comment_block` and `displayed_math`; and `container` (`ContainerParts`: the literal
+  parts and `children_exact`, whether the parser read the body byte for byte) on `custom`
+  and the `#+BEGIN_QUOTE` form of `quote`. Every position is a byte range of the input
+  given to the parser. A part is set only while the parser reads a verbatim slice of that
+  input: nothing inside a `>` quote, list-item content, a de-indented or CRLF `#+BEGIN_X`
+  body, or any container inside one. See `src/source_parts.rs` for each part's byte rule.
 
 ---
 

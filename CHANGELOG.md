@@ -5,26 +5,26 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 ## [Unreleased]
 
 ### Added
-- `parse_with_source_parts(input, format)`: the blocks of `parse` plus `ast::SourceParts`,
-  a side table of where recognised parts are in the input. The nodes, the JSON projection
-  and the differential gate are unchanged.
-  - `heads` (`HeadParts`): the heading prefix (`#` run or `*` run), the accepted task marker
-    and priority tokens, and the title extent (empty at the tail start when a same-line
-    tail follows) of each root heading or bullet.
-  - `checkboxes` (`CheckboxPart`): the `[ ]` / `[x]` / `[X]` token, keyed by the list span
-    and the item's pre-order index.
-  - `planning` (`PlanningParts`): keyword and timestamp of an accepted `SCHEDULED:` /
-    `DEADLINE:` / `CLOSED:` stamp; never on a range or clock.
-  - `literals` (`LiteralParts`: opener, info, body, closer) on fenced code, `#+BEGIN_X`
-    blocks (`Src`, `Example`, `Export`, `CommentBlock`, `Custom`, `#+BEGIN_QUOTE`) and
-    display math, also right after a `- `, `## ` or Org `* ` prefix.
-  - `exact_containers`: the `#+BEGIN_X` containers whose body was read byte for byte.
-  Entries exist only where the parser read a verbatim slice of the input: none inside
+- `parse_with_source_parts(input, format)`: the blocks of `parse` with their source parts
+  filled, each a `#[serde(skip)]` field of the node it describes; `parse` leaves them
+  `None`. The JSON projection and the differential gate are unchanged.
+  - `Heading.head` / `Bullet.head` (`HeadParts`): the heading prefix (`#` run or `*` run),
+    the accepted task marker and priority tokens, and the title extent (empty at the tail
+    start when a same-line tail follows) of each root heading or bullet.
+  - `ListItem.checkbox_span`: the `[ ]` / `[x]` / `[X]` token.
+  - `Inline::Timestamp.planning` (`PlanningParts`): keyword and timestamp of an accepted
+    `SCHEDULED:` / `DEADLINE:` / `CLOSED:` stamp; never on a range or clock.
+  - `literal` (`LiteralParts`: opener, info, body, closer) on `Src`, `Example`, `Export`,
+    `CommentBlock` and `DisplayedMath`, also right after a `- `, `## ` or Org `* ` prefix;
+    `container` (`ContainerParts`: the literal parts and `children_exact`) on `Custom` and
+    the `#+BEGIN_QUOTE` form of `Quote`.
+  Parts are set only where the parser read a verbatim slice of the input: none inside
   `>` quotes, list-item content, de-indented or CRLF `#+BEGIN_X` bodies, or containers
-  inside those.
+  inside those. Adding the fields changes the Rust shape of these variants: a pattern
+  that names every field needs `..`.
 - `DocumentOutline.breaks`: every physical line break (`LineBreak { start, kind }`,
-  `LineBreakKind::{Lf, CrLf, Cr}`), including the front-matter prefix; each break is
-  classified once.
+  `LineBreakKind::{Lf, CrLf, Cr}`), including the front-matter prefix. Building it is
+  linear: each break is read at most twice.
 
 ## [0.5.13]
 

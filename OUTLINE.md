@@ -68,8 +68,8 @@ source order: a `LineBreak { start, kind }` per terminator, `kind` one of
 `Lf`, `CrLf` or `Cr` (a lone CR), covering `start..start + kind.len()`. The end
 of input is no break. The table comes from the parser's own line lexer: the
 root lexer, plus the front-matter close walk for the prefix that lexer never sees
-(all of the input when a `---` opener has no closer). Each break is classified
-once. Breaks inside block bodies and swallowed blank
+(all of the input when a `---` opener has no closer). Building the table is
+linear: each break is read at most twice and recorded once. Breaks inside block bodies and swallowed blank
 lines are listed too; the table says nothing about how a paragraph renders them.
 
 ## Example

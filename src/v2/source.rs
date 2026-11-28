@@ -36,7 +36,7 @@ pub(crate) struct Source<'a> {
     pub(crate) events: Events,
     /// Whether `input` is a verbatim slice of the parser's input, and where (see
     /// [`Origin`]). `None` for every text the parser built.
-    pub(crate) origin: Option<Origin<'a>>,
+    pub(crate) origin: Option<Origin>,
 }
 
 pub(crate) struct Events {
@@ -53,7 +53,7 @@ impl<'a> Source<'a> {
         Source::scan_at(input, None)
     }
 
-    pub(crate) fn scan_at(input: &'a str, origin: Option<Origin<'a>>) -> Source<'a> {
+    pub(crate) fn scan_at(input: &'a str, origin: Option<Origin>) -> Source<'a> {
         let (lines, events, _) = lex_lines(input, None);
         Source {
             input,
@@ -67,7 +67,7 @@ impl<'a> Source<'a> {
     /// as the lexer classifies it.
     pub(crate) fn scan_recording_breaks(
         input: &'a str,
-        origin: Option<Origin<'a>>,
+        origin: Option<Origin>,
         breaks: Vec<LineBreak>,
         base: usize,
     ) -> (Source<'a>, Vec<LineBreak>) {

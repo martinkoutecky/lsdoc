@@ -2133,11 +2133,12 @@ pub(crate) enum Builder {
 impl Builder {
     pub(crate) fn finish(self, children: Vec<Block>, span: Option<Span>) -> Block {
         match self {
-            Builder::Quote => Block::Quote { children, span },
+            Builder::Quote => Block::Quote { children, span, container: None },
             Builder::Custom(name) => Block::Custom {
                 name,
                 children,
                 span,
+                container: None,
             },
         }
     }

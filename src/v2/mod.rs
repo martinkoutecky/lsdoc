@@ -37,10 +37,7 @@ pub(crate) fn parse_blocks(input: &str, format: &str) -> Vec<ast::Block> {
         .unwrap_or_else(|| panic!("lsdoc v2 parser does not yet own {format:?} input"))
 }
 
-pub(crate) fn parse_blocks_with_parts(
-    input: &str,
-    format: &str,
-) -> (Vec<ast::Block>, ast::SourceParts) {
+pub(crate) fn parse_blocks_with_parts(input: &str, format: &str) -> Vec<ast::Block> {
     block::try_parse_with_parts(input, format)
         .unwrap_or_else(|| panic!("lsdoc v2 parser does not yet own {format:?} input"))
 }
@@ -65,9 +62,21 @@ pub(crate) fn inline(input: &str, format: &str) -> Vec<ast::Inline> {
 }
 
 pub(crate) fn inline_at(input: &str, format: &str, base: usize) -> Vec<ast::Inline> {
+    inline_with_parts(input, format, base, None)
+}
+
+/// [`inline_at`] on a text whose coordinates are input bytes under `origin`: planning
+/// stamps then carry their parts.
+pub(crate) fn inline_with_parts(
+    input: &str,
+    format: &str,
+    base: usize,
+    origin: Option<crate::source_parts::Origin>,
+) -> Vec<ast::Inline> {
+    let parts = origin.map(|o| o.base);
     if format == "org" {
-        org_resolver::parse_inline_org(input, base)
+        org_resolver::parse_inline_org_with_parts(input, base, parts)
     } else {
-        resolver::parse_inline(input, base)
+        resolver::parse_inline_with_parts(input, base, parts)
     }
 }

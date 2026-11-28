@@ -71,9 +71,7 @@ pub mod ast {
         Align, Block, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem, Projection, Refs,
         Span, Url,
     };
-    pub use crate::source_parts::{
-        CheckboxPart, HeadParts, LiteralParts, PlanningParts, SourceParts,
-    };
+    pub use crate::source_parts::{ContainerParts, HeadParts, LiteralParts, PlanningParts};
 }
 
 pub use outline::{
@@ -91,12 +89,12 @@ pub fn parse(input: &str, format: &str) -> Vec<ast::Block> {
     v2::parse_blocks(input, if format == "org" { "org" } else { "md" })
 }
 
-/// [`parse`], plus where the parts it recognised are in `input`: head parts, list-item
-/// checkboxes, planning stamps, delimited-literal parts and the containers whose children
-/// keep input coordinates. Every entry is keyed by the span of one node of the returned
-/// blocks, and only text the parser read byte for byte has entries (see
-/// [`ast::SourceParts`]). The blocks equal [`parse`]'s.
-pub fn parse_with_source_parts(input: &str, format: &str) -> (Vec<ast::Block>, ast::SourceParts) {
+/// [`parse`], with the nodes' source parts filled: where each recognised part is in
+/// `input` (head parts, list-item checkboxes, planning stamps, delimited-literal parts, and
+/// whether a container's children keep input positions). Only nodes in text the parser
+/// read byte for byte carry parts (see `src/source_parts.rs`). Without the part fields,
+/// the blocks equal [`parse`]'s.
+pub fn parse_with_source_parts(input: &str, format: &str) -> Vec<ast::Block> {
     v2::parse_blocks_with_parts(input, if format == "org" { "org" } else { "md" })
 }
 

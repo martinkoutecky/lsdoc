@@ -125,6 +125,9 @@ impl<'a> NestedDollarContext<'a> {
 /// mldoc's `Ctx::emph` disables.
 #[derive(Clone, Copy)]
 pub(crate) struct Ctx {
+    /// The input offset of the coordinates spans are in, when planning stamps carry their
+    /// parts (`parse_with_source_parts` on a verbatim text).
+    pub parts: Option<usize>,
     /// mldoc inline state is only supplied to top-level Markdown `_` emphasis.
     pub use_state: bool,
     /// Whether a `\n` is a `Break` node (true) or literal text (false — emphasis content).
@@ -146,6 +149,7 @@ pub(crate) struct Ctx {
 impl Ctx {
     pub(crate) fn top() -> Ctx {
         Ctx {
+            parts: None,
             use_state: true,
             breaks: true,
             hiccup: true,
@@ -167,14 +171,22 @@ impl Ctx {
 /// Parse a run of inline markup (top-level Markdown context). `base` is the absolute byte
 /// offset of `text[0]` in the block body — every emitted node's `span` is absolute (S2).
 pub(crate) fn parse_inline(text: &str, base: usize) -> Vec<Inline> {
+    parse_inline_with_parts(text, base, None)
+}
+
+/// [`parse_inline`]; with `parts` (the input offset of `base`'s coordinates) planning
+/// stamps carry their parts.
+pub(crate) fn parse_inline_with_parts(text: &str, base: usize, parts: Option<usize>) -> Vec<Inline> {
     let dollar_index = NestedDollarIndex::build(text, base);
     let nested_dollars = dollar_index.context();
     if let Some(nodes) =
-        crate::inline::plain_fast_path_markdown_with_nested(text, base, nested_dollars)
+        crate::inline::plain_fast_path_markdown_with_nested(text, base, nested_dollars, parts)
     {
         return nodes;
     }
-    parse_ctx_with_nested(text, Ctx::top(), base, nested_dollars)
+    let mut ctx = Ctx::top();
+    ctx.parts = parts;
+    parse_ctx_with_nested(text, ctx, base, nested_dollars)
 }
 
 /// mldoc `Property.property_references`: parse property values with
@@ -1928,7 +1940,12 @@ fn resolve(
             let txt = toks[$t].text(s).expect("Text token must slice source");
             if fresh {
                 let leaf = (if $keyword_ts && ctx.timestamps {
-                    crate::inline::parse_keyword_timestamp_with_scan(s, $off, &mut timestamp_scan)
+                    crate::inline::parse_keyword_timestamp_with_scan(
+                        s,
+                        $off,
+                        &mut timestamp_scan,
+                        ctx.parts.map(|p| p + base),
+                    )
                 } else {
                     None
                 })
@@ -2941,7 +2958,7 @@ fn resync(
         let recurse = matches!(toks[t].kind, Kind::Leaf(_))
             || bb.get(end).is_some_and(|&c| is_special_lead(c))
             || (ctx.timestamps
-                && crate::inline::parse_keyword_timestamp_with_scan(s, end, timestamp_scan)
+                && crate::inline::parse_keyword_timestamp_with_scan(s, end, timestamp_scan, None)
                     .is_some())
             || (ctx.urls
                 && crate::inline::parse_bare_url_with_scan(s, end, bare_url_scan, base).is_some());

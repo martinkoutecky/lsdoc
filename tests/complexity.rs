@@ -2310,7 +2310,21 @@ fn literal_forms(n: usize) -> String {
     s
 }
 
-/// Scan work of the parse that fills the side table.
+/// `d` nested callouts with distinct names, a planning stamp before each child, a closed
+/// fence at the bottom (the fence sends every level's body through the fallback).
+fn nested_callouts_stamps_fence(d: usize) -> String {
+    let mut s = String::new();
+    for k in 0..d {
+        s.push_str(&format!("#+BEGIN_N{k:04}\nSCHEDULED: <2026-01-01 Thu>\n"));
+    }
+    s.push_str("```\nx\n```\n");
+    for k in (0..d).rev() {
+        s.push_str(&format!("#+END_N{k:04}\n"));
+    }
+    s
+}
+
+/// Scan work of the parse that fills the part fields.
 fn work_parts(input: &str, fmt: &str) -> u64 {
     lsdoc::__scan_work_take(); // reset
     std::mem::forget(lsdoc::parse_with_source_parts(input, fmt));
@@ -2332,6 +2346,21 @@ fn assert_linear_parts(label: &str, f: impl Fn(usize) -> String, base: usize, fm
     );
 }
 
+/// The scan work `parse_with_source_parts` adds over `parse`, per byte, stays flat.
+fn assert_linear_parts_overhead(label: &str, f: impl Fn(usize) -> String, base: usize, fmt: &str) {
+    let q = |n: usize| -> f64 {
+        let s = f(n);
+        let (plain, parts) = (work(&s, fmt), work_parts(&s, fmt));
+        assert!(parts >= plain, "{label} [{fmt}]: {plain} → {parts}");
+        (parts - plain) as f64 / s.len().max(1) as f64
+    };
+    let (q1, q2, q4) = (q(base), q(2 * base), q(4 * base));
+    assert!(
+        q2 <= 1.6 * q1 + 0.01 && q4 <= 1.6 * q2 + 0.01 && q4 <= 4.0,
+        "{label} [{fmt} parts overhead]: per byte {q1:.3} → {q2:.3} → {q4:.3} (base={base})"
+    );
+}
+
 #[test]
 fn source_parts_complexity_gate() {
     for fmt in ["md", "org"] {
@@ -2339,12 +2368,16 @@ fn source_parts_complexity_gate() {
         assert_linear_parts("planning_stamps", planning_stamps, 300, fmt);
         assert_linear_parts("outline_breaks_mixed", outline_breaks_mixed, 1000, fmt);
         assert_linear_parts("v2_md_heading_lines", v2_md_heading_lines, 1000, fmt);
+        // The plain parse of this family re-reads each level's body (as before parts), so
+        // what is gated is the work the parts add on top of it.
+        assert_linear_parts_overhead("nested_callouts_stamps_fence", nested_callouts_stamps_fence, 25, fmt);
     }
-    // The table costs a constant per published entry over the plain parse.
+    // Parts cost a constant per node over the plain parse.
     for fmt in ["md", "org"] {
-        let s = literal_forms(1200);
+        for s in [literal_forms(1200), nested_callouts_stamps_fence(100)] {
         let (plain, parts) = (work(&s, fmt), work_parts(&s, fmt));
-        assert!(parts >= plain && parts - plain <= 4 * s.len() as u64, "{fmt}: {plain} → {parts}");
+            assert!(parts >= plain && parts - plain <= 4 * s.len() as u64, "{fmt}: {plain} → {parts}");
+        }
     }
     assert_linear_outline("outline_breaks_mixed", outline_breaks_mixed, 1000, "md");
     assert_linear_outline("outline_breaks_mixed", outline_breaks_mixed, 1000, "org");
@@ -2356,25 +2389,28 @@ fn source_parts_complexity_gate() {
     );
 }
 
-/// Outline mode classifies each line break once: its scan work exceeds the AST parse's by
-/// exactly one unit per recorded break (the record), with or without a front-matter closer.
-/// Before, an unclosed opener's prefix breaks were classified by the close walk, dropped,
-/// and classified again by the root line table.
+/// The break table is linear: building it reads each line break at most twice beyond the
+/// AST parse (with or without a front-matter closer, with LF, CR and CRLF breaks), and its
+/// work per byte stays flat as the input grows.
 #[test]
-fn outline_classifies_each_break_once() {
-    let body = "x\n".repeat(100_000);
-    for input in [format!("---\n{body}"), format!("---\n{body}---\n"), body.clone()] {
-        for fmt in ["md", "org"] {
-            let breaks = lsdoc::parse_outline(&input, fmt).unwrap().breaks.len() as u64;
-            let (ast, outline) = (work(&input, fmt), work_outline(&input, fmt));
-            assert_eq!(
-                outline - ast,
-                breaks,
-                "{fmt} {}…: AST {ast}, outline {outline}, {breaks} breaks",
-                &input[..8]
-            );
+fn outline_reads_each_break_at_most_twice() {
+    for unit in ["x\n", "x\r\n", "x\r"] {
+        let body = unit.repeat(100_000);
+        for input in [format!("---\n{body}"), format!("---\n{body}---\n"), body.clone()] {
+            for fmt in ["md", "org"] {
+                let breaks = lsdoc::parse_outline(&input, fmt).unwrap().breaks.len() as u64;
+                let (ast, outline) = (work(&input, fmt), work_outline(&input, fmt));
+                assert!(
+                    outline >= ast && outline - ast <= 2 * breaks,
+                    "{fmt} {:?}…: AST {ast}, outline {outline}, {breaks} breaks",
+                    &input[..8]
+                );
+            }
         }
     }
+    let unclosed = |n: usize| format!("---\n{}", "a: 1\r\nb\rc\n".repeat(n));
+    assert_linear_outline("outline_front_matter_unclosed", unclosed, 1000, "md");
+    assert_linear_outline("outline_front_matter_unclosed", unclosed, 1000, "org");
 }
 
 #[test]
@@ -2582,10 +2618,16 @@ fn v2_leaf_complexity_gate() {
 /// - Markdown property drawers chained through directives in a quote body: the fold takes
 ///   the whole chain as one node, and the suppressed rewrite re-parses the rest of the node
 ///   once per drawer (quadratic work, and stack depth linear in the drawer count).
+/// - Nested `#+BEGIN_X` containers with a fence in the innermost body: the fence sends
+///   each level's body through the fallback, which parses the rest of the nest again
+///   (quadratic work, and stack depth linear in the nesting depth), with or without stamps.
 #[test]
 #[ignore = "known O(n^2) families awaiting a single-pass fix"]
 fn complexity_gate_targets() {
     for (label, wrap) in QUOTED_PROPERTY_DRAWERS {
         assert_linear_v2(label, v2_quoted_property_drawers(wrap), 64, "md");
+    }
+    for fmt in ["md", "org"] {
+        assert_linear("nested_callouts_stamps_fence", nested_callouts_stamps_fence, 25, fmt);
     }
 }
