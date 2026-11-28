@@ -10,8 +10,10 @@
 //! and gated; the only excluded detail is inline source spans — out of scope for a
 //! read-only renderer, verified by lsdoc's own unit tests. See `DECISIONS.md`.)
 
+use crate::json::written_position;
 use crate::source_parts::{HeadParts, LiteralParts, PlanningParts};
-use serde::{Deserialize, Serialize};
+use serde::ser::SerializeTupleStruct;
+use serde::{Deserialize, Serialize, Serializer};
 
 /// One input's parse result: block tree + OG-faithful ref set.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -79,9 +81,20 @@ impl PartialEq<Property> for (String, String) {
 }
 
 /// Block source span `[start, end]` (byte offsets). Serializes as a 2-array to
-/// match mldoc's `{start_pos,end_pos}` after normalization.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+/// match mldoc's `{start_pos,end_pos}` after normalization. Inside a
+/// [`blocks_to_json_mapped`](crate::blocks_to_json_mapped) call both ends are written
+/// through its map.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
 pub struct Span(pub usize, pub usize);
+
+impl Serialize for Span {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut tuple = serializer.serialize_tuple_struct("Span", 2)?;
+        tuple.serialize_field(&written_position(self.0))?;
+        tuple.serialize_field(&written_position(self.1))?;
+        tuple.end()
+    }
+}
 
 /// Delimiters of one `:PROPERTIES:` drawer inside a [`Block::Properties`] node.
 ///
@@ -122,9 +135,21 @@ pub struct EntrySpan {
 }
 
 /// Exact text-to-source byte mapping for transformed `plain` nodes.
-/// Serializes as `[text_off, src_off, len]`.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+/// Serializes as `[text_off, src_off, len]`. Inside a
+/// [`blocks_to_json_mapped`](crate::blocks_to_json_mapped) call `src_off` is written
+/// through its map; the two lengths never are.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
 pub struct SpanMapSegment(pub usize, pub usize, pub usize);
+
+impl Serialize for SpanMapSegment {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut tuple = serializer.serialize_tuple_struct("SpanMapSegment", 3)?;
+        tuple.serialize_field(&self.0)?;
+        tuple.serialize_field(&written_position(self.1))?;
+        tuple.serialize_field(&self.2)?;
+        tuple.end()
+    }
+}
 
 /// `serde` `skip_serializing_if` for `bool` fields that default to `false`.
 fn is_false(b: &bool) -> bool {

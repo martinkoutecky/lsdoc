@@ -2,7 +2,7 @@
 //! caller's map. With the identity map it is `blocks_to_json`, byte for byte, and both are
 //! the bytes `serde` writes; with any other map exactly the positions change.
 
-use lsdoc::ast::{Block, Inline, Span};
+use lsdoc::ast::Block;
 use serde_json::Value;
 
 /// Tracked inputs, each parsed in both formats, with and without source parts.
@@ -20,7 +20,7 @@ const CORPORA: &[&str] = &[
     "harness/drawer-spans-probe.json",
 ];
 
-/// Inputs that together reach every node kind the parser makes, and a `span_map`. The
+/// Inputs of most node kinds the parser makes, and a `span_map`. The
 /// only list is a definition list: the blocks inside a `*`, `+` or `1.` item are parsed
 /// on their own and their spans are offsets into the item's content, not into the input,
 /// so `parser_positions_move_with_the_input` cannot hold for them.
@@ -218,57 +218,49 @@ fn a_map_moves_every_position_and_nothing_else() {
         spans > 100_000 && segments > 100,
         "{spans} spans, {segments} span maps"
     );
-    // The parser makes no `Results` node; its span goes through the map all the same.
-    let results = [Block::Results {
-        span: Some(Span(2, 5)),
-    }];
-    assert_eq!(assert_tree_mapped(&results, &shift), 2);
-}
-
-/// The variant tags `serde` accepts for `T`, from its unknown-variant message.
-fn variant_tags<T: serde::de::DeserializeOwned + std::fmt::Debug>(tag_key: &str) -> Vec<String> {
-    let probe = format!("{{\"{tag_key}\":\"?\"}}");
-    let message = serde_json::from_str::<T>(&probe).unwrap_err().to_string();
-    let list = message
-        .split_once("expected one of ")
-        .unwrap_or_else(|| panic!("{message}"))
-        .1;
-    list.split('`')
-        .skip(1)
-        .step_by(2)
-        .map(String::from)
-        .collect()
-}
-
-fn collect_tags(value: &Value, tags: &mut Vec<String>) {
-    let mut pending = vec![value];
-    while let Some(value) = pending.pop() {
-        match value {
-            Value::Object(fields) => {
-                for (key, field) in fields {
-                    match (key.as_str(), field) {
-                        ("kind" | "k", Value::String(tag)) => tags.push(format!("{key}={tag}")),
-                        ("span_map", _) => tags.push("span_map".into()),
-                        _ => {}
-                    }
-                    pending.push(field);
-                }
-            }
-            Value::Array(items) => pending.extend(items),
-            _ => {}
-        }
+    // A `#+RESULTS:` line in list-item content is the parser's one `Results` node.
+    for (format, input) in [("md", "+ #+RESULTS:"), ("org", "- #+RESULTS:")] {
+        let tree = lsdoc::parse(input, format);
+        let json = lsdoc::blocks_to_json(&tree).unwrap();
+        assert!(json.contains("\"kind\":\"block:Results\""), "{json}");
+        assert!(json.matches("\"span\":").count() >= 2, "{json}");
+        assert_eq!(
+            assert_tree_mapped(&tree, &shift),
+            2 * json.matches("\"span\":").count()
+        );
     }
+}
+
+/// The map is in effect only while `blocks_to_json_mapped` runs: a panic inside it leaves
+/// later serialization on the thread unmapped.
+#[test]
+fn the_map_ends_with_the_call_even_on_a_panic() {
+    let tree = lsdoc::parse("a *b* c\\*d", "md");
+    let plain = serde_json::to_string(&tree).unwrap();
+    let calls = std::cell::Cell::new(0);
+    let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        lsdoc::blocks_to_json_mapped(&tree, &|p| {
+            calls.set(calls.get() + 1);
+            if calls.get() == 3 {
+                panic!("map");
+            }
+            p + 1
+        })
+    }));
+    assert!(panicked.is_err());
+    assert_eq!(calls.get(), 3, "the map ran before the panic");
+    assert_eq!(serde_json::to_string(&tree).unwrap(), plain);
+    assert_eq!(lsdoc::blocks_to_json(&tree).unwrap(), plain);
+    assert_eq!(calls.get(), 3, "the map is not called after the panic");
 }
 
 /// The oracle here is the parser, not a list of keys: a heading put in front of an input
 /// moves every position the parser writes by the heading's length, so the mapped JSON of
 /// the input must equal the plain JSON of the longer input with the heading's node dropped.
-/// A position written past the map, under any key, breaks the equality. The fixture
-/// reaches every node kind, so a position field added to any kind is checked.
+/// A position written past the map, under any key, breaks the equality.
 #[test]
 fn parser_positions_move_with_the_input() {
     const HEAD: &str = "# p\n";
-    let mut tags = Vec::new();
     for (format, input) in FIXTURE {
         let mapped =
             lsdoc::blocks_to_json_mapped(&lsdoc::parse(input, format), &|p| p + HEAD.len())
@@ -280,27 +272,6 @@ fn parser_positions_move_with_the_input() {
             mapped,
             lsdoc::blocks_to_json(&longer).unwrap(),
             "{format} {input:?}"
-        );
-        collect_tags(&serde_json::from_str(&mapped).unwrap(), &mut tags);
-    }
-    // The parser makes no `Results` node.
-    let unreached = ["kind=block:Results"];
-    let mut kinds: Vec<String> = variant_tags::<Block>("kind")
-        .into_iter()
-        .map(|tag| format!("kind={tag}"))
-        .chain(
-            variant_tags::<Inline>("k")
-                .into_iter()
-                .map(|tag| format!("k={tag}")),
-        )
-        .collect();
-    assert!(kinds.len() > 40, "{kinds:?}");
-    kinds.push("span_map".into());
-    for kind in kinds {
-        assert_eq!(
-            tags.contains(&kind),
-            !unreached.contains(&kind.as_str()),
-            "{kind}: the fixture should reach exactly the kinds not listed as unreached"
         );
     }
 }
