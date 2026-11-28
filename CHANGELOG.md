@@ -5,6 +5,9 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 ## [Unreleased]
 
 ### Added
+- `blocks_to_json_mapped(blocks, map)`: the JSON of `blocks_to_json` with every position
+  written as `map(position)` — both ends of each `span` and the source offset of each
+  `span_map` segment. `blocks_to_json` is its identity case; its bytes are unchanged.
 - `parse_with_source_parts(input, format)`: the blocks of `parse` with their source parts
   filled, each a `#[serde(skip)]` field of the node it describes; `parse` leaves them
   `None`. The JSON projection and the differential gate are unchanged.

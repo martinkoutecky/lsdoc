@@ -29,6 +29,10 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   (excluded from the oracle diff; Tine renders read-only). Inline nodes carry `span` too
   (total, since v0.3.0 — see **Inline spans** in Notes); block and inline spans are both
   oracle-excluded.
+- `blocks_to_json_mapped(blocks, map)` writes this JSON with every position it carries
+  replaced by `map(position)`: both ends of each `span` and the source offset (the middle
+  number) of each `span_map` segment. Nothing else differs; `blocks_to_json` is the
+  identity map.
 - **Delimiter parts are Rust-only.** `Block::Properties.drawers` / `.entries`,
   `Block::Directive.line` / `.key` / `.value_span` and `Block::Drawer.open` / `.close` are
   `#[serde(skip)]`: they never appear in this JSON. See `projection.rs` for the byte rules.

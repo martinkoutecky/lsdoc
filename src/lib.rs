@@ -27,6 +27,7 @@ pub(crate) mod block_common;
 pub(crate) mod entities;
 pub(crate) mod inline;
 pub(crate) mod inline_driver;
+pub(crate) mod json;
 pub(crate) mod lexer;
 pub(crate) mod metrics;
 /// Debug-only complexity probe: read+reset the "scan work" counter (bytes examined by
@@ -74,10 +75,10 @@ pub mod ast {
     pub use crate::source_parts::{HeadParts, LiteralParts, PlanningParts};
 }
 
+pub use json::{blocks_to_json, blocks_to_json_mapped, projection_to_json};
 pub use outline::{
     DocumentOutline, OutlineHeader, OutlineHeaderKind, OutlineParseError, SourceRange,
 };
-pub use projection::{blocks_to_json, projection_to_json};
 pub use render::{render_html, Format, RenderOpts};
 
 use projection::Projection;
