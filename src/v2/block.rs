@@ -76,116 +76,37 @@ impl Drop for OutlineTransaction<'_> {
 }
 
 pub(crate) fn try_parse(input: &str, format: &str) -> Option<Vec<Block>> {
-    try_parse_impl(input, 0, format, None, false)
+    try_parse_impl(input, format, None, false)
 }
 
 pub(crate) fn try_parse_with_parts(input: &str, format: &str) -> Option<Vec<Block>> {
-    try_parse_impl(input, 0, format, None, true)
-}
-
-/// The top-level nodes with parts that the read of the whole `page` gives for the text
-/// `page[start..end]` (see `crate::parse_slot_with_source_parts`). The lines are lexed from
-/// `start` inside `page`, so every position is computed as the page read computes it: nodes
-/// read from rebuilt text keep that text's local spans, and nothing is shifted afterwards.
-/// The text is read through the end of the line `end` falls in: decisions on the last line
-/// (a closer is a whole line) see that line as the page read sees it. Nodes starting in that
-/// lookahead belong to the next slot and are dropped. `slot`: `start` is a header start, so
-/// the read opens with that head (checked by a debug assertion).
-pub(crate) fn try_parse_slot_with_parts(
-    page: &str,
-    start: usize,
-    end: usize,
-    format: &str,
-    slot: bool,
-) -> Option<Vec<Block>> {
-    let at_line_start = end == 0 || end == page.len() || page.as_bytes()[end - 1] == b'\n';
-    let read_end = if at_line_start {
-        end
-    } else {
-        // scan-owner: (a2) the rest of one line, once per slot read
-        let rest = page[end..].find('\n');
-        crate::metrics::scan_work(rest.map_or(page.len() - end, |p| p + 1));
-        rest.map_or(page.len(), |p| end + p)
-    };
-    debug_assert!(
-        !page[start..read_end].contains('\r'),
-        "a slot read takes text with LF breaks only"
-    );
-    let mut blocks = try_parse_impl(&page[..read_end], start, format, None, true)?;
-    // The dropped nodes are the last ones, and read from at most one line.
-    let mut keep = blocks.len();
-    while keep > 0 && block_span(&blocks[keep - 1]).is_some_and(|s| s.0 >= end) {
-        keep -= 1;
-    }
-    crate::projection::drop_blocks_stack_safe(blocks.split_off(keep));
-    debug_assert!(
-        !slot
-            || matches!(
-                blocks.first(),
-                Some(b @ (Block::Heading { .. } | Block::Bullet { .. }))
-                    if block_span(b).is_some_and(|s| s.0 == start)
-            ),
-        "a slot opens with its head"
-    );
-    Some(blocks)
-}
-
-/// A top-level node's span. Only front-matter directives have none; they are read only at
-/// the page's start, before every other node.
-fn block_span(block: &Block) -> Option<Span> {
-    match block {
-        Block::Paragraph { span, .. }
-        | Block::Heading { span, .. }
-        | Block::Bullet { span, .. }
-        | Block::List { span, .. }
-        | Block::Src { span, .. }
-        | Block::Quote { span, .. }
-        | Block::Custom { span, .. }
-        | Block::Export { span, .. }
-        | Block::CommentBlock { span, .. }
-        | Block::RawHtml { span, .. }
-        | Block::DisplayedMath { span, .. }
-        | Block::Drawer { span, .. }
-        | Block::Directive { span, .. }
-        | Block::Comment { span, .. }
-        | Block::Example { span, .. }
-        | Block::LatexEnv { span, .. }
-        | Block::Properties { span, .. }
-        | Block::Hr { span }
-        | Block::Table { span, .. }
-        | Block::FootnoteDef { span, .. }
-        | Block::Hiccup { span, .. }
-        | Block::Results { span } => *span,
-    }
+    try_parse_impl(input, format, None, true)
 }
 
 pub(crate) fn try_parse_outline(input: &str, format: &str) -> Option<Vec<OutlineHeader>> {
     let outline = OutlineCollector::new();
-    let blocks = try_parse_impl(input, 0, format, Some(&outline), false)?;
+    let blocks = try_parse_impl(input, format, Some(&outline), false)?;
     crate::projection::drop_blocks_stack_safe(blocks);
     Some(outline.into_headers())
 }
 
-/// Read `input[from..]`, every position `input`'s (nothing is shifted afterwards); front
-/// matter is recognised only at the input's start (`from == 0`), and the text after it is
-/// read in place. `parts`: read the input's top level with an [`Origin`].
+/// Front matter is recognised at the input's start, and the text after it is read in place:
+/// every position is `input`'s, nothing is shifted afterwards. `parts`: read the input's top
+/// level with an [`Origin`].
 fn try_parse_impl(
     input: &str,
-    from: usize,
     format: &str,
     outline: Option<&OutlineCollector>,
     parts: bool,
 ) -> Option<Vec<Block>> {
     let origin = parts.then_some(Origin { base: 0 });
-    if from == 0 {
-        if let Some((mut blocks, rest_start)) = markdown_front_matter_sequence(input) {
-            blocks.extend(try_parse_document(
-                input, rest_start, format, outline, origin,
-            )?);
-            return Some(blocks);
-        }
+    if let Some((mut blocks, rest_start)) = markdown_front_matter_sequence(input) {
+        blocks.extend(try_parse_document(
+            input, rest_start, format, outline, origin,
+        )?);
+        return Some(blocks);
     }
-    try_parse_document(input, from, format, outline, origin)
+    try_parse_document(input, 0, format, outline, origin)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

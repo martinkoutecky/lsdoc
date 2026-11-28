@@ -52,8 +52,8 @@ impl<'a> Source<'a> {
         Source::scan_at(input, 0, None)
     }
 
-    /// The lines of `input` from byte `from` (a line start, or where the text a slot read
-    /// takes starts) to its end; positions stay `input`'s.
+    /// The lines of `input` from byte `from` (a line start: 0, or past front matter) to its
+    /// end; positions stay `input`'s.
     pub(crate) fn scan_at(input: &'a str, from: usize, origin: Option<Origin>) -> Source<'a> {
         let (lines, events) = lex_lines(input, from);
         Source {

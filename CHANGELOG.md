@@ -33,19 +33,8 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
   - a planning line directly under a root head or in a root paragraph: exactly when the
     span of the paragraph it is read in contains no CR byte;
   - a planning stamp in a root heading title: with any of the four.
-- `parse_slot_with_source_parts(SlotEntry { page, range, format, mode, options })`: one
-  slot of a page with its parts, every position in `page` coordinates. For each slot of
-  `parse_outline(page)` (mode `Slot`) the result equals, field for field and parts
-  included, the nodes of `parse_with_source_parts(page)` whose span starts in the slot; a
-  `Headerless` read of the text before the first header equals the page's nodes there.
-  `tests/source_parts.rs` checks this on the harness corpora (LF form), the generated
-  inputs of that file, and pages composed of corpus inputs, slots ending inside a line
-  among them. `page` must have LF breaks only (a debug assertion). Front matter is read
-  only when `range.start == 0`. A slot read lexes the slot's lines and, when the slot ends
-  inside a line, the rest of that line; the slot reads of a page together do about the
-  counted work of one page read.
 - `ReadOptions { leading_code_is_not_property }`, off by default, on
-  `parse_with_source_parts_and_options` and the slot entry. With it on, in Markdown, where
+  `parse_with_source_parts_and_options`. With it on, in Markdown, where
   a `key:: value` property would be read, text that opens with a code span of exactly one
   or two backticks, closed by the same run on the same line, with `::` inside, is not a
   property: `` - `a:: b` tail `` reads `Code("a:: b")` then `" tail"`, on a head's title
