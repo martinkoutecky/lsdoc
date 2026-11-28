@@ -858,7 +858,9 @@ fn allocations<T>(f: impl FnOnce() -> T) -> (u64, T) {
 
 /// The entries that publish no parts do the work and make the allocation calls they made
 /// before parts existed (counted on 0b498d3): planning lines read without an origin, and
-/// an unclosed front matter before a long line. Not timed, so not noisy.
+/// an unclosed front matter before a long line. Not timed, so not noisy. The scan counter
+/// exists only with debug assertions.
+#[cfg(debug_assertions)]
 #[test]
 fn the_entries_without_parts_do_their_old_work() {
     let stamps = "SCHEDULED: <2026-01-01 Thu>\n\n".repeat(1000);
@@ -1703,6 +1705,34 @@ fn the_predicate_rejects_false_claims() {
 
 /// A checkbox claim is its own item's: two items' ranges exchanged fail, and so does one
 /// item's range moved onto a sibling's token.
+/// A blank title with trailing space before a CRLF: the parser reads the space and the
+/// break into the paragraph below, so its span holds a CR and the stamp has no part.
+#[test]
+fn a_blank_title_before_crlf_leaves_the_stamp_without_a_part() {
+    let mut c = Counts::default();
+    for (lead, format) in [
+        ("# ", "md"),
+        ("## ", "md"),
+        ("- ", "md"),
+        ("- ## ", "md"),
+        ("- TODO ", "md"),
+        ("* ", "org"),
+        ("** ", "org"),
+        ("* TODO [#A] ", "org"),
+    ] {
+        for stamp in [
+            "SCHEDULED: <2026-01-02 Fri>",
+            "DEADLINE: <2026-01-02 Fri>",
+            "CLOSED: [2026-01-02 Fri]",
+        ] {
+            for end in ["\n", ""] {
+                check_input(&format!("{lead}\r\n{stamp}{end}"), format, &mut c);
+            }
+        }
+    }
+    assert_eq!(c.paragraph_stamps, [48, 0], "rebuilt, borrowed");
+}
+
 #[test]
 fn a_checkbox_claim_is_its_own_items() {
     fn items_of(blocks: &mut [Block]) -> &mut Vec<ListItem> {

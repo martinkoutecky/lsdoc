@@ -30,11 +30,8 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
   - display math, as a root block or after those prefixes: with any of the four;
   - the checkbox of a top-level item of a root list: LF, CRLF or the end of input (a bare
     CR ends no list item);
-  - a planning line directly under a root head or in a root paragraph: exactly when no
-    line of the paragraph it is read in ends in CRLF or a bare CR, before or after the
-    stamp's line, and the paragraph does not start at the bare CR that ends the root head
-    above it (any CR byte inside the paragraph's span). A CRLF ending the root head belongs
-    to the head, not to the paragraph;
+  - a planning line directly under a root head or in a root paragraph: exactly when the
+    span of the paragraph it is read in contains no CR byte;
   - a planning stamp in a root heading title: with any of the four.
 - Breaking for Rust consumers: the new fields are required in struct expressions and in
   patterns that name every field (add `..` or the field):

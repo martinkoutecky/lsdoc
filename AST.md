@@ -61,14 +61,13 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   | fence, `#+BEGIN_SRC` / `EXAMPLE` / `EXPORT` / `COMMENT`, `#+BEGIN_X` container: root, or after a root `- ` / `## ` (Markdown) or `* ` (Org) | yes | yes | no such block | yes |
   | display math: root, or after those prefixes | yes | yes | yes | yes |
   | checkbox of a top-level item of a root list | yes | yes | no such list | yes |
-  | planning line directly under a root head or in a root paragraph, when its paragraph is read as it stands (below) | yes | absent | absent | yes |
+  | planning line directly under a root head or in a root paragraph, all of whose lines end this way (rule below) | yes | absent | absent | yes |
   | planning stamp in a root heading title | yes | yes | yes | yes |
 
-  A line ending in this table is that of every line of the paragraph the planning line
-  is read in: the stamp has its part exactly when no line of that paragraph ends in CRLF
-  or a bare CR, before or after the stamp's line, and the paragraph does not start at the
-  bare CR ending the root head above it (no CR byte inside the paragraph's span). A CRLF
-  ending the root head belongs to the head, not to the paragraph. A root head whose
+  For a planning line the line endings in this table are not the whole rule. The rule is:
+  the stamp has its part exactly when the span of the paragraph it is read in contains no
+  CR byte. Which lines the parser puts into that paragraph (a later line, the break after
+  the head above) is the parser's reading; look at the paragraph's span. A root head whose
   priority token is directly followed by text that the parser drops, because the next
   line starts a block (`# [#A]x` before `---` or `#+TITLE:`), has no part: its span
   covers that text. See `src/source_parts.rs` for each part's byte rule.
