@@ -2826,6 +2826,7 @@ fn markdown_blockquote_sequence_at(
     trim_paragraph_breaks_before_blocks(&mut children, format);
     if preserve_local_child_spans {
         remap_block_inlines_from_origin_preserve_spans(&mut children, &body, source.input, &map);
+        clear_inexact_part_spans(&mut children);
     } else {
         remap_blocks_from_origin(&mut children, &body, source.input, &map);
         trim_callout_hiccup_spans(&mut children, source.input);
@@ -4860,7 +4861,7 @@ fn list_item_block_content(
     }
     trim_paragraph_breaks_before_blocks(&mut blocks, format);
     remap_block_inlines_from_origin_preserve_spans(&mut blocks, &content, source_input, &map);
-    clear_item_content_part_spans(&mut blocks);
+    clear_inexact_part_spans(&mut blocks);
     Some(blocks)
 }
 
@@ -8283,11 +8284,12 @@ fn for_each_part_span(block: &mut Block, mut f: impl FnMut(&mut Span, bool)) {
     }
 }
 
-/// List-item content keeps its block spans item-local (offsets into the item's own
-/// content string), which no enclosing remap places in the source exactly, so blocks there
-/// carry no parts; a consumer reads empty parts as unknown, as on the fallback paths. A
-/// nested list is skipped: its items cleared their own content when they were parsed.
-fn clear_item_content_part_spans(blocks: &mut [Block]) {
+/// Blocks whose spans stay local to a string no remap places in the source exactly carry
+/// no parts: list-item content (offsets into the item's own content string) and the
+/// children of an Org `>` quote that keeps body-local spans because it holds a drawer. A
+/// consumer reads empty parts as unknown, as on the fallback paths. A nested list is
+/// skipped: its items cleared their own content when they were parsed.
+fn clear_inexact_part_spans(blocks: &mut [Block]) {
     for block in blocks {
         match block {
             Block::Properties {
@@ -8311,7 +8313,7 @@ fn clear_item_content_part_spans(blocks: &mut [Block]) {
                 *value_span = None;
             }
             Block::Quote { children, .. } | Block::Custom { children, .. } => {
-                clear_item_content_part_spans(children);
+                clear_inexact_part_spans(children);
             }
             _ => {}
         }

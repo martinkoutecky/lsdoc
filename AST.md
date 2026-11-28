@@ -35,7 +35,9 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   A part is present only where it slices the source exactly: on top-level blocks and on
   blocks inside quote and `#+BEGIN_X` bodies, at any depth. Blocks inside list-item content
   have spans relative to the item's own content, which no enclosing remap places in the
-  source, so their parts are empty (`[]` / `None`). Parts are also empty on the legacy
+  source, so their parts are empty (`[]` / `None`). So are the parts of the children of an
+  Org `>` quote whose body holds a drawer: those children keep spans local to the quote
+  body. Parts are also empty on the legacy
   fallback path and on front-matter directives. Read empty parts as "unknown".
 
 ---

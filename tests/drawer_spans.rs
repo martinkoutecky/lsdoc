@@ -772,3 +772,53 @@ fn span_invariants_hold_on_every_harness_input() {
     }
     assert!(checked > 2000, "only {checked} inputs");
 }
+
+/// A `>` quote whose body holds a generic drawer keeps its children's spans local to the
+/// quote body (no source remap), so no child carries parts: every part present slices
+/// the source exactly, and these are absent.
+#[test]
+fn quote_with_generic_drawer_children_carry_no_parts() {
+    fn no_parts(blocks: &[Block]) -> bool {
+        blocks.iter().all(|b| match b {
+            Block::Properties {
+                drawers, entries, ..
+            } => drawers.is_empty() && entries.is_empty(),
+            Block::Drawer { open, close, .. } => open.is_none() && close.is_none(),
+            Block::Directive {
+                line,
+                key,
+                value_span,
+                ..
+            } => line.is_none() && key.is_none() && value_span.is_none(),
+            Block::Quote { children, .. } | Block::Custom { children, .. } => no_parts(children),
+            _ => true,
+        })
+    }
+    let cases = [
+        "> :LOGBOOK:\n> :END:\n> #+x: y\n",
+        ">:LOGBOOK:\n>:END:\n>#+x: y\n",
+        "  > :LOGBOOK:\n  > :END:\n  > #+x: y\n",
+        "> #+x: y\n> :NOTES:\n> :END:\n",
+        "#+BEGIN_NOTE\n> :LOGBOOK:\n> :END:\n> #+x: y\n#+END_NOTE\n",
+    ];
+    for case in cases {
+        for input in [case.to_string(), crlf(case)] {
+            let blocks = lsdoc::parse(&input, "org");
+            let quotes: Vec<&Block> = blocks
+                .iter()
+                .flat_map(|b| match b {
+                    Block::Custom { children, .. } => children.iter().collect::<Vec<_>>(),
+                    other => vec![other],
+                })
+                .filter(|b| matches!(b, Block::Quote { .. }))
+                .collect();
+            assert!(!quotes.is_empty(), "{input:?}: {blocks:?}");
+            for q in quotes {
+                let Block::Quote { children, .. } = q else {
+                    unreachable!()
+                };
+                assert!(no_parts(children), "{input:?}: {children:?}");
+            }
+        }
+    }
+}

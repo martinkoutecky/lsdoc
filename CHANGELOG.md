@@ -16,7 +16,8 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
   part. Parts are present only where they slice the source exactly: on top-level blocks and
   inside quote and `#+BEGIN_X` bodies. Blocks inside list-item content have item-relative
   spans that no enclosing remap places in the source, so their parts are empty, as on the
-  legacy fallback path. Every fold path records parts only for what it accepts, checked by a
+  legacy fallback path; so are the children of an Org `>` quote whose body holds a drawer
+  (they keep quote-body-local spans). Every fold path records parts only for what it accepts, checked by a
   debug assertion and by `tests/drawer_spans.rs`, which slices every non-empty part at every
   depth over every harness input.
 - Harness: `drawer-spans-probe.json` (from `drawer-spans-probe.gen.mjs`), 1042 property-drawer
