@@ -4,6 +4,15 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 
 ## [Unreleased]
 
+## [0.5.16]
+
+### Added
+- `markdown_property_line(line)`: the key and value byte ranges of one Markdown `key:: value`
+  line as the block parser accepts it (the value trimmed as the parser trims it), or `None`.
+- `refs_without_property_page_refs(blocks, format)`: the references
+  `parse_format_without_property_page_refs` reports, computed over a tree already parsed, so
+  one `parse_with_source_parts` read serves both.
+
 ## [0.5.15]
 
 ### Changed

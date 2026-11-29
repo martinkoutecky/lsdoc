@@ -160,6 +160,21 @@ pub fn parse_format_without_property_page_refs(input: &str, format: &str) -> Pro
     v2::parse_format_with(input, if format == "org" { "org" } else { "md" }, false)
 }
 
+/// One Markdown `key:: value` line as the block parser accepts it: the byte ranges of its
+/// key and of its value (trimmed as the parser trims it) in `line`; `None` when it is not
+/// one. O(line); no parse, no allocation.
+pub fn markdown_property_line(
+    line: &str,
+) -> Option<(std::ops::Range<usize>, std::ops::Range<usize>)> {
+    v2::block::markdown_property_ranges(line)
+}
+
+/// The references [`parse_format_without_property_page_refs`] reports, of a tree already
+/// parsed (one [`parse_with_source_parts`] read serves both). O(nodes).
+pub fn refs_without_property_page_refs(blocks: &[ast::Block], format: &str) -> ast::Refs {
+    refs::extract_refs_with(blocks, if format == "org" { "org" } else { "md" }, false)
+}
+
 /// Test/perf hook (NOT stable API): the Org block parser returning the raw `Vec<Block>` (no
 /// projection). Used by `tests/perf.rs` to time the PARSER alone (typically `+ mem::forget`, so
 /// the recursive-AST consumer's drop doesn't pollute a deep-nesting / deep-`>` O(n) measure).

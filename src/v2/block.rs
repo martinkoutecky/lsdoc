@@ -1613,7 +1613,7 @@ fn debug_assert_property_spans(
 }
 
 // scan-owner: (a2) caller-owned line helper — one `::` search and value trim on one line
-fn markdown_property_ranges(s: &str) -> Option<(Range<usize>, Range<usize>)> {
+pub(crate) fn markdown_property_ranges(s: &str) -> Option<(Range<usize>, Range<usize>)> {
     let start = mldoc_spaces_len(s);
     let t = &s[start..];
     let found = t.find("::");
