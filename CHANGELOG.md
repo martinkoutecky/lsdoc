@@ -4,6 +4,8 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 
 ## [Unreleased]
 
+## [0.5.15]
+
 ### Changed
 - `parse_with_source_parts`: a root head whose priority token is directly followed by text
   the parser drops because the next line starts a block (`# [#A]x` before `---` or
