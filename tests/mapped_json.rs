@@ -59,6 +59,8 @@ const FIXTURE: &[(&str, &str)] = &[
     ("org", ":PROPERTIES:\n:a: b\n:END:"),
     ("org", "#+RESULTS:\n: x"),
     ("org", "#+BEGIN_SRC c\nx\n#+END_SRC"),
+    ("md", "- TODO [#B]task\n```\nx\n```"),
+    ("org", "* [#A]x\n#+title: t"),
 ];
 
 fn corpus_inputs() -> Vec<String> {
@@ -228,6 +230,40 @@ fn a_map_moves_every_position_and_nothing_else() {
             assert_tree_mapped(&tree, &shift),
             2 * json.matches("\"span\":").count()
         );
+    }
+}
+
+/// A head whose priority is glued to text the parser drops has its head parts; the
+/// parts are not in the JSON, so the mapped JSON of the tree with parts is that of the
+/// plain tree, with every position mapped.
+#[test]
+fn a_head_that_drops_glued_text_keeps_its_parts_and_maps_its_positions() {
+    let shift = |p: usize| p + 1000;
+    for (format, input) in [
+        ("md", "- TODO [#B]task\n```\nx\n```"),
+        ("md", "# [#A]x\r\n$$\r\nm\r\n$$"),
+        ("org", "* [#A]x\n#+title: t"),
+        ("org", "** DONE [#C]x\r\n:PROPERTIES:\r\n:a: b\r\n:END:"),
+    ] {
+        let parts = lsdoc::parse_with_source_parts(input, format);
+        let plain = lsdoc::parse(input, format);
+        let (Block::Heading { head, inline, .. } | Block::Bullet { head, inline, .. }) = &parts[0]
+        else {
+            panic!("{format} {input:?}: {parts:?}")
+        };
+        assert!(inline.is_empty(), "{format} {input:?}: the text is dropped");
+        let h = head.as_deref().expect("head parts");
+        let p = h.priority.expect("a priority part");
+        assert!(
+            input[p.0..p.1].starts_with("[#") && p.1 - p.0 == 4,
+            "{format} {input:?}"
+        );
+        assert_eq!(
+            lsdoc::blocks_to_json_mapped(&parts, &shift).unwrap(),
+            lsdoc::blocks_to_json_mapped(&plain, &shift).unwrap(),
+            "{format} {input:?}"
+        );
+        assert!(assert_tree_mapped(&parts, &shift) > 0, "{format} {input:?}");
     }
 }
 

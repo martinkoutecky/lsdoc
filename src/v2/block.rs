@@ -6468,14 +6468,11 @@ impl HeadingEmit<'_> {
         }
     }
 
-    /// `block`'s span grows to `end` over the tail the parser drops. A tail of text (glued
-    /// to the priority) is then inside the span but in no part, so the node has no parts.
+    /// `block`'s span grows to `end` over the tail the parser drops. The head keeps its
+    /// parts: a tail of text glued to the priority lies after the empty title, in no part.
     fn drop_tail(&self, block: &mut Block, end: usize) {
-        if let Block::Heading { span, head, .. } | Block::Bullet { span, head, .. } = block {
+        if let Block::Heading { span, .. } | Block::Bullet { span, .. } = block {
             *span = span.map(|s| Span(s.0, end));
-            if self.tail_start == Some(self.title_start) {
-                *head = None;
-            }
         }
     }
 

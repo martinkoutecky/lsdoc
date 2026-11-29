@@ -4,6 +4,13 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 
 ## [Unreleased]
 
+### Changed
+- `parse_with_source_parts`: a root head whose priority token is directly followed by text
+  the parser drops because the next line starts a block (`# [#A]x` before `---` or
+  `#+TITLE:`) now has its head parts: the heading prefix, marker and priority at their
+  bytes, and an empty title at the priority's end. The dropped text stays in the span and
+  in no part. The tree is otherwise unchanged.
+
 ## [0.5.14]
 
 ### Added

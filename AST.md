@@ -61,7 +61,7 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
 
   | Shape | LF | CRLF | bare CR | end of input |
   |---|---|---|---|---|
-  | root head (Markdown heading or bullet, Org headline), unless it drops text (below) | yes | yes | yes | yes |
+  | root head (Markdown heading or bullet, Org headline) | yes | yes | yes | yes |
   | fence, `#+BEGIN_SRC` / `EXAMPLE` / `EXPORT` / `COMMENT`, `#+BEGIN_X` container: root, or after a root `- ` / `## ` (Markdown) or `* ` (Org) | yes | yes | no such block | yes |
   | display math: root, or after those prefixes | yes | yes | yes | yes |
   | checkbox of a top-level item of a root list | yes | yes | no such list | yes |
@@ -73,8 +73,9 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   CR byte. Which lines the parser puts into that paragraph (a later line, the break after
   the head above) is the parser's reading; look at the paragraph's span. A root head whose
   priority token is directly followed by text that the parser drops, because the next
-  line starts a block (`# [#A]x` before `---` or `#+TITLE:`), has no part: its span
-  covers that text. See `src/source_parts.rs` for each part's byte rule.
+  line starts a block (`# [#A]x` before `---` or `#+TITLE:`), keeps its parts: its span
+  covers that text, which lies after the empty title (at the priority's end) and is in no
+  part. See `src/source_parts.rs` for each part's byte rule.
 
 ---
 

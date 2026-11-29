@@ -49,12 +49,16 @@ pub struct Policy<'a> {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Shape {
     /// `marker` and `priority` carry the node's value; `heading` is the `#` / `*` run.
+    /// `dropped`: the title is empty, directly after the priority, and the bytes after it
+    /// up to the line break are text glued to the priority that the parser dropped (they
+    /// start with a non-space byte and hold no break).
     Head {
         kind: HeadKind,
         heading: Option<Span>,
         marker: Option<(Span, Vec<u8>)>,
         priority: Option<(Span, Vec<u8>)>,
         title: Span,
+        dropped: bool,
     },
     /// The enclosing extent is the token.
     Checkbox(bool),
@@ -187,10 +191,21 @@ impl Shape {
                 marker,
                 priority,
                 title,
+                dropped,
             } => {
                 let first = fields[0];
                 let tail = &input[title.1..];
-                let tail = if title.0 == title.1 {
+                let glued = *dropped
+                    && title.0 == title.1
+                    && priority.as_ref().is_some_and(|(s, _)| s.1 == title.0)
+                    && tail.first().is_some_and(|b| !space(b) && !break_byte(b));
+                if *dropped && !glued {
+                    return false;
+                }
+                let tail = if *dropped {
+                    let n = tail.iter().take_while(|b| !break_byte(b)).count();
+                    &tail[n..]
+                } else if title.0 == title.1 {
                     let n = tail.iter().take_while(|b| space(b)).count();
                     &tail[n..]
                 } else {

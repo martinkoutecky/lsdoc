@@ -297,6 +297,85 @@ fn an_empty_bullet_before_a_fence_gains_no_title_bytes() {
     assert!(span.0 <= h.title.0 && h.title.1 <= span.1);
 }
 
+/// A priority glued to text, before a line that starts a block: the parser drops the text
+/// and the head's span covers it, yet the head keeps its prefix, marker and priority parts
+/// at their bytes, with an empty title at the priority's end.
+#[test]
+fn a_head_that_drops_text_glued_to_its_priority_keeps_its_parts() {
+    let next = [
+        "```\nx\n```",
+        "#+BEGIN_SRC py\nx\n#+END_SRC",
+        "#+BEGIN_QUOTE\nq\n#+END_QUOTE",
+        "#+BEGIN_EXAMPLE\ne\n#+END_EXAMPLE",
+        "$$\nx\n$$",
+        "#+title: t",
+        ":PROPERTIES:\n:a: b\n:END:",
+    ];
+    let mut dropped = std::collections::BTreeSet::new();
+    for (format, heads) in [
+        ("md", &["- ", "# ", "- ## "][..]),
+        ("org", &["* ", "** "][..]),
+    ] {
+        for lead in heads {
+            for marker in ["", "TODO "] {
+                for n in next {
+                    let lf = format!("{lead}{marker}[#B]task\n{n}\n");
+                    for input in [lf.clone(), crlf(&lf)] {
+                        let (blocks, _) = parse(&input, format);
+                        let (Block::Heading {
+                            span: Some(span),
+                            inline,
+                            head,
+                            marker: m,
+                            ..
+                        }
+                        | Block::Bullet {
+                            span: Some(span),
+                            inline,
+                            head,
+                            marker: m,
+                            ..
+                        }) = &blocks[0]
+                        else {
+                            panic!("{format} {input:?}: {blocks:?}")
+                        };
+                        let h = head.as_deref().unwrap_or_else(|| {
+                            panic!("{format} {input:?}: no head parts: {blocks:?}")
+                        });
+                        let at = lead.len() + marker.len();
+                        let prefix = lead.trim_start_matches("- ").trim_end();
+                        assert_eq!(
+                            h.heading_prefix.map(|s| slice(&input, s)),
+                            (!prefix.is_empty()).then_some(prefix),
+                            "{format} {input:?}"
+                        );
+                        assert_eq!(m.is_some(), !marker.is_empty(), "{format} {input:?}");
+                        assert_eq!(
+                            h.marker.map(|s| (s, slice(&input, s))),
+                            m.as_ref().map(|_| (sp(lead.len(), lead.len() + 4), "TODO")),
+                            "{format} {input:?}"
+                        );
+                        assert_eq!(h.priority, Some(sp(at, at + 4)), "{format} {input:?}");
+                        assert_eq!(slice(&input, h.priority.unwrap()), "[#B]");
+                        assert_eq!(h.title, sp(at + 4, at + 4), "{format} {input:?}");
+                        if inline.is_empty() && slice(&input, *span).contains("task") {
+                            dropped.insert((format, n));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Each block line but the quote container (whose opener keeps the text as a
+    // paragraph) drops the glued text in at least one format.
+    for n in next.into_iter().filter(|n| !n.starts_with("#+BEGIN_QUOTE")) {
+        assert!(
+            dropped.iter().any(|(_, d)| *d == n),
+            "{n:?} never drops: {dropped:?}"
+        );
+    }
+}
+
 #[test]
 fn head_parts_after_front_matter_are_source_bytes() {
     let input = "---\ntitle: x\n---\n# h\n";
@@ -1143,7 +1222,7 @@ fn rel(extent: Span, s: Span) -> Span {
     }
 }
 
-fn head_claim(block: &Block, h: &HeadParts, format: &str) -> Claim {
+fn head_claim(block: &Block, h: &HeadParts, format: &str, dropped: bool) -> Claim {
     let (Block::Heading {
         span,
         marker,
@@ -1174,6 +1253,7 @@ fn head_claim(block: &Block, h: &HeadParts, format: &str) -> Claim {
             marker: h.marker.map(|s| (rel(extent, s), value(marker))),
             priority: h.priority.map(|s| (rel(extent, s), value(priority))),
             title: rel(extent, h.title),
+            dropped,
         },
     }
 }
@@ -1210,8 +1290,8 @@ fn literal_claim(block: &Block, l: &LiteralParts) -> Claim {
 
 /// A head whose priority is directly followed by text the parser drops, because the next
 /// line starts a block that takes no paragraph (`# [#A]x` before `---`): its span covers
-/// that text, which no field holds, so it carries no parts. Read from the node's own
-/// priority and empty title.
+/// that text, which no field holds; its claim says the text lies after the empty title.
+/// Read from the node's own priority and empty title, never from its parts.
 fn drops_glued_text(block: &Block, input: &str) -> bool {
     let (Block::Heading {
         span: Some(span),
@@ -1315,7 +1395,7 @@ struct Counts {
     planning: usize,
     literals: usize,
     containers: usize,
-    /// Root heads without parts: their span covers text glued to the priority.
+    /// Root heads whose span covers dropped text glued to the priority.
     dropped_heads: usize,
     /// Planning stamps in a root paragraph's own text: [rebuilt, borrowed].
     paragraph_stamps: [usize; 2],
@@ -1347,19 +1427,15 @@ fn check_input(input: &str, format: &str, c: &mut Counts) {
     for block in &t.blocks {
         let span = block_span(block);
         match block {
-            Block::Heading { head, .. } | Block::Bullet { head, .. } => match head.as_deref() {
-                Some(h) => {
-                    holds(&head_claim(block, h, format), &no_stamp);
-                    c.heads += 1;
-                }
-                None => {
-                    assert!(
-                        drops_glued_text(block, input),
-                        "{ctx}: root head {span:?} without parts"
-                    );
-                    c.dropped_heads += 1;
-                }
-            },
+            Block::Heading { head, .. } | Block::Bullet { head, .. } => {
+                let h = head
+                    .as_deref()
+                    .unwrap_or_else(|| panic!("{ctx}: root head {span:?} without parts"));
+                let dropped = drops_glued_text(block, input);
+                holds(&head_claim(block, h, format, dropped), &no_stamp);
+                c.heads += 1;
+                c.dropped_heads += usize::from(dropped);
+            }
             // A stamp in a root paragraph's own text: its part is there exactly when the
             // paragraph is read from the input as it stands, which is when none of its
             // lines (nor the bare CR of a head line it starts at) ends in a CR.
@@ -1648,6 +1724,7 @@ fn the_predicate_rejects_false_claims() {
             marker: Some((sp(marker.0, marker.1), marker.2.into())),
             priority: Some((sp(7, 11), b"A".to_vec())),
             title: sp(title.0, title.1),
+            dropped: false,
         },
     };
     assert!(head((2, 6, "TODO"), (12, 17)).check(&p, input));
@@ -1655,6 +1732,23 @@ fn the_predicate_rejects_false_claims() {
     assert!(!head((2, 7, "TODO"), (12, 17)).check(&p, input));
     assert!(!head((2, 6, "TODO"), (12, 18)).check(&p, input));
     assert!(!head((2, 6, "TODO"), (12, 16)).check(&p, input));
+    // Dropped glued text: only an empty title directly after the priority, before text.
+    let glued = |title: usize, dropped: bool| Claim {
+        extent: sp(0, 16),
+        shape: Shape::Head {
+            kind: HeadKind::Bullet,
+            heading: None,
+            marker: Some((sp(2, 6), b"TODO".to_vec())),
+            priority: Some((sp(7, 11), b"A".to_vec())),
+            title: sp(title, title),
+            dropped,
+        },
+    };
+    assert!(glued(11, true).check(&p, b"- TODO [#A]task\n"));
+    assert!(!glued(11, false).check(&p, b"- TODO [#A]task\n"));
+    assert!(!glued(12, true).check(&p, b"- TODO [#A]task\n"));
+    assert!(!glued(11, true).check(&p, b"- TODO [#A] ask\n"));
+    assert!(!glued(11, true).check(&p, b"- TODO [#A]t\nsk\n"));
     let fence = |info: (usize, usize), body: (usize, usize)| Claim {
         extent: sp(0, 23),
         shape: Shape::Lines {
@@ -1964,8 +2058,9 @@ fn presence_fixtures() -> Vec<Fixture> {
             );
         }
         // A root head whose priority is directly followed by text, before a line that
-        // drops that text: the head's span covers it, so the head has no parts. After a
-        // bare CR `---` is no rule: the text is a paragraph and the head has its parts.
+        // drops that text: the head's span covers it and the head keeps its parts, the
+        // title empty at the priority's end. After a bare CR `---` is no rule: the text is
+        // a paragraph, and the parts are the same.
         for (format, lead, prefix, next) in [
             ("md", "#", Some((0, 1)), "---"),
             ("md", "##", Some((0, 2)), "#+TITLE: next"),
@@ -1979,16 +2074,12 @@ fn presence_fixtures() -> Vec<Fixture> {
                 let (input, _) = doc(&[&line, next], eol);
                 let at = lead.len() + 1;
                 let p = if marker { at + 5 } else { at };
-                let want = if eol == Eol::Cr && next == "---" {
-                    Want::Part(Part::Head(head(
-                        prefix,
-                        marker.then_some((at, at + 4)),
-                        Some((p, p + 4)),
-                        (p + 4, p + 4),
-                    )))
-                } else {
-                    Want::Absent
-                };
+                let want = Want::Part(Part::Head(head(
+                    prefix,
+                    marker.then_some((at, at + 4)),
+                    Some((p, p + 4)),
+                    (p + 4, p + 4),
+                )));
                 add(
                     format,
                     format!("root head {line:?} before {next:?}"),
