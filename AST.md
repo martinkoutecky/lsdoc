@@ -76,6 +76,23 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
   line starts a block (`# [#A]x` before `---` or `#+TITLE:`), keeps its parts: its span
   covers that text, which lies after the empty title (at the priority's end) and is in no
   part. See `src/source_parts.rs` for each part's byte rule.
+- **Link destination span (v0.5.17, Rust-only).** `Inline::Link.dest_span: Option<DestinationSpan>`
+  is `#[serde(skip)]`: it never appears in this JSON and deserializes as `None`.
+  `d.span() -> Span` returns the half-open UTF-8 byte range of an accepted link's raw
+  destination payload in the same source frame as the link's `span` (`whole.0 <= lo <= hi <= whole.1`
+  for a known frame). It keeps raw escapes, scheme, colon, slash count, percent escapes,
+  and Org's `file:` prefix, and excludes image `!`, labels, syntax delimiters, accepted
+  CommonMark titles, and trailing `{:...}` metadata. An empty accepted destination yields
+  a real zero-length `Some` range; `None` means unknown (synthetic, span-cleared, or
+  deserialized). Inside folded constructs (`>` quotes, `#+BEGIN_X` bodies, list-item
+  content), `source_map` remaps `dest_span` to the contiguous source envelope (not
+  necessarily a verbatim slice when transformed or discontinuous). Where a container keeps
+  child spans local rather than remapping them to the document (such as an Org `>` quote
+  whose body holds a drawer, or other local list/body frames), `dest_span` remains in that
+  local frame alongside `span` with no inferred document offset. In the Rust AST, `Inline::Link.title` is `Option<Box<String>>` so
+  `Inline` stays 176 bytes on x86-64 (wire encoding unchanged); derived `PartialEq`
+  compares `dest_span`, so a parsed link with `dest_span: Some(_)` compares unequal to a
+  JSON round-tripped copy.
 
 ---
 
@@ -163,6 +180,8 @@ for its parser-owned header kinds and exact storage-oriented byte ranges.
 
 A renderer decides "image vs link" from `image` (no need to sniff `full`); sizes the image
 from `metadata`; shows `title` as a tooltip; renders the destination from `url`.
+In Rust, `Inline::Link` also carries the `#[serde(skip)]` `dest_span: Option<DestinationSpan>`
+field (see **Link destination span** above) and stores `title` as `Option<Box<String>>`.
 
 ### Url (`"type"`)
 

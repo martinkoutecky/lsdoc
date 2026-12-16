@@ -240,6 +240,10 @@ fn plain_fast_path(
                 {
                     push_plain(&mut out, s, base, plain_start, i);
                     out.push(Inline::Link {
+                        dest_span: Some(crate::projection::destination(Span(
+                            base + i + 2,
+                            base + end - 2,
+                        ))),
                         url: Url::PageRef { v: name },
                         label: Vec::new(),
                         full,
@@ -741,7 +745,7 @@ fn plain_fast_path(
             continue;
         }
         if allow_tags && fresh && c == b'(' && bb.get(i + 1) == Some(&b'(') {
-            let Some((mut node, end)) = parse_block_ref_at(s, i) else {
+            let Some((mut node, end)) = parse_block_ref_at(s, i, base) else {
                 return None;
             };
             push_plain(&mut out, s, base, plain_start, i);
@@ -2471,6 +2475,10 @@ fn try_nested_link_or_link_md_tag(
         if let Some((end, name, full)) = parse_page_ref_with_scan(s, at, scan.page_ref_scan()) {
             return Some((
                 Inline::Link {
+                    dest_span: Some(crate::projection::destination(Span(
+                        base + at + 2,
+                        base + end - 2,
+                    ))),
                     url: Url::PageRef { v: name },
                     label: vec![],
                     full,
@@ -3034,6 +3042,10 @@ fn markdown_embed_image(
     let full = format!("![{}]({}){}", label.label_text, data, metadata);
     Some(MdLink {
         node: Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(
+                base + data_start,
+                base + j,
+            ))),
             url: Url::EmbedData { v: data },
             label: label.label,
             full,
@@ -3062,9 +3074,16 @@ fn markdown_link(
     crate::metrics::scan_work(url_range.len());
     let mut end = after_url;
     let metadata = read_metadata(s, s.as_bytes(), &mut end, scan);
-    let (link_type, url_value, title) =
-        parsed_url.unwrap_or((MdUrlType::Other, url_text.clone(), None));
-    let trimmed = url_value.trim();
+    let (link_type, url_value, title, dest) =
+        parsed_url.unwrap_or((MdUrlType::Other, url_text.clone(), None, url_range));
+    let left = url_value.trim_start();
+    let trimmed = left.trim_end();
+    let (ds, de) = if link_type == MdUrlType::Other {
+        let start = dest.start + (url_value.len() - left.len());
+        (start, start + trimmed.len())
+    } else {
+        (dest.start, dest.end)
+    };
     let unescaped;
     let url_value = if link_type == MdUrlType::Other {
         unescaped = unescape(trimmed);
@@ -3077,12 +3096,13 @@ fn markdown_link(
     let full = format!("{}[{}]({}){}", prefix, label.label_text, url_text, metadata);
     Some(MdLink {
         node: Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(base + ds, base + de))),
             url,
             label: label.label,
             full,
             image,
             metadata,
-            title,
+            title: title.map(Box::new),
             span: None,
         },
         end,
@@ -3514,7 +3534,7 @@ fn link_url_part_inner(
     s: &str,
     url_range: Range<usize>,
     scan: &mut MdLinkScan,
-) -> Option<(MdUrlType, String, Option<String>)> {
+) -> Option<(MdUrlType, String, Option<String>, Range<usize>)> {
     let b = s.as_bytes();
     let n = url_range.end;
     let mut j = url_range.start;
@@ -3531,6 +3551,12 @@ fn link_url_part_inner(
     if parts.is_empty() {
         return None;
     }
+    let inset = match parts.as_slice() {
+        [(MdUrlType::Other1, _)] => 1,
+        [(MdUrlType::PageRef | MdUrlType::BlockRef, _)] => 2,
+        _ => 0,
+    };
+    let dest = url_range.start + inset..j - inset;
     let (kind, value) = if parts.len() == 1 {
         let (kind, value) = parts.pop().unwrap();
         match kind {
@@ -3567,7 +3593,7 @@ fn link_url_part_inner(
     } else {
         return None;
     };
-    Some((kind, value, title))
+    Some((kind, value, title, dest))
 }
 
 fn url_part_piece(
@@ -3777,6 +3803,10 @@ fn parse_quick_link_with_mode(
         )
     };
     let node = Inline::Link {
+        dest_span: Some(crate::projection::destination(Span(
+            base + at + 1,
+            base + j,
+        ))),
         url: Url::Complex {
             protocol: Some(protocol),
             link: Some(link),
@@ -4145,6 +4175,7 @@ pub(crate) fn parse_bare_url_with_scan(
         )
     };
     let node = Inline::Link {
+        dest_span: Some(crate::projection::destination(Span(base + at, base + end))),
         url: Url::Complex {
             protocol: Some(protocol),
             link: Some(link),
@@ -4739,7 +4770,7 @@ fn latex_display_body_end(b: &[u8], body_start: usize) -> Option<usize> {
 }
 
 /// `(( … ))` block ref (inner has no `)`; value and `full` are raw).
-pub(crate) fn parse_block_ref_at(s: &str, at: usize) -> Option<(Inline, usize)> {
+pub(crate) fn parse_block_ref_at(s: &str, at: usize, base: usize) -> Option<(Inline, usize)> {
     let b = s.as_bytes();
     let n = b.len();
     if !s[at..].starts_with("((") {
@@ -4761,6 +4792,10 @@ pub(crate) fn parse_block_ref_at(s: &str, at: usize) -> Option<(Inline, usize)> 
     }
     Some((
         Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(
+                base + inner_start,
+                base + j,
+            ))),
             url: Url::BlockRef {
                 v: s[inner_start..j].to_string(),
             },
@@ -5370,6 +5405,7 @@ mod plain_fast_path_tests {
 
     fn page_ref(full: &str, name: &str, start: usize, end: usize) -> Inline {
         Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(start + 2, end - 2))),
             url: Url::PageRef {
                 v: name.to_string(),
             },
@@ -5384,6 +5420,10 @@ mod plain_fast_path_tests {
 
     fn file_link(label: &str, url: &str, full: &str, start: usize, end: usize) -> Inline {
         Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(
+                start + label.len() + 3,
+                end - 1,
+            ))),
             url: Url::File { v: url.to_string() },
             label: vec![plain(label, start + 1, start + 1 + label.len())],
             full: full.to_string(),
@@ -5396,6 +5436,10 @@ mod plain_fast_path_tests {
 
     fn search_link(label: &str, url: &str, full: &str, start: usize, end: usize) -> Inline {
         Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(
+                start + label.len() + 3,
+                end - 1,
+            ))),
             url: Url::Search { v: url.to_string() },
             label: vec![plain(label, start + 1, start + 1 + label.len())],
             full: full.to_string(),
@@ -5408,6 +5452,10 @@ mod plain_fast_path_tests {
 
     fn image_link(label: &str, url: &str, full: &str, start: usize, end: usize) -> Inline {
         Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(
+                start + label.len() + 4,
+                end - 1,
+            ))),
             url: Url::Search { v: url.to_string() },
             label: vec![plain(label, start + 2, start + 2 + label.len())],
             full: full.to_string(),
@@ -5420,6 +5468,7 @@ mod plain_fast_path_tests {
 
     fn complex_link(protocol: &str, link: &str, full: &str, start: usize, end: usize) -> Inline {
         Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(start, end))),
             url: Url::Complex {
                 protocol: Some(protocol.to_string()),
                 link: Some(link.to_string()),
@@ -5441,6 +5490,7 @@ mod plain_fast_path_tests {
         end: usize,
     ) -> Inline {
         Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(start + 1, end - 1))),
             url: Url::Complex {
                 protocol: Some(protocol.to_string()),
                 link: Some(link.to_string()),
@@ -5531,6 +5581,7 @@ mod plain_fast_path_tests {
 
     fn block_ref(id: &str, full: &str, start: usize, end: usize) -> Inline {
         Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(start + 2, end - 2))),
             url: Url::BlockRef { v: id.to_string() },
             label: Vec::new(),
             full: full.to_string(),

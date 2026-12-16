@@ -8775,7 +8775,13 @@ fn offset_inline(node: &mut Inline, delta: usize) {
             offset_inlines(children, delta);
             offset_span(span, delta);
         }
-        Inline::Link { label, span, .. } => {
+        Inline::Link {
+            label,
+            span,
+            dest_span,
+            ..
+        } => {
+            *dest_span = dest_span.map(|d| d.offset(delta));
             offset_inlines(label, delta);
             offset_span(span, delta);
         }

@@ -1721,7 +1721,7 @@ fn resolve(s: &str, toks: &mut [Token], ctx: Ctx, base: usize) -> Vec<Inline> {
             b'(' => {
                 let mut hit = None;
                 if ctx.block_refs && fresh && present!(sq_rr, b')', b')', off) {
-                    if let Some((mut node, e)) = try_block_ref_at(s, bb, off) {
+                    if let Some((mut node, e)) = try_block_ref_at(s, bb, off, base) {
                         flush_pending!();
                         crate::projection::set_inline_span(
                             &mut node,
@@ -2286,7 +2286,7 @@ fn try_macro_at(s: &str, bb: &[u8], i: usize) -> Option<(Inline, usize)> {
 }
 
 /// `(( … ))` block ref — v1 try_block_ref (caller guarantees a `))` exists ahead).
-fn try_block_ref_at(s: &str, bb: &[u8], i: usize) -> Option<(Inline, usize)> {
+fn try_block_ref_at(s: &str, bb: &[u8], i: usize, base: usize) -> Option<(Inline, usize)> {
     let n = bb.len();
     if !s[i..].starts_with("((") {
         return None;
@@ -2307,6 +2307,10 @@ fn try_block_ref_at(s: &str, bb: &[u8], i: usize) -> Option<(Inline, usize)> {
         let full = s[i..j + 2].to_string();
         return Some((
             Inline::Link {
+                dest_span: Some(crate::projection::destination(Span(
+                    base + inner_start,
+                    base + j,
+                ))),
                 url: crate::projection::Url::BlockRef { v: inner },
                 label: vec![],
                 full,
@@ -2454,6 +2458,10 @@ fn org_link_1_at(
     Some((
         end,
         Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(
+                base + url_start,
+                base + j,
+            ))),
             url,
             label,
             full,
@@ -2543,6 +2551,10 @@ fn org_link_2_at(
     Some((
         close + 2,
         Inline::Link {
+            dest_span: Some(crate::projection::destination(Span(
+                base + name_start,
+                base + close,
+            ))),
             url,
             label,
             full,

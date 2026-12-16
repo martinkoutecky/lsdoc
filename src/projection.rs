@@ -87,6 +87,53 @@ impl PartialEq<Property> for (String, String) {
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
 pub struct Span(pub usize, pub usize);
 
+/// Half-open UTF-8 byte range of an accepted [`Inline::Link`]'s raw destination payload.
+///
+/// [`DestinationSpan::span`] returns `Span(start, end)` in the same source frame as the
+/// enclosing link's `span` (for a known frame, `whole.0 <= start <= end <= whole.1`).
+/// The range keeps raw authored bytes before unescaping or URL classification: raw escapes,
+/// scheme, colon, slash count, percent escapes, and Org's `file:` prefix are retained, while
+/// image `!`, labels, syntax delimiters (`(...)`, `<...>`, `[[...]]`, `((...))`), accepted
+/// CommonMark titles, and trailing `{:...}` metadata are excluded. An empty accepted
+/// destination (such as `[x]()` or `[x](   )`) yields a real zero-length `Some` range;
+/// `None` on [`Inline::Link::dest_span`] means unknown (synthetic, span-cleared, or
+/// deserialized from JSON).
+///
+/// **Source-frame caveat:** an inline span indexes its parser input, not always the enclosing
+/// document. Inside folded constructs (`>`-quotes, `#+BEGIN_X` bodies, list-item content,
+/// CRLF or de-indented bodies), `source_map` remaps `dest_span` to the contiguous source
+/// envelope `[min origin, max origin end)`, which need not be a verbatim slice when the
+/// envelope is transformed or discontinuous. Where a container keeps child spans local rather
+/// than remapping them to the enclosing document (such as an Org `>` quote whose body holds a
+/// drawer, or other rebuilt/local list or body frames), `dest_span` remains in that local
+/// frame alongside `span` with no inferred document offset.
+///
+/// Stored as `(start + 1, end)` with `NonZeroUsize` so `Option<DestinationSpan>` uses the
+/// zero niche and `Inline` remains 176 bytes on x86-64. Derived `PartialEq` on `Inline`
+/// compares `dest_span`, so a parsed link with `dest_span: Some(_)` compares unequal to a
+/// JSON round-tripped copy (whose `dest_span` is `None`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DestinationSpan(std::num::NonZeroUsize, usize);
+
+impl DestinationSpan {
+    /// Returns the half-open UTF-8 byte range `Span(start, end)` of the raw destination payload.
+    pub fn span(self) -> Span {
+        Span(self.0.get() - 1, self.1)
+    }
+
+    pub(crate) fn offset(self, delta: usize) -> Self {
+        let Span(a, b) = self.span();
+        destination(Span(a + delta, b + delta))
+    }
+}
+
+/// A Rust string fits in `isize::MAX` bytes. Biasing the start reserves
+/// zero for an absent span without losing an empty payload at byte zero.
+pub(crate) fn destination(s: Span) -> DestinationSpan {
+    debug_assert!(s.0 <= s.1);
+    DestinationSpan(std::num::NonZeroUsize::new(s.0 + 1).unwrap(), s.1)
+}
+
 impl Serialize for Span {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let mut tuple = serializer.serialize_tuple_struct("Span", 2)?;
@@ -722,6 +769,11 @@ pub enum Inline {
     #[serde(rename = "link")]
     Link {
         url: Url,
+        /// Half-open UTF-8 byte range of the raw destination payload, in the same source
+        /// frame as `span` (Rust-only; omitted from JSON and `None` after deserialization,
+        /// on synthetic nodes, or when spans are cleared). See [`DestinationSpan`].
+        #[serde(skip)]
+        dest_span: Option<DestinationSpan>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         label: Vec<Inline>,
         full: String,
@@ -734,9 +786,10 @@ pub enum Inline {
         #[serde(default, skip_serializing_if = "String::is_empty")]
         metadata: String,
         /// CommonMark link title `[l](url "title")` — the raw inner text (no quotes,
-        /// not unescaped, matching mldoc). Omitted when absent.
+        /// not unescaped, matching mldoc). Boxed to keep `Inline` at 176 bytes on x86-64
+        /// (one heap allocation only when a title is present). Omitted when absent.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        title: Option<String>,
+        title: Option<Box<String>>,
         #[serde(skip_serializing_if = "Option::is_none")]
         span: Option<Span>,
     },
@@ -863,6 +916,14 @@ pub enum Inline {
 /// Set the span field on any `Inline` node. Used by resolvers after creation.
 pub(crate) fn set_inline_span(n: &mut Inline, span: Option<Span>) {
     match n {
+        Inline::Link {
+            span: s, dest_span, ..
+        } => {
+            *s = span;
+            if span.is_none() {
+                *dest_span = None;
+            }
+        }
         Inline::Plain { span: s, .. }
         | Inline::Code { span: s, .. }
         | Inline::Verbatim { span: s, .. }
@@ -871,7 +932,6 @@ pub(crate) fn set_inline_span(n: &mut Inline, span: Option<Span>) {
         | Inline::Emphasis { span: s, .. }
         | Inline::Subscript { span: s, .. }
         | Inline::Superscript { span: s, .. }
-        | Inline::Link { span: s, .. }
         | Inline::NestedLink { span: s, .. }
         | Inline::Target { span: s, .. }
         | Inline::Tag { span: s, .. }

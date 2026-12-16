@@ -472,7 +472,15 @@ fn remap_inline(
                 &mut child_cursor,
             );
         }
-        Inline::Link { label, span, .. } => {
+        Inline::Link {
+            label,
+            span,
+            dest_span,
+            ..
+        } => {
+            let mut dc = node_cursor;
+            *dest_span = remapped_span(dest_span.take().map(|d| d.span()), origin, &mut dc)
+                .map(crate::projection::destination);
             let local = span.take();
             *span = remapped_span(local, origin, cursor);
             let mut child_cursor = node_cursor;

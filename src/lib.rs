@@ -69,8 +69,8 @@ pub(crate) mod v2;
 /// - [`Inline::Email`](ast::Inline)`.text` — mldoc's address record.
 pub mod ast {
     pub use crate::projection::{
-        Align, Block, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem, Projection, Refs, Span,
-        Url,
+        Align, Block, DestinationSpan, DrawerSpan, EntrySpan, EntrySyntax, Inline, ListItem,
+        Projection, Refs, Span, Url,
     };
     pub use crate::source_parts::{HeadParts, LiteralParts, PlanningParts};
 }

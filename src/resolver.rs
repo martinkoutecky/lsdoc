@@ -1273,7 +1273,13 @@ fn clear_inline_spans(node: &mut Inline) {
                 clear_inline_spans(child);
             }
         }
-        Inline::Link { label, span, .. } => {
+        Inline::Link {
+            label,
+            span,
+            dest_span,
+            ..
+        } => {
+            *dest_span = None;
             *span = None;
             for child in label {
                 clear_inline_spans(child);
@@ -1484,6 +1490,10 @@ fn try_nested_link_or_link_md(
         {
             return Some((
                 Inline::Link {
+                    dest_span: Some(crate::projection::destination(Span(
+                        base + at + 2,
+                        base + end - 2,
+                    ))),
                     url: crate::projection::Url::PageRef { v: name },
                     label: vec![],
                     full,
@@ -2394,6 +2404,10 @@ fn resolve(
                                         base,
                                     );
                                     out.push(Inline::Link {
+                                        dest_span: Some(crate::projection::destination(Span(
+                                            base + off + 2,
+                                            base + e - 2,
+                                        ))),
                                         url: crate::projection::Url::PageRef { v: name },
                                         label: vec![],
                                         full,
@@ -2683,7 +2697,7 @@ fn resolve(
                     && ctx.block_refs
                     && block_ref_close_is_viable(bb, off, &mut sq_rr, &mut block_rparen)
                 {
-                    if let Some((mut node, e)) = crate::inline::parse_block_ref_at(s, off) {
+                    if let Some((mut node, e)) = crate::inline::parse_block_ref_at(s, off, base) {
                         flush(
                             &mut out,
                             &mut pending,

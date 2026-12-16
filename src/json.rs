@@ -339,6 +339,7 @@ fn write_inline_json<'a>(
             metadata,
             title,
             span,
+            ..
         } => {
             out.push_str("{\"k\":\"link\",\"url\":");
             out.push_str(&json(url)?);

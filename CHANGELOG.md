@@ -4,6 +4,29 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 
 ## [Unreleased]
 
+## [0.5.17]
+
+### Added
+- `ast::DestinationSpan` and `Inline::Link.dest_span: Option<DestinationSpan>` (`#[serde(skip)]`,
+  Rust-only; the JSON wire projection and differential gate are unchanged). `d.span() -> ast::Span`
+  returns the half-open UTF-8 byte range of an accepted Markdown or Org link's raw destination
+  payload in the same source frame as the link's `span`. Preserves raw escapes, scheme, colon,
+  slash count, percent escapes and `file:` prefix; excludes image `!`, labels, syntax delimiters,
+  accepted CommonMark title and `{:...}` metadata. Empty accepted destinations yield a real
+  zero-length `Some` range; `None` means unknown (synthetic, span-cleared or deserialized).
+  Follows both offset walkers, the `source_map` envelope remap (independently of mapped label
+  children) and span clearing; unremapped local list/body frames (such as an Org `>` quote
+  holding a drawer) stay local alongside `span` with no inferred document offset.
+
+### Changed
+- Breaking for Rust consumers (the public JSON wire is unchanged):
+  - `Inline::Link` adds `dest_span: Option<DestinationSpan>` (required in struct expressions and
+    exhaustive patterns; add `..` or the field). Derived `PartialEq` includes `dest_span`, so a
+    parsed link with `dest_span: Some(_)` compares unequal to a JSON round-tripped copy.
+  - `Inline::Link.title` changes from `Option<String>` to `Option<Box<String>>` to keep
+    `std::mem::size_of::<Inline>()` at 176 bytes on x86-64 (one heap allocation only when a
+    CommonMark title is present; serde encoding and HTML output are unchanged).
+
 ## [0.5.16]
 
 ### Added
