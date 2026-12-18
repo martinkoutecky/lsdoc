@@ -79,7 +79,7 @@ pub use json::{blocks_to_json, blocks_to_json_mapped, projection_to_json};
 pub use outline::{
     DocumentOutline, OutlineHeader, OutlineHeaderKind, OutlineParseError, SourceRange,
 };
-pub use render::{render_html, Format, RenderOpts};
+pub use render::{render_html, render_html_with, Format, RenderHooks, RenderOpts};
 
 use projection::Projection;
 

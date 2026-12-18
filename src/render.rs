@@ -44,12 +44,160 @@ impl RenderOpts {
     }
 }
 
+/// Consumer callbacks for the runtime-dependent leaves of [`render_html_with`].
+/// Default methods emit the canonical `data-*` skeleton returned by [`render_html`].
+/// Label-bearing hooks are split into open/close pairs so the default path writes
+/// directly to `out` without allocating intermediate strings.
+pub trait RenderHooks {
+    fn code_block(&mut self, lang: &str, code: &str, out: &mut String) {
+        out.push_str("<pre class=\"code-block\"><code class=\"hljs\"");
+        push_attr(out, "data-lang", lang);
+        out.push('>');
+        esc_text(code, out);
+        out.push_str("</code></pre>");
+    }
+
+    fn math(&mut self, tex: &str, display: bool, out: &mut String) {
+        out.push_str(if display {
+            "<span class=\"math math-display\""
+        } else {
+            "<span class=\"math\""
+        });
+        push_attr(out, "data-tex", tex);
+        out.push_str("></span>");
+    }
+
+    fn raw_html(&mut self, raw: &str, out: &mut String) {
+        out.push_str("<span class=\"raw-html\"");
+        push_attr(out, "data-raw", raw);
+        out.push_str("></span>");
+    }
+
+    /// Invoked right after valid Hiccup HTML is appended to `out` starting at `start`.
+    fn hiccup_rendered(&mut self, _out: &mut String, _start: usize) {}
+
+    /// Open a page reference and return the closing tag passed to [`Self::page_ref_close`].
+    /// When `has_label` is `false`, the hook also emits the default text (`[[page]]` in
+    /// the canonical skeleton); when `true`, the renderer emits the label inlines next.
+    fn page_ref_open(&mut self, page: &str, has_label: bool, out: &mut String) -> &'static str {
+        out.push_str("<a class=\"page-ref\"");
+        push_attr(out, "data-page", page);
+        out.push('>');
+        if !has_label {
+            out.push_str("[[");
+            esc_text(page, out);
+            out.push_str("]]");
+        }
+        "</a>"
+    }
+
+    fn page_ref_close(&mut self, close: &'static str, out: &mut String) {
+        out.push_str(close);
+    }
+
+    fn tag(&mut self, name: &str, out: &mut String) {
+        out.push_str("<a class=\"tag\"");
+        push_attr(out, "data-page", name);
+        out.push_str(">#");
+        esc_text(name, out);
+        out.push_str("</a>");
+    }
+
+    fn block_ref(&mut self, id: &str, label: Option<&str>, out: &mut String) {
+        out.push_str("<span class=\"block-ref\"");
+        push_attr(out, "data-block", id);
+        out.push('>');
+        match label {
+            Some(text) => esc_text(text, out),
+            None => {
+                let short: String = id.chars().take(8).collect();
+                out.push_str("((");
+                esc_text(&short, out);
+                out.push_str("))");
+            }
+        }
+        out.push_str("</span>");
+    }
+
+    fn macro_call(&mut self, name: &str, args: &[String], out: &mut String) {
+        let json = serde_json::to_string(args).unwrap_or_else(|_| "[]".to_string());
+        out.push_str("<span class=\"macro\"");
+        push_attr(out, "data-macro", name);
+        push_attr(out, "data-args", &json);
+        out.push_str("></span>");
+    }
+
+    fn image(&mut self, dest: &str, alt: &str, metadata: &str, out: &mut String) {
+        out.push_str("<img class=\"inline-image\"");
+        push_attr(out, "data-asset", dest);
+        push_attr(out, "alt", alt);
+        if !metadata.is_empty() {
+            push_attr(out, "data-metadata", metadata);
+        }
+        out.push('>');
+    }
+
+    fn media(&mut self, kind: &str, dest: &str, metadata: &str, out: &mut String) {
+        if kind == "video" {
+            out.push_str("<video class=\"media-embed\" controls");
+        } else {
+            out.push_str("<audio class=\"media-embed media-audio\" controls");
+        }
+        push_attr(out, "data-asset", dest);
+        if !metadata.is_empty() {
+            push_attr(out, "data-metadata", metadata);
+        }
+        out.push_str(if kind == "video" {
+            "></video>"
+        } else {
+            "></audio>"
+        });
+    }
+
+    /// Open an external link (including PDF links and `mailto:` emails) and return
+    /// the closing tag passed to [`Self::external_link_close`]. The renderer writes
+    /// the link's label directly into `out` between the two calls.
+    fn external_link_open(&mut self, href: &str, pdf: bool, out: &mut String) -> &'static str {
+        out.push_str(if pdf {
+            "<a class=\"external-link pdf-link\""
+        } else {
+            "<a class=\"external-link\""
+        });
+        push_attr(out, "href", href);
+        out.push('>');
+        "</a>"
+    }
+
+    fn external_link_close(&mut self, close: &'static str, out: &mut String) {
+        out.push_str(close);
+    }
+
+    fn export_snippet(&mut self, name: &str, content: &str, out: &mut String) {
+        if name == "html" {
+            out.push_str(content);
+        }
+    }
+}
+
+struct DefaultHooks;
+impl RenderHooks for DefaultHooks {}
+
 /// Render a block tree to the canonical HTML skeleton (see module docs).
 pub fn render_html(blocks: &[Block], opts: &RenderOpts) -> String {
+    render_html_with(blocks, opts, &mut DefaultHooks)
+}
+
+/// Render a block tree to HTML, delegating consumer-specific leaves to `hooks`.
+pub fn render_html_with<H: RenderHooks>(
+    blocks: &[Block],
+    opts: &RenderOpts,
+    hooks: &mut H,
+) -> String {
     let mut r = Renderer {
         out: String::new(),
         opts: *opts,
         property_value_html: HashMap::new(),
+        hooks,
     };
     r.blocks(blocks);
     r.out
@@ -101,10 +249,11 @@ fn push_attr(out: &mut String, name: &str, value: &str) {
 /// render their children bare). Matches the frontend's `CALLOUT_TYPES`.
 const CALLOUT_TYPES: &[&str] = &["note", "tip", "important", "caution", "warning", "pinned"];
 
-struct Renderer {
+struct Renderer<'a, H: RenderHooks> {
     out: String,
     opts: RenderOpts,
     property_value_html: HashMap<String, String>,
+    hooks: &'a mut H,
 }
 
 /// A `paragraph`/`bullet`/`heading` — an inline-flow block. Consecutive inline-flow
@@ -116,7 +265,7 @@ fn is_inline_flow(b: &Block) -> bool {
     )
 }
 
-impl Renderer {
+impl<H: RenderHooks> Renderer<'_, H> {
     /// Render a list of blocks, `<br>`-joining consecutive inline-flow blocks.
     fn blocks(&mut self, bs: &[Block]) {
         for (i, b) in bs.iter().enumerate() {
@@ -184,7 +333,10 @@ impl Renderer {
                 self.out.push_str("</div>");
             }
             Block::Hiccup { v, .. } => {
-                if !render_hiccup(v, &mut self.out) {
+                let start = self.out.len();
+                if render_hiccup(v, &mut self.out) {
+                    self.hooks.hiccup_rendered(&mut self.out, start);
+                } else {
                     self.out.push_str("<span class=\"ast-hiccup\">");
                     esc_text(v, &mut self.out);
                     self.out.push_str("</span>");
@@ -218,24 +370,15 @@ impl Renderer {
     }
 
     fn code_block(&mut self, lang: &str, code: &str) {
-        self.out
-            .push_str("<pre class=\"code-block\"><code class=\"hljs\"");
-        push_attr(&mut self.out, "data-lang", lang);
-        self.out.push('>');
-        esc_text(code, &mut self.out);
-        self.out.push_str("</code></pre>");
+        self.hooks.code_block(lang, code, &mut self.out);
     }
 
     fn math_block(&mut self, tex: &str) {
-        self.out.push_str("<span class=\"math math-display\"");
-        push_attr(&mut self.out, "data-tex", tex);
-        self.out.push_str("></span>");
+        self.hooks.math(tex, true, &mut self.out);
     }
 
     fn raw_html(&mut self, text: &str) {
-        self.out.push_str("<span class=\"raw-html\"");
-        push_attr(&mut self.out, "data-raw", text);
-        self.out.push_str("></span>");
+        self.hooks.raw_html(text, &mut self.out);
     }
 
     fn properties(&mut self, props: &[Property]) {
@@ -270,6 +413,7 @@ impl Renderer {
             out: String::new(),
             opts: self.opts,
             property_value_html: HashMap::new(),
+            hooks: self.hooks,
         };
         nested.inlines(&inlines);
         // scan-owner: (o) render-local property cache miss — materialize one rendered
@@ -518,11 +662,8 @@ impl Renderer {
             } => self.link(url, label, *image, metadata),
             Inline::NestedLink { content, .. } => {
                 // Logseq `[[a [[b]] c]]` — routed as a page ref (catalog), inner kept raw.
-                self.out.push_str("<a class=\"page-ref\"");
-                push_attr(&mut self.out, "data-page", content);
-                self.out.push_str(">[[");
-                esc_text(content, &mut self.out);
-                self.out.push_str("]]</a>");
+                let close = self.hooks.page_ref_open(content, false, &mut self.out);
+                self.hooks.page_ref_close(close, &mut self.out);
             }
             Inline::Target { text, .. } => {
                 self.out.push_str("<span class=\"org-target\">");
@@ -531,35 +672,16 @@ impl Renderer {
             }
             Inline::Tag { children, .. } => {
                 let name = flatten_text(children);
-                self.out.push_str("<a class=\"tag\"");
-                push_attr(&mut self.out, "data-page", &name);
-                self.out.push_str(">#");
-                esc_text(&name, &mut self.out);
-                self.out.push_str("</a>");
+                self.hooks.tag(&name, &mut self.out);
             }
             Inline::Macro { name, args, .. } => {
-                let json = serde_json::to_string(args).unwrap_or_else(|_| "[]".to_string());
-                self.out.push_str("<span class=\"macro\"");
-                push_attr(&mut self.out, "data-macro", name);
-                push_attr(&mut self.out, "data-args", &json);
-                self.out.push_str("></span>");
+                self.hooks.macro_call(name, args, &mut self.out);
             }
             Inline::ExportSnippet { name, content, .. } => {
-                if name == "html" {
-                    self.out.push_str(content);
-                }
+                self.hooks.export_snippet(name, content, &mut self.out);
             }
             Inline::Latex { mode, body, .. } => {
-                let cls = if mode == "Displayed" {
-                    "math math-display"
-                } else {
-                    "math"
-                };
-                self.out.push_str("<span class=\"");
-                self.out.push_str(cls);
-                self.out.push('"');
-                push_attr(&mut self.out, "data-tex", body);
-                self.out.push_str("></span>");
+                self.hooks.math(body, mode == "Displayed", &mut self.out);
             }
             Inline::Timestamp { ts, date, .. } => self.timestamp(ts, date),
             Inline::Cookie {
@@ -573,15 +695,18 @@ impl Renderer {
             Inline::InlineHtml { text, .. } => self.raw_html(text),
             Inline::Email { text, .. } => {
                 let addr = email_addr(text);
-                self.out.push_str("<a class=\"external-link\"");
-                push_attr(&mut self.out, "href", &format!("mailto:{addr}"));
-                self.out.push('>');
+                let close =
+                    self.hooks
+                        .external_link_open(&format!("mailto:{addr}"), false, &mut self.out);
                 esc_text(&addr, &mut self.out);
-                self.out.push_str("</a>");
+                self.hooks.external_link_close(close, &mut self.out);
             }
             Inline::Entity { unicode, .. } => esc_text(unicode, &mut self.out),
             Inline::Hiccup { v, .. } => {
-                if !render_hiccup(v, &mut self.out) {
+                let start = self.out.len();
+                if render_hiccup(v, &mut self.out) {
+                    self.hooks.hiccup_rendered(&mut self.out, start);
+                } else {
                     esc_text(v, &mut self.out);
                 }
             }
@@ -591,31 +716,17 @@ impl Renderer {
     fn link(&mut self, url: &Url, label: &[Inline], image: bool, metadata: &str) {
         match url {
             Url::PageRef { v } => {
-                self.out.push_str("<a class=\"page-ref\"");
-                push_attr(&mut self.out, "data-page", v);
-                self.out.push('>');
-                if label.is_empty() {
-                    self.out.push_str("[[");
-                    esc_text(v, &mut self.out);
-                    self.out.push_str("]]");
-                } else {
+                let close = self
+                    .hooks
+                    .page_ref_open(v, !label.is_empty(), &mut self.out);
+                if !label.is_empty() {
                     self.inlines(label);
                 }
-                self.out.push_str("</a>");
+                self.hooks.page_ref_close(close, &mut self.out);
             }
             Url::BlockRef { v } => {
-                self.out.push_str("<span class=\"block-ref\"");
-                push_attr(&mut self.out, "data-block", v);
-                self.out.push('>');
-                if label.is_empty() {
-                    let short: String = v.chars().take(8).collect();
-                    self.out.push_str("((");
-                    esc_text(&short, &mut self.out);
-                    self.out.push_str("))");
-                } else {
-                    esc_text(&flatten_text(label), &mut self.out);
-                }
-                self.out.push_str("</span>");
+                let flat = (!label.is_empty()).then(|| flatten_text(label));
+                self.hooks.block_ref(v, flat.as_deref(), &mut self.out);
             }
             _ => {
                 let dest = url_dest(url);
@@ -633,21 +744,18 @@ impl Renderer {
                     } else {
                         label_str
                     };
-                    self.out.push_str("<a class=\"external-link pdf-link\"");
-                    push_attr(&mut self.out, "href", &dest);
-                    self.out.push_str(">\u{1F4C4} ");
+                    let close = self.hooks.external_link_open(&dest, true, &mut self.out);
+                    self.out.push_str("\u{1F4C4} ");
                     esc_text(&label_str, &mut self.out);
-                    self.out.push_str("</a>");
+                    self.hooks.external_link_close(close, &mut self.out);
                 } else {
-                    self.out.push_str("<a class=\"external-link\"");
-                    push_attr(&mut self.out, "href", &dest);
-                    self.out.push('>');
+                    let close = self.hooks.external_link_open(&dest, false, &mut self.out);
                     if label.is_empty() {
                         esc_text(&dest, &mut self.out);
                     } else {
                         self.inlines(label);
                     }
-                    self.out.push_str("</a>");
+                    self.hooks.external_link_close(close, &mut self.out);
                 }
             }
         }
@@ -661,33 +769,21 @@ impl Renderer {
         };
         match media_kind(dest) {
             Some("video") => {
-                self.out.push_str(
-                    "<span class=\"media-embed-wrap\"><video class=\"media-embed\" controls",
-                );
-                push_attr(&mut self.out, "data-asset", dest);
-                if !metadata.is_empty() {
-                    push_attr(&mut self.out, "data-metadata", metadata);
-                }
-                self.out.push_str("></video></span>");
+                self.out.push_str("<span class=\"media-embed-wrap\">");
+                self.hooks.media("video", dest, metadata, &mut self.out);
+                self.out.push_str("</span>");
             }
             Some("audio") => {
-                self.out.push_str("<span class=\"media-embed-wrap media-audio-wrap\"><audio class=\"media-embed media-audio\" controls");
-                push_attr(&mut self.out, "data-asset", dest);
-                if !metadata.is_empty() {
-                    push_attr(&mut self.out, "data-metadata", metadata);
-                }
-                self.out.push_str("></audio></span>");
+                self.out
+                    .push_str("<span class=\"media-embed-wrap media-audio-wrap\">");
+                self.hooks.media("audio", dest, metadata, &mut self.out);
+                self.out.push_str("</span>");
             }
             // image or unknown extension → an <img> (frontend AssetImage).
             _ => {
-                self.out
-                    .push_str("<span class=\"inline-image-wrap\"><img class=\"inline-image\"");
-                push_attr(&mut self.out, "data-asset", dest);
-                push_attr(&mut self.out, "alt", &alt);
-                if !metadata.is_empty() {
-                    push_attr(&mut self.out, "data-metadata", metadata);
-                }
-                self.out.push_str("></span>");
+                self.out.push_str("<span class=\"inline-image-wrap\">");
+                self.hooks.image(dest, &alt, metadata, &mut self.out);
+                self.out.push_str("</span>");
             }
         }
     }
