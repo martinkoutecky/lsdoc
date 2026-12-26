@@ -13,7 +13,7 @@ import { normalizeAst } from "./lib/normalize.mjs";
 import { extractRefs } from "./lib/refs.mjs";
 import { canon, canonJSON } from "./lib/compare.mjs";
 import {
-  classifyNestedDollar,
+  classifyIntentional,
   createFreshParsers,
 } from "./lib/intentional-divergence.mjs";
 
@@ -732,7 +732,7 @@ for (const c of cases) {
   const rawActual = byId[c.id]?.projection;
   const actual = canon(rawActual);
   if (canonJSON(expected) !== canonJSON(actual)) {
-    const classification = classifyNestedDollar({
+    const classification = classifyIntentional({
       input: c.input,
       format: c.format,
       entrypoint: "block",

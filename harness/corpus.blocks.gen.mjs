@@ -801,6 +801,51 @@ for (const c of JSON.parse(readFileSync(new URL("./drawer-spans-probe.json", imp
   if (c.format === "md") add("drawer-spans", c.input);
 }
 
+// D52: a line that opens with a backtick is never a Markdown property. The entries that
+// differ from mldoc are registered in allowlist.json; the rest are zero-diff guards.
+add("backtick-key", "- `a:: b` tail");
+add("backtick-key", "- `a b\ncontinued` tail");
+add("backtick-key", "- `a:: b\ncontinued` tail");
+add("backtick-key", "- `a:: b\n``inside``\ncontinued` tail");
+add("backtick-key", "- `a:: b\n```inside\ncontinued` tail\n`x:: y`");
+add("backtick-key", "- ```sh\n`x:: 1\n```\n`a:: b` tail");
+add("backtick-key", "- intro\n```\n`example:: unfinished\n```\n`a:: b` tail");
+add("backtick-key", "- intro\n```\nx\n```\n`unfinished\n```text\nexample:: one\nend`\nprivate:: example\n```");
+add("backtick-key", "- intro\n```\ncode\n```\n`a:: b\n```inside continued` tail");
+add("backtick-key", "- ``a:: b`` tail");
+add("backtick-key", "- body\n`tine.view:: [[Inside]] grid` and [[Outside]]");
+add("backtick-key", "- real:: x\n`tine.view:: grid`");
+add("backtick-key", "- `code\na:: b\nend` tail");
+add("backtick-key", "- `a b\n```inside\ncontinued` tail\nz");
+add("backtick-key", "- `a b\n``inside``\ncontinued` tail");
+add("backtick-key", "# `a:: b` tail");
+add("backtick-key", "- TODO `a:: b`");
+add("backtick-key", "a\n`b:: c`\nd");
+add("backtick-key", "> x\n> `a:: b` c");
+add("backtick-key", "> x\n`a:: b`");
+add("backtick-key", "> x\n\n`a:: b`");
+add("backtick-key", "#+BEGIN_QUOTE\n`a:: b` c\nd\n#+END_QUOTE");
+add("backtick-key", "* `a:: b` c\n* x\n  `c:: d`");
+add("backtick-key", "+ x\n\n  `a:: b`");
+add("backtick-key", "`a:: b`\n: def");
+add("backtick-key", "- x\n  `a:: b` tail");
+add("backtick-key", "- x\n\t `a:: b`");
+add("backtick-key", "\f\u001a`a:: b`");
+add("backtick-key", "`a:: b`\r\nk:: v\r\n`c:: d` e\r\n");
+add("backtick-key", "`a:: b`\r`c:: d`\ne");
+add("backtick-key", "k:: v\n`a:: b`\nl:: w");
+add("backtick-key", "`a:: b`\nk:: v\n#+c: d\n`e:: f`\n");
+add("backtick-key", "`a::");
+add("backtick-key", ":PROPERTIES:\n:k: v\n:END:\n`a:: b` c");
+add("backtick-key", ":PROPERTIES:\n:k: v\n:END:`a:: b` c");
+add("backtick-key", ":PROPERTIES:\na:: 1\n`b:: 2` x\n:END:\nz");
+add("backtick-key", ":PROPERTIES:\n`a:: b`\nx");
+add("backtick-key", ":PROPERTIES:\n:`a: b\n:END:");
+add("backtick-key", "```x:: y\ncode\n```");
+add("backtick-key", "k:: v\n```x:: y\ncode\n```\nl:: w");
+add("backtick-key", "```x:: y\ncode");
+add("backtick-key", "```x:: y``` z");
+
 const out = cases.map((c, idx) => ({ id: `b${String(idx).padStart(3, "0")}`, cat: c.cat, input: c.input }));
 const __dir = dirname(fileURLToPath(import.meta.url));
 writeFileSync(join(__dir, "corpus.blocks.json"), JSON.stringify(out, null, 1));

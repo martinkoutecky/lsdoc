@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { canonJSON } from "./compare.mjs";
 
 export const NESTED_DOLLAR_KIND = "md-nested-dollar-latex";
+export const BACKTICK_KEY_KIND = "md-backtick-property-key";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const HARNESS = dirname(HERE);
 const REPO = dirname(HARNESS);
@@ -294,4 +295,72 @@ export function classifyNestedDollar({
     };
   }
   return { status: "unclassified", reason: "mask-proof" };
+}
+
+// D52: a Markdown property key never begins with a backtick. The oracle itself names the
+// lines: every property it reports whose key opens with a backtick. Hiding the `::` of those
+// keys behind a neutral two-byte mask (what Tine did in front of the parser) must leave the
+// oracle and lsdoc in agreement, and lsdoc's tree must be the one it gives the plain input,
+// spans included.
+const KEY_MASKS = [";;", ",,", "\u00b7", "qq"];
+
+function propertyKeys(value, keys = new Set()) {
+  if (Array.isArray(value)) value.forEach((child) => propertyKeys(child, keys));
+  else if (value && typeof value === "object") {
+    if (value.kind === "properties") for (const [key] of value.props) keys.add(key);
+    Object.values(value).forEach((child) => propertyKeys(child, keys));
+  }
+  return keys;
+}
+const backtickKeys = (blocks) => [...propertyKeys(blocks)].filter((key) => key.startsWith("`"));
+
+export function classifyBacktickKey({ input, format, entrypoint, lsdocOriginal, parsers }) {
+  if (format !== "md" || entrypoint !== "block") return { status: "unclassified", reason: "scope" };
+  const oracle = (text) => {
+    const result = parsers.oracleBlock(text, format);
+    return result.err ? null : result.projection;
+  };
+  const isolated = oracle(input);
+  if (!isolated) return { status: "unclassified", reason: "oracle-error" };
+  if (canonJSON(isolated) === canonJSON(lsdocOriginal)) {
+    return { status: "oracle_leak", reason: "isolated-match" };
+  }
+  if (backtickKeys(isolated.blocks).length === 0) return { status: "unclassified", reason: "no-key" };
+
+  // `key::` can also end the longer key of a property both parsers read (`$`a:: b`); that one
+  // stays.
+  const longer = [...propertyKeys(lsdocOriginal.blocks)].filter((key) => key.includes("`"));
+  const hide = (text, key, mask) => text.replaceAll(`${key}::`, (found, at) =>
+    longer.some((k) => text.slice(0, at + key.length).endsWith(k)) ? found : `${key}${mask}`);
+
+  for (const mask of KEY_MASKS.filter((m) => !input.includes(m))) {
+    // Reading one line as text can expose the next (it was inside a fence or a drawer).
+    let masked = input;
+    let expected = isolated;
+    for (let keys; expected && (keys = backtickKeys(expected.blocks)).length > 0;) {
+      const before = masked;
+      for (const key of keys) masked = hide(masked, key, mask);
+      if (masked === before) break;
+      expected = oracle(masked);
+    }
+    if (!expected) continue;
+    const maskedLsdoc = parsers.lsdoc(masked, format, entrypoint);
+    if (JSON.stringify(maskedLsdoc).replaceAll(mask, "::") !== JSON.stringify(lsdocOriginal)) continue;
+    if (canonJSON(expected) !== canonJSON(maskedLsdoc)) {
+      const rest = classifyNestedDollar({
+        input: masked, format, entrypoint, lsdocOriginal: maskedLsdoc, parsers,
+      });
+      if (rest.status !== "intentional") continue;
+    }
+    return { status: "intentional", kind: BACKTICK_KEY_KIND, mask };
+  }
+  return { status: "unclassified", reason: "mask-proof" };
+}
+
+/** The proof of one mismatch: D48's, else D52's (which allows D48 in the rest of the input). */
+export function classifyIntentional(args) {
+  const nested = classifyNestedDollar(args);
+  if (nested.status !== "unclassified") return nested;
+  const key = classifyBacktickKey(args);
+  return key.status === "unclassified" && key.reason === "no-key" ? nested : key;
 }

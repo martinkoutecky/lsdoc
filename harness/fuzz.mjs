@@ -11,7 +11,7 @@ import { extractRefs } from "./lib/refs.mjs";
 import { canonJSON } from "./lib/compare.mjs";
 import { makeGenInput } from "./lib/fuzzgen.mjs";
 import {
-  classifyNestedDollar,
+  classifyIntentional,
   createFreshParsers,
 } from "./lib/intentional-divergence.mjs";
 
@@ -80,7 +80,7 @@ for (const c of inputs) {
   const rb = S(op.refs) !== S(lp.refs);
   const bb = S(op.blocks) !== S(lp.blocks);
   if (rb || bb) {
-    const result = classifyNestedDollar({
+    const result = classifyIntentional({
       input: c.input,
       format: c.format,
       entrypoint: "block",

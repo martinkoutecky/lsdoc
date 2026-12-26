@@ -18,7 +18,7 @@ import { normalizeAst } from "./lib/normalize.mjs";
 import { extractRefs } from "./lib/refs.mjs";
 import { canonJSON } from "./lib/compare.mjs";
 import {
-  classifyNestedDollar,
+  classifyIntentional,
   createFreshParsers,
 } from "./lib/intentional-divergence.mjs";
 
@@ -83,7 +83,7 @@ for (const inp of inputs) {
   const lp = byId[inp.id]?.projection; if (!lp) { lsdocMissing++; console.log(`LSDOC MISSING ${inp.id}`); continue; }
   const rb = S(op.refs) !== S(lp.refs), bb = S(op.blocks) !== S(lp.blocks);
   if (rb || bb) {
-    const result = classifyNestedDollar({
+    const result = classifyIntentional({
       input: inp.input,
       format: inp.format,
       entrypoint: "block",

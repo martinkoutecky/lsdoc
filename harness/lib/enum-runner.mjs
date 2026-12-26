@@ -5,7 +5,7 @@ import { dirname, isAbsolute, join, resolve } from "path";
 import { fileURLToPath } from "url";
 import { canon, canonJSON } from "./compare.mjs";
 import {
-  classifyNestedDollar,
+  classifyIntentional,
   createFreshParsers,
 } from "./intentional-divergence.mjs";
 
@@ -236,7 +236,7 @@ export function runEnumeration({ name, groups, findingsPath, options }) {
         const lm = projection(l.projection);
         const om = projection(o.projection);
         if (projectionKey(l.projection) !== projectionKey(o.projection)) {
-          const classification = classifyNestedDollar({
+          const classification = classifyIntentional({
             input: r.input,
             format: r.format === "org" ? "org" : "md",
             entrypoint: "block",

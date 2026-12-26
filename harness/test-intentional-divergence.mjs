@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
 import {
+  BACKTICK_KEY_KIND,
+  classifyIntentional,
   classifyNestedDollar,
   createFreshParsers,
   NESTED_DOLLAR_KIND,
@@ -138,6 +140,44 @@ try {
     }).reason,
     "structure",
   );
+
+  // D52: the key of a Markdown property never begins with a backtick.
+  const classifyKey = (input, projection = null, format = "md", using = parsers) => {
+    const lsdocOriginal = projection ?? parsers.lsdoc(input, format, "block");
+    return classifyIntentional({ input, format, entrypoint: "block", lsdocOriginal, parsers: using });
+  };
+  for (const input of [
+    "- `a:: b` tail",
+    "k:: v\n`a:: b`\nl:: w",
+    "```x:: y\n`a:: b\n```", // the second key shows only once the first is text
+    "`a:: b;;,,` c", // the first masks occur in the input
+    "`a:: *$x$*", // with D48 in the same line
+    "`a:: b`\n$`a:: b`", // the same text ends the key of a property both read
+  ]) {
+    const result = classifyKey(input);
+    assert.equal(result.status, "intentional", input);
+    assert.equal(result.kind, BACKTICK_KEY_KIND, input);
+  }
+  const keyed = "- `a:: b` tail";
+  // mldoc's own reading, an unrelated change beside the class, and a changed span all fail.
+  assert.equal(classifyKey(keyed, parsers.oracleBlock(keyed, "md").projection).status, "oracle_leak");
+  const extraBlock = parsers.lsdoc(keyed, "md", "block");
+  extraBlock.blocks.push({ kind: "hr" });
+  assert.equal(classifyKey(keyed, extraBlock).reason, "mask-proof");
+  const movedSpan = parsers.lsdoc(keyed, "md", "block");
+  movedSpan.blocks[0].span = [0, 1];
+  assert.equal(classifyKey(keyed, movedSpan).reason, "mask-proof");
+  // An ordinary property lsdoc failed to read is not of the class.
+  const lost = "k:: v";
+  const lostTree = { blocks: [{ kind: "paragraph", inline: [{ k: "plain", text: lost }] }], refs: { page: [], block: [] } };
+  assert.equal(classifyKey(lost, lostTree).status, "unclassified");
+  // Nor is it beside a backtick key.
+  const both = "`a:: b`\n\nk:: v";
+  const bothTree = parsers.lsdoc(both, "md", "block");
+  bothTree.blocks.pop();
+  assert.equal(classifyKey(both, bothTree).status, "unclassified");
+  // Org has no such property.
+  assert.equal(classifyKey(keyed, extraBlock, "org").status, "unclassified");
 
   console.log("intentional-divergence classifier: focused fail-closed tests passed");
 } finally {
