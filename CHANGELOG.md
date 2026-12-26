@@ -4,6 +4,15 @@ Releases before 0.5.12 are described in their release commits and in `DIVERGENCE
 
 ## [Unreleased]
 
+## [0.5.19]
+
+### Changed
+- Markdown: a line whose first character after its leading blanks is a backtick is never a
+  property line. `` `a:: b` tail `` is text that opens with a code span; before, as in mldoc, it was
+  the property `` `a `` and its text vanished from the block. ` ```x:: y ` opens a fence when a
+  closer follows. This holds for `parse`, `refs`, `parse_outline` and `markdown_property_line`
+  alike. Org is unchanged. Intentional divergence from mldoc: D52 in `DIVERGENCES.md`.
+
 ## [0.5.17]
 
 ### Added

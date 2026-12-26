@@ -100,15 +100,16 @@ targets) and verifies them with its own unit tests — just not against this ora
 
 Tracked in `harness/allowlist.json` (`corpus` + `id` + classifier `kind` + reason).
 A registration never suppresses a mismatch by itself: the shared classifier must
-prove the complete isolated semantic delta. The sole current intentional family is
-**D48**, valid dollar-delimited LaTeX directly inside ordinary Markdown emphasis.
+prove the complete isolated semantic delta. The two current intentional families are
+**D48**, valid dollar-delimited LaTeX directly inside ordinary Markdown emphasis, and
+**D52**, a Markdown line that opens with a backtick is never a property.
 
 The original allowlist was eliminated 2026-06-28 (Martin-approved) — LaTeX
 entities/environments (`m054`/`m056`/`m089`), markdown definition lists (`m135`),
 and the bullet-line / bullet-prefix block constructs
 (`c047`/`m096`/`m097`/`m114`/`m115`/`m116`) — and the last entry, `b021`
 (indented-numbered-list re-nesting), was resolved by implementing real list nesting
-(rule below). None of those historical entries remains; only the later D48 family is
+(rule below). None of those historical entries remains; only the later D48 and D52 families are
 registered today.
 
 ## LaTeX entities + environments (Markdown AND Org; replicated from `entity.ml` / `latex_env.ml`)
@@ -375,7 +376,7 @@ dedup against `corpus.json`/`corpus.blocks.json`.
   The LaTeX entity/environment, markdown definition-list, bullet-line block
   constructs, and indented-numbered-list re-nesting (`b021`) that were once
   allowlisted here are now matched (see the dedicated rule sections above). The
-  historical entries are gone. D48 is the one later Markdown deviation; it is accepted
+  historical entries are gone. D48 and D52 are the later Markdown deviations; each is accepted
   only after mask proof. No unclassified `refs` or `block-struct` diffs remain.
 
 ## M6 Org-mode (replicated from the oracle + mldoc 1.5.7 source)

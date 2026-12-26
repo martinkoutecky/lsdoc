@@ -10,7 +10,7 @@ oracle harness. Consumed by Tine as a public AGPL git-dependency.
 source scripts/env.sh                 # shared /aux toolchain — REQUIRED before cargo
 cd harness && node run.mjs            # corpus + blockgate + inlinegate, exits non-zero on any diff
 node fuzz.mjs 40000 99                # append `org` for org. UNCLASSIFIED FLOOR IS ZERO (both formats,
-                                      # blocks+refs, any seed); D48 intentional hits are proved and reported
+                                      # blocks+refs, any seed); D48/D52 intentional hits are proved and reported
                                       # separately. Any unclassified mismatch = regression/new D-entry;
                                       # adjudicate with vdiff_iso (isolated)
 cargo test --lib                      # unit tests
@@ -34,7 +34,7 @@ uncapped after the container-frame rewrite).
 
 The gate compares a **normalized projection** (`harness/lib/normalize.mjs` ↔ `src/projection.rs`);
 the two emitters MUST stay in sync. Any unclassified divergence = a real behavior bug, never
-"rounding". D48 is the sole intentional family and passes only through its fail-closed
+"rounding". D48 and D52 are the intentional families; each passes only through its fail-closed
 mask-and-reparse proof, with exact registry membership for deterministic corpus IDs.
 
 **⚠ The oracle leaks global state across parses in ONE process.** `oracle.mjs` loads `mldoc` once
