@@ -50,6 +50,7 @@ use crate::block_common::{
 };
 use crate::projection::{Block, Inline, ListItem, Property, Span, SpanMapSegment};
 use crate::source_map::{OriginCursor, OriginMap};
+use crate::v2::block::markdown_property_line as property;
 
 // Depth guard for the ONE md re-dispatch that still native-recurses: the §3 `>`-quote fallback
 // (`reparse_block_content`). The `>`-quote staircase and re-bulleted `#+BEGIN` bodies are now
@@ -3761,79 +3762,6 @@ fn reparse_item_content(
         }];
     }
     parse_md_streaming(content, in_quote, true, Some(origin), source_body)
-}
-
-/// Markdown `key:: value` property, matching mldoc `lib/syntax/markdown_property.ml`.
-///
-/// The valued rule uses literal `":: "`, then `Parsers.spaces *> take_till is_eol`,
-/// and trims the captured value with OCaml `String.trim` before refs are computed.
-/// The key and only-key rules use `Parsers.spaces` / `non_space_eol` from
-/// `lib/parsers.ml`: spaces are space, tab, SUB (`0x1a`), and form feed (`0x0c`);
-/// `String.trim` trims space, tab, LF, CR, and form feed, but not SUB.
-fn property(s: &str) -> Option<(String, String)> {
-    let start = skip_md_property_spaces(s.as_bytes(), 0);
-    let s = &s[start..];
-    let found = s.find("::");
-    crate::metrics::scan_work(found.map_or(s.len(), |p| p + 2)); // `::` search distance
-    let pos = found?;
-    let key = &s[..pos];
-    if key.is_empty()
-        || key
-            .as_bytes()
-            .iter()
-            .any(|&b| b == b':' || !md_property_non_space_eol(b))
-    {
-        return None;
-    }
-    let rest = &s[pos + 2..];
-    if let Some(value) = rest.strip_prefix(' ') {
-        let value = &value[skip_md_property_spaces(value.as_bytes(), 0)..];
-        return Some((key.to_string(), trim_md_property_value(value).to_string()));
-    }
-    rest.as_bytes()
-        .iter()
-        .all(|&b| md_property_space(b))
-        .then(|| (key.to_string(), String::new()))
-}
-
-#[inline]
-fn md_property_space(b: u8) -> bool {
-    matches!(b, b' ' | b'\t' | 0x1a | 0x0c)
-}
-
-#[inline]
-fn md_property_non_space_eol(b: u8) -> bool {
-    !md_property_space(b) && b != b'\n' && b != b'\r'
-}
-
-fn skip_md_property_spaces(bytes: &[u8], mut i: usize) -> usize {
-    let start = i;
-    while i < bytes.len() && md_property_space(bytes[i]) {
-        i += 1;
-    }
-    crate::metrics::scan_work(i - start + usize::from(i < bytes.len()));
-    i
-}
-
-fn trim_md_property_value(s: &str) -> &str {
-    let bytes = s.as_bytes();
-    let mut start = 0usize;
-    let mut end = bytes.len();
-    while start < end && md_property_trim(bytes[start]) {
-        start += 1;
-    }
-    let leading_work = start + usize::from(start < bytes.len());
-    while end > start && md_property_trim(bytes[end - 1]) {
-        end -= 1;
-    }
-    let trailing_work = bytes.len() - end + usize::from(end > start);
-    crate::metrics::scan_work(leading_work + trailing_work);
-    &s[start..end]
-}
-
-#[inline]
-fn md_property_trim(b: u8) -> bool {
-    matches!(b, b' ' | b'\t' | b'\n' | b'\r' | 0x0c)
 }
 
 struct MdPropertyFold {

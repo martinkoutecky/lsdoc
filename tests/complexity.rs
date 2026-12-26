@@ -510,6 +510,22 @@ fn v2_md_property_drawer_lines(n: usize) -> String {
     }
     s
 }
+/// Lines that open with a backtick (text, never a property), fences whose language holds a
+/// colon pair and three backticks no fence closes, between real properties.
+fn v2_md_backtick_key_lines(n: usize) -> String {
+    let forms = [
+        "`a:: b` tail\n",
+        "k:: v\n`a:: b\nl:: w\n",
+        "  ``a:: b`` c\n",
+        "```x:: y``` z\n",
+        "- `a:: b`\n",
+        ":PROPERTIES:\n:a: 1\n:END:`a:: b`\n",
+    ];
+    let mut s: String = (0..n).map(|i| forms[i % forms.len()]).collect();
+    s.push_str("```x:: y\ncode\n```\n");
+    s.push_str(&"```x:: y` z\n".repeat(n));
+    s
+}
 fn v2_org_property_drawer_lines(n: usize) -> String {
     let mut s = String::new();
     for i in 0..n {
@@ -2406,6 +2422,12 @@ fn v2_leaf_complexity_gate() {
     assert_linear_v2(
         "v2_md_property_drawer_lines",
         v2_md_property_drawer_lines,
+        1000,
+        "md",
+    );
+    assert_linear_v2(
+        "v2_md_backtick_key_lines",
+        v2_md_backtick_key_lines,
         1000,
         "md",
     );

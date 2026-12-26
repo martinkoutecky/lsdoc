@@ -1612,20 +1612,12 @@ fn debug_assert_property_spans(
     }
 }
 
-// scan-owner: (a2) caller-owned line helper — one `::` search and value trim on one line
+// scan-owner: (a2) caller-owned line helper — one key scan and value trim on one line
 pub(crate) fn markdown_property_ranges(s: &str) -> Option<(Range<usize>, Range<usize>)> {
     let start = mldoc_spaces_len(s);
     let t = &s[start..];
-    let found = t.find("::");
-    crate::metrics::scan_work(found.map_or(t.len(), |p| p + 2));
-    let pos = found?;
-    let key = &t[..pos];
-    if key.is_empty()
-        || key
-            .as_bytes()
-            .iter()
-            .any(|&b| b == b':' || !markdown_property_non_space_eol(b))
-    {
+    let pos = markdown_property_key_len(t)?;
+    if !t[..pos].bytes().all(markdown_property_non_space_eol) {
         return None;
     }
     let key = start..start + pos;
@@ -1642,7 +1634,7 @@ pub(crate) fn markdown_property_ranges(s: &str) -> Option<(Range<usize>, Range<u
         .then(|| (key, s.len()..s.len()))
 }
 
-fn markdown_property_line(s: &str) -> Option<(String, String)> {
+pub(crate) fn markdown_property_line(s: &str) -> Option<(String, String)> {
     let (key, value) = markdown_property_ranges(s)?;
     Some((s[key].to_string(), s[value].to_string()))
 }
@@ -8305,13 +8297,25 @@ fn ordered_list_start(t: &str) -> bool {
 }
 
 fn markdown_property_start(t: &str) -> bool {
+    markdown_property_key_len(t).is_some()
+}
+
+/// The length of the key when `t`, a line after its leading blanks, opens with a Markdown
+/// property's `key::`. Every reader of Markdown properties asks here. A key never begins
+/// with a backtick: mldoc reads `` `a:: b` `` as the property `` `a ``, lsdoc as text that
+/// opens with code (DIVERGENCES D52, intentional).
+// scan-owner: (a2) caller-owned line helper — the first word of one line
+fn markdown_property_key_len(t: &str) -> Option<usize> {
     let bytes = t.as_bytes();
+    if bytes.first() == Some(&b'`') {
+        return None;
+    }
     let mut i = 0usize;
     while i < bytes.len() && bytes[i] != b':' && !bytes[i].is_ascii_whitespace() {
         i += 1;
     }
     crate::metrics::scan_work(i + usize::from(i < bytes.len()));
-    i > 0 && bytes.get(i..i + 2) == Some(&b"::"[..])
+    (i > 0 && bytes.get(i..i + 2) == Some(&b"::"[..])).then_some(i)
 }
 
 fn offset_blocks(blocks: &mut [Block], delta: usize) {
